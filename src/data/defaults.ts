@@ -148,6 +148,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enableDailyRestRule: false,
   minDailyRestHours: 11,
   minWeeklyRestDays: 2,
+  requireConsecutiveRestDays: false,
   defaultMidiStart: "10:30",
   defaultMidiEnd: "15:00",
   defaultSoirStart: "18:00",

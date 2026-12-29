@@ -1,5 +1,6 @@
 import { Utensils, Wine } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { memo } from "react";
 import type {
   Database,
   PeriodMode,
@@ -20,7 +21,7 @@ interface StatsViewProps {
   onOpenEmployeeDetail: (employeeId: string) => void;
 }
 
-export function StatsView({
+export const StatsView = memo(function StatsView({
   periodMode,
   periodLabel,
   db,
@@ -349,4 +350,4 @@ export function StatsView({
       </div>
     </div>
   );
-}
+});

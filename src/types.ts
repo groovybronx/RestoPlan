@@ -8,6 +8,10 @@ export type EmployeeStatus = "CONTRACT" | "EXTRA";
 
 export type ShiftStatus = "WORKED" | "REST" | "CP" | "AM";
 
+export type AbsenceType = "CONGE_PAYE" | "MALADIE" | "REPOS_EXC";
+
+export type ImportMode = "replace" | "merge";
+
 export type AlertSeverity = "WARNING" | "ERROR";
 
 export type ActiveTab = "planning" | "team" | "stats" | "settings";
@@ -105,6 +109,7 @@ export interface Settings {
   enableDailyRestRule: boolean;
   minDailyRestHours: number;
   minWeeklyRestDays: number;
+  requireConsecutiveRestDays: boolean;
   defaultMidiStart: string;
   defaultMidiEnd: string;
   defaultSoirStart: string;
@@ -112,11 +117,37 @@ export interface Settings {
   scheduleConfig: HalfDayConfig[];
 }
 
+export interface Absence {
+  id: string;
+  employeeId: string;
+  type: AbsenceType;
+  startDate: string; // YYYY-MM-DD (inclusive)
+  endDate: string; // YYYY-MM-DD (inclusive)
+  note?: string;
+}
+
+export interface RecurringUnavailability {
+  id: string;
+  employeeId: string;
+  dayOfWeek: number; // 0 = Monday .. 6 = Sunday
+  service: ServiceType;
+  note?: string;
+}
+
 export interface Database {
   settings: Settings;
   roles: Role[];
   employees: Employee[];
   shifts: Shift[];
+  absences: Absence[];
+  unavailabilities: RecurringUnavailability[];
+}
+
+export interface DatabaseSnapshot {
+  id: string;
+  createdAt: string;
+  reason: string;
+  data: Database;
 }
 
 export interface ScheduleAlert {
@@ -176,14 +207,21 @@ export interface QuickAssignModalState {
   service: ServiceType;
 }
 
-export interface EmployeeModalState {
-  mode: "create" | "edit";
-  employee: EmployeeDraft;
+export type EmployeeDrawerTab = "overview" | "profile" | "absences";
+
+export type EmployeeDrawerState =
+  | { mode: "create"; initialDraft: EmployeeDraft }
+  | { mode: "view"; employeeId: string; initialTab?: EmployeeDrawerTab };
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
 }
 
 export interface ToastState {
   message: string;
   type: ToastType;
+  action?: ToastAction;
 }
 
 export interface StatusMetaItem {

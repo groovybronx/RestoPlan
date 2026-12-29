@@ -1,3 +1,4 @@
+import { Modal } from "./Modal";
 import { Trash2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { STATUS_META } from "../data/defaults";
@@ -85,11 +86,11 @@ export function ShiftModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <Modal onClose={onClose} titleId="shift-modal-title" variant="center">
       <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div>
-            <h3 className="text-sm font-bold text-white">
+            <h3 id="shift-modal-title" className="text-sm font-bold text-white">
               {employee?.firstName} {employee?.lastName}
             </h3>
             <p className="text-xs text-slate-400 capitalize">
@@ -102,6 +103,7 @@ export function ShiftModal({
             </p>
           </div>
           <button
+            aria-label="Fermer"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
@@ -211,6 +213,6 @@ export function ShiftModal({
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

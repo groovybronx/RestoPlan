@@ -1,0 +1,200 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyDatabaseImport,
+  EXPORT_SCHEMA_VERSION,
+  parseImportJsonText,
+  serializeDatabaseExport,
+} from "../importExport";
+import { createDefaultDatabase, createEmptyDatabase } from "../database";
+
+describe("importExport", () => {
+  it("preserves empty employees array when importing a fresh onboarded database", () => {
+    const emptyDb = createEmptyDatabase({ restaurantName: "Bistrot Neuf" });
+    const res = parseImportJsonText(JSON.stringify(emptyDb));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database.settings.restaurantName).toBe("Bistrot Neuf");
+      expect(res.database.employees).toEqual([]);
+      expect(res.database.shifts).toEqual([]);
+      expect(res.counts.employees).toBe(0);
+    }
+  });
+  it("rejects invalid JSON syntax", () => {
+    const res = parseImportJsonText("{not-json");
+    expect(res.ok).toBe(false);
+  });
+
+  it("rejects payloads missing required id fields", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({
+        employees: [{ firstName: "SansId" }],
+      }),
+    );
+    expect(res.ok).toBe(false);
+  });
+
+  it("validates a complete exported database payload", () => {
+    const db = createDefaultDatabase();
+    const res = parseImportJsonText(JSON.stringify(db));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.counts.employees).toBe(db.employees.length);
+      expect(res.counts.shifts).toBe(db.shifts.length);
+    }
+  });
+
+  it("merges incoming records by ID without dropping existing ones", () => {
+    const current = createDefaultDatabase();
+    const existingCount = current.absences.length;
+    const incoming = {
+      ...current,
+      absences: [
+        {
+          id: "abs_new",
+          employeeId: current.employees[0].id,
+          type: "CONGE_PAYE" as const,
+          startDate: "2026-12-28",
+          endDate: "2026-12-29",
+        },
+      ],
+    };
+
+    const merged = applyDatabaseImport(current, incoming, "merge");
+    expect(merged.absences.length).toBe(existingCount + 1);
+    expect(merged.employees.length).toBe(current.employees.length);
+  });
+
+  it("replaces entire database in replace mode", () => {
+    const current = createDefaultDatabase();
+    const incoming = {
+      ...current,
+      shifts: [],
+      absences: [],
+    };
+    const replaced = applyDatabaseImport(current, incoming, "replace");
+    expect(replaced.shifts).toEqual([]);
+  });
+
+  it("writes the schema version and round-trips through the importer", () => {
+    const db = createDefaultDatabase();
+    const text = serializeDatabaseExport(db);
+    expect(JSON.parse(text).schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
+    const res = parseImportJsonText(text);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database).not.toHaveProperty("schemaVersion");
+      expect(res.counts.employees).toBe(db.employees.length);
+    }
+  });
+
+  it("still accepts legacy exports without schemaVersion", () => {
+    const res = parseImportJsonText(JSON.stringify(createDefaultDatabase()));
+    expect(res.ok).toBe(true);
+  });
+
+  it("rejects exports from a newer schema version", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({ ...createDefaultDatabase(), schemaVersion: 99 }),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain("plus récente");
+  });
+
+  it("rejects an invalid schemaVersion value", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({ ...createDefaultDatabase(), schemaVersion: "1" }),
+    );
+    expect(res.ok).toBe(false);
+  });
+
+  it("rejects absences with an unknown absence type", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({
+        absences: [
+          {
+            id: "abs_bad",
+            employeeId: "emp_1",
+            type: "OTHER",
+            startDate: "2026-12-28",
+            endDate: "2026-12-29",
+          },
+        ],
+      }),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain("type");
+  });
+
+  it("preserves current settings and customized roles when merge-importing a partial export", () => {
+    const base = createDefaultDatabase();
+    const current = {
+      ...base,
+      settings: { ...base.settings, restaurantName: "Mon Bistrot Custom" },
+      roles: base.roles.map((r, idx) =>
+        idx === 0 ? { ...r, name: "Poste Personnalisé" } : r,
+      ),
+    };
+    const partial = parseImportJsonText(
+      JSON.stringify({
+        absences: [
+          {
+            id: "abs_partial",
+            employeeId: current.employees[0].id,
+            type: "MALADIE",
+            startDate: "2026-12-28",
+            endDate: "2026-12-28",
+          },
+        ],
+      }),
+    );
+    expect(partial.ok).toBe(true);
+    if (partial.ok) {
+      const merged = applyDatabaseImport(
+        current,
+        partial.database,
+        "merge",
+        partial.mergeHints,
+      );
+      expect(merged.settings.restaurantName).toBe("Mon Bistrot Custom");
+      expect(merged.roles[0].name).toBe("Poste Personnalisé");
+      expect(merged.absences.some((a) => a.id === "abs_partial")).toBe(true);
+    }
+  });
+
+  it("preserves an explicit empty roles array instead of restoring DEFAULT_ROLES", () => {
+    const res = parseImportJsonText(JSON.stringify({ roles: [] }));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database.roles).toEqual([]);
+      expect(res.mergeHints.hasRoles).toBe(true);
+      expect(res.counts.roles).toBe(0);
+    }
+  });
+
+  it("clones DEFAULT_ROLES when roles key is absent so mutations do not corrupt defaults", () => {
+    const res1 = parseImportJsonText(JSON.stringify({ employees: [] }));
+    const res2 = parseImportJsonText(JSON.stringify({ employees: [] }));
+    expect(res1.ok && res2.ok).toBe(true);
+    if (res1.ok && res2.ok) {
+      expect(res1.database.roles).not.toBe(res2.database.roles);
+      expect(res1.database.roles[0]).not.toBe(res2.database.roles[0]);
+    }
+  });
+
+  it("rejects settings with invalid field types or null scheduleConfig", () => {
+    const badNum = parseImportJsonText(
+      JSON.stringify({ settings: { minDailyRestHours: "11" } }),
+    );
+    expect(badNum.ok).toBe(false);
+
+    const nullSchedule = parseImportJsonText(
+      JSON.stringify({ settings: { scheduleConfig: null } }),
+    );
+    expect(nullSchedule.ok).toBe(false);
+
+    const badSettingsType = parseImportJsonText(
+      JSON.stringify({ settings: "invalid" }),
+    );
+    expect(badSettingsType.ok).toBe(false);
+  });
+});
