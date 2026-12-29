@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import {
   autoPlanWeek,
@@ -52,6 +52,11 @@ export function usePlanningActions({
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
+  const dbRef = useRef<Database>(db);
+
+  useEffect(() => {
+    dbRef.current = db;
+  }, [db]);
 
   const handleCopyPreviousWeek = (): void => {
     const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
@@ -69,6 +74,7 @@ export function usePlanningActions({
   };
 
   const handleSaveShift = (shiftData: ShiftInput): void => {
+    pushUndo();
     setDb((prev) => {
       const existingIdx = prev.shifts.findIndex(
         (s) =>
@@ -90,7 +96,7 @@ export function usePlanningActions({
       return { ...prev, shifts: newShifts };
     });
     onShiftModalDone();
-    showToast("Créneau enregistré.");
+    showToast("Créneau enregistré.", "success", undoAction);
   };
 
   const handleDeleteShift = (
@@ -150,15 +156,17 @@ export function usePlanningActions({
       );
       return;
     }
-    const newShifts = autoPlanWeek(
-      db,
-      activeMonday,
-      weekDates,
-      activeServices,
-      getHalfDayConfig,
-    );
     pushUndo();
-    setDb((prev) => ({ ...prev, shifts: newShifts }));
+    setDb((prev) => ({
+      ...prev,
+      shifts: autoPlanWeek(
+        prev,
+        activeMonday,
+        weekDates,
+        activeServices,
+        getHalfDayConfig,
+      ),
+    }));
     showToast(
       "Semaine auto-planifiée (Contrats prioritaires puis Extras).",
       "success",
@@ -196,7 +204,35 @@ export function usePlanningActions({
       ? { startTime: targetConfig.startTime, endTime: targetConfig.endTime }
       : {};
 
+    const isSameCell =
+      shift.employeeId === targetEmployeeId &&
+      shift.date === targetDateIso &&
+      shift.service === targetService;
+    if (!isCopy && isSameCell) return;
+
+    const alreadyOccupied = dbRef.current.shifts.some(
+      (s) =>
+        s.employeeId === targetEmployeeId &&
+        s.date === targetDateIso &&
+        s.service === targetService &&
+        (isCopy || s.id !== shift.id),
+    );
+    if (alreadyOccupied) {
+      showToast("Cet équipier a déjà un créneau sur ce service.", "error");
+      return;
+    }
+
+    pushUndo();
     setDb((prev) => {
+      const hasConflict = prev.shifts.some(
+        (s) =>
+          s.employeeId === targetEmployeeId &&
+          s.date === targetDateIso &&
+          s.service === targetService &&
+          (isCopy || s.id !== shift.id),
+      );
+      if (hasConflict) return prev;
+
       if (isCopy) {
         const clone: Shift = {
           ...shift,
@@ -225,7 +261,11 @@ export function usePlanningActions({
         ),
       };
     });
-    showToast(isCopy ? "Créneau copié." : "Créneau déplacé.");
+    showToast(
+      isCopy ? "Créneau copié." : "Créneau déplacé.",
+      "success",
+      undoAction,
+    );
   };
 
   return {

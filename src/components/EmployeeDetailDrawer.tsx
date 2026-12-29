@@ -113,10 +113,17 @@ export function EmployeeDetailDrawer({
     isCreate ? "profile" : initialTab,
   );
 
-  // Profile form state
+  // Profile form state (resynced if employee record updates while mounted)
+  const [syncedEmployee, setSyncedEmployee] = useState<Employee | undefined>(
+    employee,
+  );
   const [form, setForm] = useState<EmployeeDraft>(() =>
     buildDraftFromEmployee(employee, initialDraft, roles),
   );
+  if (employee !== syncedEmployee) {
+    setSyncedEmployee(employee);
+    setForm(buildDraftFromEmployee(employee, initialDraft, roles));
+  }
 
   // Absence form state
   const todayIso = formatDateISO(new Date());

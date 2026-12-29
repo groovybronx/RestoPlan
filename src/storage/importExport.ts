@@ -1,6 +1,7 @@
 import { DEFAULT_ROLES, DEFAULT_SETTINGS } from "../data/defaults";
 import type {
   Absence,
+  AbsenceType,
   Database,
   Employee,
   ImportMode,
@@ -10,11 +11,21 @@ import type {
   Shift,
 } from "../types";
 
+const VALID_ABSENCE_TYPES: ReadonlySet<string> = new Set<AbsenceType>([
+  "CONGE_PAYE",
+  "MALADIE",
+  "REPOS_EXC",
+]);
+
 /** Version written in every JSON export. Bump when the payload shape changes. */
 export const EXPORT_SCHEMA_VERSION = 1;
 
 export function serializeDatabaseExport(db: Database): string {
-  return JSON.stringify({ schemaVersion: EXPORT_SCHEMA_VERSION, ...db }, null, 2);
+  return JSON.stringify(
+    { schemaVersion: EXPORT_SCHEMA_VERSION, ...db },
+    null,
+    2,
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,9 +42,19 @@ function hasId(
   return isRecord(value) && isString(value.id) && value.id.trim().length > 0;
 }
 
+/**
+ * Tracks which optional sections were actually provided by the imported file,
+ * so merge mode does not overwrite customized settings or roles with defaults.
+ */
+export interface ImportMergeHints {
+  settingsPatch: Partial<Settings>;
+  hasRoles: boolean;
+}
+
 export interface ParseImportResult {
   ok: true;
   database: Database;
+  mergeHints: ImportMergeHints;
   counts: {
     roles: number;
     employees: number;
@@ -132,13 +153,15 @@ export function validateDatabasePayload(
         !isRecord(a) ||
         !isString(a.employeeId) ||
         !isString(a.startDate) ||
-        !isString(a.endDate),
+        !isString(a.endDate) ||
+        !isString(a.type) ||
+        !VALID_ABSENCE_TYPES.has(a.type),
     )
   ) {
     return {
       ok: false,
       error:
-        "Chaque absence importée doit posséder 'id', 'employeeId', 'startDate' et 'endDate'.",
+        "Chaque absence importée doit posséder 'id', 'employeeId', 'startDate', 'endDate' et un 'type' valide (CONGE_PAYE, MALADIE ou REPOS_EXC).",
     };
   }
 
@@ -160,10 +183,11 @@ export function validateDatabasePayload(
   const rawSettings = isRecord(raw.settings)
     ? (raw.settings as Partial<Settings>)
     : {};
+  const hasRoles = rawRoles.length > 0;
 
   const database: Database = {
     settings: { ...DEFAULT_SETTINGS, ...rawSettings },
-    roles: rawRoles.length > 0 ? (rawRoles as Role[]) : DEFAULT_ROLES,
+    roles: hasRoles ? (rawRoles as Role[]) : DEFAULT_ROLES,
     employees: rawEmployees as Employee[],
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
@@ -173,8 +197,12 @@ export function validateDatabasePayload(
   return {
     ok: true,
     database,
+    mergeHints: {
+      settingsPatch: rawSettings,
+      hasRoles,
+    },
     counts: {
-      roles: database.roles.length,
+      roles: hasRoles ? database.roles.length : 0,
       employees: database.employees.length,
       shifts: database.shifts.length,
       absences: database.absences.length,
@@ -213,14 +241,23 @@ export function applyDatabaseImport(
   current: Database,
   incoming: Database,
   mode: ImportMode,
+  mergeHints?: ImportMergeHints,
 ): Database {
   if (mode === "replace") {
     return incoming;
   }
 
+  const mergedSettings = mergeHints
+    ? { ...current.settings, ...mergeHints.settingsPatch }
+    : { ...current.settings, ...incoming.settings };
+  const mergedRoles =
+    mergeHints && !mergeHints.hasRoles
+      ? current.roles
+      : mergeById(current.roles, incoming.roles);
+
   return {
-    settings: { ...current.settings, ...incoming.settings },
-    roles: mergeById(current.roles, incoming.roles),
+    settings: mergedSettings,
+    roles: mergedRoles,
     employees: mergeById(current.employees, incoming.employees),
     shifts: mergeById(current.shifts, incoming.shifts),
     absences: mergeById(current.absences, incoming.absences),

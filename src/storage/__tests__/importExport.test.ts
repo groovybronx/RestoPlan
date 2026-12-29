@@ -106,4 +106,58 @@ describe("importExport", () => {
     );
     expect(res.ok).toBe(false);
   });
+
+  it("rejects absences with an unknown absence type", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({
+        absences: [
+          {
+            id: "abs_bad",
+            employeeId: "emp_1",
+            type: "OTHER",
+            startDate: "2026-12-28",
+            endDate: "2026-12-29",
+          },
+        ],
+      }),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain("type");
+  });
+
+  it("preserves current settings and customized roles when merge-importing a partial export", () => {
+    const base = createDefaultDatabase();
+    const current = {
+      ...base,
+      settings: { ...base.settings, restaurantName: "Mon Bistrot Custom" },
+      roles: base.roles.map((r, idx) =>
+        idx === 0 ? { ...r, name: "Poste Personnalisé" } : r,
+      ),
+    };
+    const partial = parseImportJsonText(
+      JSON.stringify({
+        absences: [
+          {
+            id: "abs_partial",
+            employeeId: current.employees[0].id,
+            type: "MALADIE",
+            startDate: "2026-12-28",
+            endDate: "2026-12-28",
+          },
+        ],
+      }),
+    );
+    expect(partial.ok).toBe(true);
+    if (partial.ok) {
+      const merged = applyDatabaseImport(
+        current,
+        partial.database,
+        "merge",
+        partial.mergeHints,
+      );
+      expect(merged.settings.restaurantName).toBe("Mon Bistrot Custom");
+      expect(merged.roles[0].name).toBe("Poste Personnalisé");
+      expect(merged.absences.some((a) => a.id === "abs_partial")).toBe(true);
+    }
+  });
 });

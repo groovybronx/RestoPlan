@@ -89,8 +89,12 @@ export function OnboardingWizard({
     ...DEFAULT_ROLES.filter((r) => selectedRoleIds.has(r.id)),
     ...customRoles,
   ];
+  const effectiveEmpRoleId = availableRoles.some((r) => r.id === empRoleId)
+    ? empRoleId
+    : (availableRoles[0]?.id ?? "");
 
   const toggleDefaultRole = (roleId: string): void => {
+    const isRemoving = selectedRoleIds.has(roleId);
     setSelectedRoleIds((prev) => {
       const next = new Set(prev);
       if (next.has(roleId)) {
@@ -100,6 +104,15 @@ export function OnboardingWizard({
       }
       return next;
     });
+    if (isRemoving) {
+      if (empRoleId === roleId) setEmpRoleId("");
+      setEmployees((prev) =>
+        prev.map((emp) => ({
+          ...emp,
+          skills: emp.skills.filter((sk) => sk.roleId !== roleId),
+        })),
+      );
+    }
   };
 
   const handleAddCustomRole = (e: FormEvent<HTMLFormElement>): void => {
@@ -123,6 +136,7 @@ export function OnboardingWizard({
 
   const handleRemoveCustomRole = (roleId: string): void => {
     setCustomRoles((prev) => prev.filter((r) => r.id !== roleId));
+    if (empRoleId === roleId) setEmpRoleId("");
     setEmployees((prev) =>
       prev.map((emp) => ({
         ...emp,
@@ -135,8 +149,7 @@ export function OnboardingWizard({
     e.preventDefault();
     const first = empFirstName.trim();
     const last = empLastName.trim();
-    const fallbackRoleId = availableRoles[0]?.id ?? "";
-    const chosenRoleId = empRoleId || fallbackRoleId;
+    const chosenRoleId = effectiveEmpRoleId;
     if (!first || !last || !chosenRoleId) return;
 
     const created: Employee = {
@@ -162,6 +175,7 @@ export function OnboardingWizard({
 
   const handleImportFile = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     setImportError(null);
     if (!file) return;
     const reader = new FileReader();
@@ -173,7 +187,15 @@ export function OnboardingWizard({
         return;
       }
       setIsBusy(true);
-      void onImportJson(parsed.database).finally(() => setIsBusy(false));
+      void onImportJson(parsed.database)
+        .catch((error: unknown) => {
+          setImportError(
+            error instanceof Error
+              ? error.message
+              : "Échec de l'importation en base IndexedDB.",
+          );
+        })
+        .finally(() => setIsBusy(false));
     };
     reader.onerror = () => {
       setImportError("Impossible de lire le fichier JSON.");
@@ -195,6 +217,12 @@ export function OnboardingWizard({
         ),
       }));
 
+      const availableRoleIds = new Set(availableRoles.map((r) => r.id));
+      const reconciledEmployees = employees.map((emp) => ({
+        ...emp,
+        skills: emp.skills.filter((sk) => availableRoleIds.has(sk.roleId)),
+      }));
+
       const initialDb = createEmptyDatabase(
         {
           restaurantName: trimmedName,
@@ -209,7 +237,7 @@ export function OnboardingWizard({
           scheduleConfig: updatedSchedule,
         },
         availableRoles.map((r, idx) => ({ ...r, sortOrder: idx + 1 })),
-        employees,
+        reconciledEmployees,
       );
       await onComplete(initialDb);
     } finally {
@@ -597,7 +625,7 @@ export function OnboardingWizard({
                     </div>
                   )}
                   <select
-                    value={empRoleId || availableRoles[0]?.id || ""}
+                    value={effectiveEmpRoleId}
                     onChange={(e) => setEmpRoleId(e.target.value)}
                     className="px-2.5 py-2 rounded-lg bg-[#111827] border border-slate-700 text-xs text-white"
                   >

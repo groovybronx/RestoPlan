@@ -331,6 +331,7 @@ export default function App() {
             showToast("Base importée avec succès.");
           }}
         />
+        {toast && <ToastView toast={toast} />}
       </>
     );
   }
@@ -617,8 +618,8 @@ export default function App() {
           snapshots={snapshots}
           onClose={() => setShowImportExportModal(false)}
           onExportJson={handleExportJSON}
-          onImportDatabase={async (incoming, mode) => {
-            await importDatabase(incoming, mode);
+          onImportDatabase={async (incoming, mode, mergeHints) => {
+            await importDatabase(incoming, mode, mergeHints);
             showToast(
               mode === "replace"
                 ? "Base remplacée (snapshot de secours créé)."

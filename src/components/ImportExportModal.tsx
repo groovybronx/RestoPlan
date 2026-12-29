@@ -10,8 +10,9 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import {
+  type ImportMergeHints,
   parseImportJsonText,
   type ParseImportResult,
 } from "../storage/importExport";
@@ -21,7 +22,11 @@ interface ImportExportModalProps {
   snapshots: DatabaseSnapshot[];
   onClose: () => void;
   onExportJson: () => void;
-  onImportDatabase: (incoming: Database, mode: ImportMode) => Promise<void>;
+  onImportDatabase: (
+    incoming: Database,
+    mode: ImportMode,
+    mergeHints?: ImportMergeHints,
+  ) => Promise<void>;
   onCreateSnapshot: (reason: string) => Promise<void>;
   onRestoreSnapshot: (snapshot: DatabaseSnapshot) => Promise<void>;
   onDeleteSnapshot: (snapshotId: string) => Promise<void>;
@@ -42,15 +47,32 @@ export function ImportExportModal({
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
+  const readRequestIdRef = useRef<number>(0);
+  const activeReaderRef = useRef<FileReader | null>(null);
+
+  useEffect(
+    () => () => {
+      activeReaderRef.current?.abort();
+      activeReaderRef.current = null;
+    },
+    [],
+  );
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
+    e.target.value = "";
+    const requestId = ++readRequestIdRef.current;
+    activeReaderRef.current?.abort();
+    activeReaderRef.current = null;
     setErrorMsg(null);
     setParsedImport(null);
     if (!file) return;
 
     const reader = new FileReader();
+    activeReaderRef.current = reader;
     reader.onload = () => {
+      if (readRequestIdRef.current !== requestId) return;
+      activeReaderRef.current = null;
       const content = typeof reader.result === "string" ? reader.result : "";
       const result = parseImportJsonText(content);
       if (!result.ok) {
@@ -60,6 +82,8 @@ export function ImportExportModal({
       setParsedImport(result);
     };
     reader.onerror = () => {
+      if (readRequestIdRef.current !== requestId) return;
+      activeReaderRef.current = null;
       setErrorMsg("Erreur lors de la lecture du fichier sélectionné.");
     };
     reader.readAsText(file);
@@ -69,7 +93,11 @@ export function ImportExportModal({
     if (!parsedImport) return;
     setIsBusy(true);
     try {
-      await onImportDatabase(parsedImport.database, importMode);
+      await onImportDatabase(
+        parsedImport.database,
+        importMode,
+        parsedImport.mergeHints,
+      );
       setParsedImport(null);
       onClose();
     } catch (error) {
@@ -109,7 +137,10 @@ export function ImportExportModal({
           <div className="flex items-center gap-2.5">
             <DatabaseBackup className="w-5 h-5 text-indigo-400" />
             <div>
-              <h3 id="import-export-title" className="text-sm font-bold text-white">
+              <h3
+                id="import-export-title"
+                className="text-sm font-bold text-white"
+              >
                 Sauvegardes, Import & Export (IndexedDB)
               </h3>
               <p className="text-[11px] text-slate-400">

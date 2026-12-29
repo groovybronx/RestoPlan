@@ -9,7 +9,10 @@ import {
   saveDatabaseAsync,
   setOnboardingCompleted,
 } from "../storage/database";
-import { applyDatabaseImport } from "../storage/importExport";
+import {
+  applyDatabaseImport,
+  type ImportMergeHints,
+} from "../storage/importExport";
 import type { Database, DatabaseSnapshot, ImportMode } from "../types";
 
 export interface UseRestoPlanDbResult {
@@ -24,7 +27,11 @@ export interface UseRestoPlanDbResult {
   saveSnapshotNow: (reason: string) => Promise<void>;
   restoreSnapshot: (snapshot: DatabaseSnapshot) => Promise<void>;
   removeSnapshot: (snapshotId: string) => Promise<void>;
-  importDatabase: (incoming: Database, mode: ImportMode) => Promise<void>;
+  importDatabase: (
+    incoming: Database,
+    mode: ImportMode,
+    mergeHints?: ImportMergeHints,
+  ) => Promise<void>;
   completeOnboarding: (initialDb: Database) => Promise<void>;
   loadDemoDatabase: () => Promise<void>;
   resetToOnboarding: () => Promise<void>;
@@ -122,7 +129,11 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
   );
 
   const importDatabase = useCallback(
-    async (incoming: Database, mode: ImportMode): Promise<void> => {
+    async (
+      incoming: Database,
+      mode: ImportMode,
+      mergeHints?: ImportMergeHints,
+    ): Promise<void> => {
       if (!needsOnboarding) {
         await createSnapshot(
           db,
@@ -133,7 +144,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       }
       const next = needsOnboarding
         ? incoming
-        : applyDatabaseImport(db, incoming, mode);
+        : applyDatabaseImport(db, incoming, mode, mergeHints);
       setDb(next);
       setNeedsOnboarding(false);
       await saveDatabaseAsync(next);
