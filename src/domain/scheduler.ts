@@ -22,6 +22,7 @@ import {
   getRequiredRestUnits,
   type HalfDayConfigGetter,
 } from "./analytics";
+import { ShiftBook } from "./shiftBook";
 
 export interface FillExtrasResult {
   shifts: Shift[];
@@ -44,42 +45,6 @@ interface SlotRequirement {
   dur: number;
   role: Role;
   needed: number;
-}
-
-function getEmpWeeklyHours(
-  shifts: Shift[],
-  employeeId: string,
-  weekDateSet: Set<string>,
-): number {
-  return shifts
-    .filter(
-      (s) =>
-        s.employeeId === employeeId &&
-        weekDateSet.has(s.date) &&
-        s.status === "WORKED",
-    )
-    .reduce(
-      (sum, s) => sum + calculateDurationHours(s.startTime, s.endTime),
-      0,
-    );
-}
-
-function getEmpDailyHours(
-  shifts: Shift[],
-  employeeId: string,
-  dateIso: string,
-): number {
-  return shifts
-    .filter(
-      (s) =>
-        s.employeeId === employeeId &&
-        s.date === dateIso &&
-        s.status === "WORKED",
-    )
-    .reduce(
-      (sum, s) => sum + calculateDurationHours(s.startTime, s.endTime),
-      0,
-    );
 }
 
 function getSkillPriority(emp: Employee, roleId: string): number {
@@ -106,27 +71,19 @@ function getRestMinutesBetweenSoirAndMidi(
 
 function violatesDailyRestRule(
   db: Database,
-  shifts: Shift[],
+  book: ShiftBook,
   employeeId: string,
   dObj: DateInfo,
   service: ServiceType,
   startTime: string,
   endTime: string,
-  excludeShiftId?: string,
 ): boolean {
   if (!db.settings.enableDailyRestRule) return false;
   const minRestMinutes = db.settings.minDailyRestHours * 60;
 
   if (service === "MIDI") {
     const prevDateIso = formatDateISO(addDays(dObj.date, -1));
-    const prevSoir = shifts.find(
-      (s) =>
-        s.id !== excludeShiftId &&
-        s.employeeId === employeeId &&
-        s.date === prevDateIso &&
-        s.service === "SOIR" &&
-        s.status === "WORKED",
-    );
+    const prevSoir = book.findWorked(employeeId, prevDateIso, "SOIR");
     if (
       prevSoir &&
       getRestMinutesBetweenSoirAndMidi(
@@ -141,14 +98,7 @@ function violatesDailyRestRule(
 
   if (service === "SOIR") {
     const nextDateIso = formatDateISO(addDays(dObj.date, 1));
-    const nextMidi = shifts.find(
-      (s) =>
-        s.id !== excludeShiftId &&
-        s.employeeId === employeeId &&
-        s.date === nextDateIso &&
-        s.service === "MIDI" &&
-        s.status === "WORKED",
-    );
+    const nextMidi = book.findWorked(employeeId, nextDateIso, "MIDI");
     if (
       nextMidi &&
       getRestMinutesBetweenSoirAndMidi(startTime, endTime, nextMidi.startTime) <
@@ -162,13 +112,12 @@ function violatesDailyRestRule(
 }
 
 function buildWorkedSlotIndices(
-  shifts: Shift[],
+  book: ShiftBook,
   employeeId: string,
   weekDates: DateInfo[],
   activeServices: ServiceType[],
   getHalfDayConfig: HalfDayConfigGetter,
   extraSlotIndex?: number,
-  excludeShiftId?: string,
 ): Set<number> {
   const workedIndices = new Set<number>();
   if (extraSlotIndex !== undefined) {
@@ -179,15 +128,7 @@ function buildWorkedSlotIndices(
     for (const wsrv of activeServices) {
       const wcfg = getHalfDayConfig(wd.dayOfWeek, wsrv);
       if (wcfg.isOpen) {
-        const hasWork = shifts.some(
-          (s) =>
-            s.id !== excludeShiftId &&
-            s.employeeId === employeeId &&
-            s.date === wd.iso &&
-            s.service === wsrv &&
-            s.status === "WORKED",
-        );
-        if (hasWork) workedIndices.add(idx);
+        if (book.findWorked(employeeId, wd.iso, wsrv)) workedIndices.add(idx);
       }
       idx++;
     }
@@ -196,7 +137,7 @@ function buildWorkedSlotIndices(
 }
 
 function canSatisfyRestConstraint(
-  shifts: Shift[],
+  book: ShiftBook,
   employeeId: string,
   weekDates: DateInfo[],
   activeServices: ServiceType[],
@@ -205,17 +146,15 @@ function canSatisfyRestConstraint(
   requiredRestUnits: number,
   requireConsecutive: boolean,
   candidateSlotIndex: number,
-  excludeShiftId?: string,
 ): boolean {
   if (requiredRestUnits <= 0) return true;
   const workedIndices = buildWorkedSlotIndices(
-    shifts,
+    book,
     employeeId,
     weekDates,
     activeServices,
     getHalfDayConfig,
     candidateSlotIndex,
-    excludeShiftId,
   );
   if (totalSlots - workedIndices.size < requiredRestUnits) {
     return false;
@@ -271,6 +210,14 @@ function planConsecutiveRestBlocks(
     }
   }
 
+  // Slots already holding a non-WORKED shift (REST/CP/AM), keyed by employee/date/service
+  const nonWorkedKeys = new Set<string>();
+  for (const s of existingShifts) {
+    if (s.status !== "WORKED") {
+      nonWorkedKeys.add(`${s.employeeId}|${s.date}|${s.service}`);
+    }
+  }
+
   // Precompute availability matrix for each contract employee
   const unavailableByEmp = new Map<string, boolean[]>();
   const manualBlockedByEmp = new Map<string, boolean[]>();
@@ -279,12 +226,8 @@ function planConsecutiveRestBlocks(
     const manualBlocked: boolean[] = [];
     for (let i = 0; i < totalSlots; i++) {
       const meta = slotMeta[i];
-      const hasNonWorkedShift = existingShifts.some(
-        (s) =>
-          s.employeeId === emp.id &&
-          s.date === meta.dObj.iso &&
-          s.service === meta.srv &&
-          s.status !== "WORKED",
+      const hasNonWorkedShift = nonWorkedKeys.has(
+        `${emp.id}|${meta.dObj.iso}|${meta.srv}`,
       );
       const isBlocked = isEmployeeBlockedOnSlot(
         db.absences,
@@ -320,18 +263,34 @@ function planConsecutiveRestBlocks(
 
   const maxStart = totalSlots - requiredRestUnits;
 
+  // Average duration of open slots is independent of the employee
+  const openDurs = slotMeta
+    .filter((m) => !m.isClosed)
+    .map((m) => calculateDurationHours(m.cfg.startTime, m.cfg.endTime));
+  const avgOpenDur =
+    openDurs.length === 0
+      ? 5
+      : openDurs.reduce((sum, d) => sum + d, 0) / openDurs.length;
+
+  // Number of contract employees able to cover each role on each slot
+  const eligibleByRole = new Map<string, number[]>();
+  for (const role of db.roles) {
+    const counts = Array<number>(totalSlots).fill(0);
+    for (const other of contracted) {
+      if (!other.skills.some((osk) => osk.roleId === role.id)) continue;
+      const otherUnavail = unavailableByEmp.get(other.id);
+      for (let i = 0; i < totalSlots; i++) {
+        if (!(otherUnavail?.[i] ?? false)) counts[i]++;
+      }
+    }
+    eligibleByRole.set(role.id, counts);
+  }
+
   for (const emp of ordered) {
     const unavail = unavailableByEmp.get(emp.id) ?? [];
     const manualBlocked = manualBlockedByEmp.get(emp.id) ?? [];
 
     // Estimate how many open slots this employee needs to hit their contract
-    const avgOpenDur = (() => {
-      const openDurs = slotMeta
-        .filter((m) => !m.isClosed)
-        .map((m) => calculateDurationHours(m.cfg.startTime, m.cfg.endTime));
-      if (openDurs.length === 0) return 5;
-      return openDurs.reduce((s, d) => s + d, 0) / openDurs.length;
-    })();
     const neededOpenSlots = Math.ceil(getContractTarget(emp) / avgOpenDur);
 
     let bestStart = 0;
@@ -366,11 +325,7 @@ function planConsecutiveRestBlocks(
             const priorityWeight = 1 / sk.priority;
             const alreadyReservedForRole =
               roleReservedCount[sk.roleId]?.[i] ?? 0;
-            const eligibleForRole = contracted.filter(
-              (other) =>
-                other.skills.some((osk) => osk.roleId === sk.roleId) &&
-                !(unavailableByEmp.get(other.id)?.[i] ?? false),
-            ).length;
+            const eligibleForRole = eligibleByRole.get(sk.roleId)?.[i] ?? 0;
             const remainingAvailable = eligibleForRole - alreadyReservedForRole;
 
             demandPenalty += needed * priorityWeight * 1.5;
@@ -470,8 +425,8 @@ export function fillGapsWithExtras(
   }
 
   let addedCount = 0;
-  const newShifts: Shift[] = [...db.shifts];
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
+  const book = new ShiftBook([...db.shifts], weekDateSet);
   const wk = formatDateISO(activeMonday);
 
   for (const dObj of weekDates) {
@@ -484,24 +439,12 @@ export function fillGapsWithExtras(
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
         if (needed <= 0) continue;
 
-        let assigned = newShifts.filter(
-          (s) =>
-            s.date === dObj.iso &&
-            s.service === srv &&
-            s.roleId === role.id &&
-            s.status === "WORKED",
-        ).length;
+        let assigned = book.assignedCount(dObj.iso, srv, role.id);
 
         while (assigned < needed) {
           const candidates = extras
             .filter((emp) => {
-              const alreadyBooked = newShifts.some(
-                (s) =>
-                  s.employeeId === emp.id &&
-                  s.date === dObj.iso &&
-                  s.service === srv,
-              );
-              if (alreadyBooked) return false;
+              if (book.isBooked(emp.id, dObj.iso, srv)) return false;
               if (
                 isEmployeeBlockedOnSlot(
                   db.absences,
@@ -515,14 +458,11 @@ export function fillGapsWithExtras(
                 return false;
               }
               if (!emp.skills.some((sk) => sk.roleId === role.id)) return false;
-              if (
-                getEmpWeeklyHours(newShifts, emp.id, weekDateSet) + dur >
-                emp.maxHoursPerWeek
-              ) {
+              if (book.weeklyHours(emp.id) + dur > emp.maxHoursPerWeek) {
                 return false;
               }
               if (
-                getEmpDailyHours(newShifts, emp.id, dObj.iso) + dur >
+                book.dailyHours(emp.id, dObj.iso) + dur >
                 emp.maxHoursPerDay
               ) {
                 return false;
@@ -530,7 +470,7 @@ export function fillGapsWithExtras(
               if (
                 violatesDailyRestRule(
                   db,
-                  newShifts,
+                  book,
                   emp.id,
                   dObj,
                   srv,
@@ -546,15 +486,12 @@ export function fillGapsWithExtras(
               const pDiff =
                 getSkillPriority(a, role.id) - getSkillPriority(b, role.id);
               if (pDiff !== 0) return pDiff;
-              return (
-                getEmpWeeklyHours(newShifts, a.id, weekDateSet) -
-                getEmpWeeklyHours(newShifts, b.id, weekDateSet)
-              );
+              return book.weeklyHours(a.id) - book.weeklyHours(b.id);
             });
 
           if (candidates.length === 0) break;
           const chosen = candidates[0];
-          newShifts.push({
+          book.add({
             id: generateId("sh_ext"),
             weekKey: wk,
             date: dObj.iso,
@@ -574,7 +511,7 @@ export function fillGapsWithExtras(
     }
   }
 
-  return { shifts: newShifts, addedCount, hasExtras: true };
+  return { shifts: book.shifts, addedCount, hasExtras: true };
 }
 
 export function autoPlanWeek(
@@ -587,7 +524,7 @@ export function autoPlanWeek(
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
   const wk = formatDateISO(activeMonday);
   // Keep other weeks + already set REST/CP/AM shifts on the active week
-  const newShifts: Shift[] = db.shifts.filter(
+  const keptShifts: Shift[] = db.shifts.filter(
     (s) => !weekDateSet.has(s.date) || s.status !== "WORKED",
   );
   const contracted = db.employees.filter(
@@ -608,12 +545,15 @@ export function autoPlanWeek(
   const reservedRestSlots = planConsecutiveRestBlocks(
     db,
     contracted,
-    newShifts,
+    keptShifts,
     weekDates,
     activeServices,
     getHalfDayConfig,
     requiredRestUnits,
   );
+
+  const book = new ShiftBook(keptShifts, weekDateSet);
+  const contractedById = new Map(contracted.map((e) => [e.id, e]));
 
   // Build flat list of open slot-role requirements
   const requirements: SlotRequirement[] = [];
@@ -668,13 +608,7 @@ export function autoPlanWeek(
     allowContractTopUp: boolean,
     ignoreReservedRest = false,
   ): boolean => {
-    const alreadyBooked = newShifts.some(
-      (s) =>
-        s.employeeId === emp.id &&
-        s.date === req.dObj.iso &&
-        s.service === req.srv,
-    );
-    if (alreadyBooked) return false;
+    if (book.isBooked(emp.id, req.dObj.iso, req.srv)) return false;
     if (
       isEmployeeBlockedOnSlot(
         db.absences,
@@ -689,7 +623,7 @@ export function autoPlanWeek(
     }
     if (!emp.skills.some((sk) => sk.roleId === req.role.id)) return false;
 
-    const currentW = getEmpWeeklyHours(newShifts, emp.id, weekDateSet);
+    const currentW = book.weeklyHours(emp.id);
     if (isExtra) {
       if (currentW + req.dur > emp.maxHoursPerWeek) return false;
     } else {
@@ -710,8 +644,7 @@ export function autoPlanWeek(
     }
 
     if (
-      getEmpDailyHours(newShifts, emp.id, req.dObj.iso) + req.dur >
-      emp.maxHoursPerDay
+      book.dailyHours(emp.id, req.dObj.iso) + req.dur > emp.maxHoursPerDay
     ) {
       return false;
     }
@@ -719,7 +652,7 @@ export function autoPlanWeek(
     if (
       violatesDailyRestRule(
         db,
-        newShifts,
+        book,
         emp.id,
         req.dObj,
         req.srv,
@@ -740,7 +673,7 @@ export function autoPlanWeek(
       }
       if (
         !canSatisfyRestConstraint(
-          newShifts,
+          book,
           emp.id,
           weekDates,
           activeServices,
@@ -763,7 +696,7 @@ export function autoPlanWeek(
     roleId: string,
     isExtra: boolean,
   ): number => {
-    const worked = getEmpWeeklyHours(newShifts, emp.id, weekDateSet);
+    const worked = book.weeklyHours(emp.id);
     const priority = getSkillPriority(emp, roleId);
     if (isExtra) {
       return priority * 1000 + worked;
@@ -782,13 +715,7 @@ export function autoPlanWeek(
     ignoreReservedRest = false,
   ): void => {
     for (const req of sortedRequirements) {
-      let assigned = newShifts.filter(
-        (s) =>
-          s.date === req.dObj.iso &&
-          s.service === req.srv &&
-          s.roleId === req.role.id &&
-          s.status === "WORKED",
-      ).length;
+      let assigned = book.assignedCount(req.dObj.iso, req.srv, req.role.id);
 
       while (assigned < req.needed) {
         const candidates = pool
@@ -809,7 +736,7 @@ export function autoPlanWeek(
 
         if (candidates.length === 0) break;
         const chosen = candidates[0];
-        newShifts.push({
+        book.add({
           id: generateId(isExtra ? "sh_ext" : "sh_auto"),
           weekKey: wk,
           date: req.dObj.iso,
@@ -861,7 +788,7 @@ export function autoPlanWeek(
     const underTarget = contracted
       .map((emp) => ({
         emp,
-        worked: getEmpWeeklyHours(newShifts, emp.id, weekDateSet),
+        worked: book.weeklyHours(emp.id),
         target: getContractTarget(emp),
       }))
       .filter((x) => x.worked < x.target)
@@ -871,15 +798,15 @@ export function autoPlanWeek(
       const { emp, worked, target } = candidate;
       const deficit = target - worked;
 
-      const shiftIdx = newShifts.findIndex((s) => {
+      const shiftIdx = book.shifts.findIndex((s) => {
         if (s.status !== "WORKED" || !weekDateSet.has(s.date)) return false;
         if (s.employeeId === emp.id) return false;
-        const donor = contracted.find((c) => c.id === s.employeeId);
+        const donor = contractedById.get(s.employeeId);
         if (!donor) return false;
         if (!emp.skills.some((sk) => sk.roleId === s.roleId)) return false;
 
         const dur = calculateDurationHours(s.startTime, s.endTime);
-        const donorWorked = getEmpWeeklyHours(newShifts, donor.id, weekDateSet);
+        const donorWorked = book.weeklyHours(donor.id);
         const donorTarget = getContractTarget(donor);
 
         // Only transfer if emp gets strictly closer to target and donor won't end up worse off
@@ -904,14 +831,7 @@ export function autoPlanWeek(
 
         const dObj = dateInfoByIso.get(s.date);
         if (!dObj) return false;
-        if (
-          newShifts.some(
-            (o) =>
-              o.employeeId === emp.id &&
-              o.date === s.date &&
-              o.service === s.service,
-          )
-        ) {
+        if (book.isBooked(emp.id, s.date, s.service)) {
           return false;
         }
         if (
@@ -927,15 +847,14 @@ export function autoPlanWeek(
           return false;
         }
         if (
-          getEmpDailyHours(newShifts, emp.id, s.date) + dur >
-          emp.maxHoursPerDay
+          book.dailyHours(emp.id, s.date) + dur > emp.maxHoursPerDay
         ) {
           return false;
         }
         if (
           violatesDailyRestRule(
             db,
-            newShifts,
+            book,
             emp.id,
             dObj,
             s.service,
@@ -950,7 +869,7 @@ export function autoPlanWeek(
         if (
           requiredRestUnits > 0 &&
           !canSatisfyRestConstraint(
-            newShifts,
+            book,
             emp.id,
             weekDates,
             activeServices,
@@ -967,10 +886,7 @@ export function autoPlanWeek(
       });
 
       if (shiftIdx !== -1) {
-        newShifts[shiftIdx] = {
-          ...newShifts[shiftIdx],
-          employeeId: emp.id,
-        };
+        book.reassign(shiftIdx, emp.id);
         improved = true;
         break;
       }
@@ -980,5 +896,5 @@ export function autoPlanWeek(
   // Phase 4: Fill remaining unfilled slots with EXTRA employees
   fillPool(extras, true, false, true);
 
-  return newShifts;
+  return book.shifts;
 }

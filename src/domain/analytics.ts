@@ -77,19 +77,18 @@ export function computeEmployeeWeekRestMetrics(
   minWeeklyRestDays: number,
   getHalfDayConfig: HalfDayConfigGetter,
 ): WeekRestMetrics {
+  const workedKeys = new Set<string>();
+  for (const s of weekShifts) {
+    if (s.employeeId === empId && s.status === "WORKED") {
+      workedKeys.add(`${s.date}|${s.service}`);
+    }
+  }
   const workedSlotIndices = new Set<number>();
   let slotIndex = 0;
   for (const dObj of weekDates) {
     for (const srv of activeServices) {
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
-      const hasWork = weekShifts.some(
-        (s) =>
-          s.employeeId === empId &&
-          s.date === dObj.iso &&
-          s.service === srv &&
-          s.status === "WORKED",
-      );
-      if (hasWork && cfg.isOpen) {
+      if (cfg.isOpen && workedKeys.has(`${dObj.iso}|${srv}`)) {
         workedSlotIndices.add(slotIndex);
       }
       slotIndex++;
@@ -139,6 +138,20 @@ export function computeAnalytics({
   activeServices,
   getHalfDayConfig,
 }: AnalyticsInput): ScheduleAnalytics {
+  const dateByIso = new Map(periodDates.map((d) => [d.iso, d]));
+  const employeeById = new Map(db.employees.map((e) => [e.id, e]));
+  // WORKED shifts indexed once: first shift per employee/date/service, and
+  // assigned head-count per date/service/role.
+  const workedBySlot = new Map<string, Shift>();
+  const assignedByRoleSlot = new Map<string, number>();
+  for (const s of periodShifts) {
+    if (s.status !== "WORKED") continue;
+    const slot = `${s.employeeId}|${s.date}|${s.service}`;
+    if (!workedBySlot.has(slot)) workedBySlot.set(slot, s);
+    const roleSlot = `${s.date}|${s.service}|${s.roleId}`;
+    assignedByRoleSlot.set(roleSlot, (assignedByRoleSlot.get(roleSlot) ?? 0) + 1);
+  }
+
   const employeeHours: Record<string, number> = {};
   const employeeDailyHours: Record<string, Record<string, number>> = {};
   const employeeRestDays: Record<string, number> = {};
@@ -188,13 +201,13 @@ export function computeAnalytics({
   // 2. Planned hours across active period
   for (const shift of periodShifts) {
     if (shift.status !== "WORKED") continue;
-    const dObj = periodDates.find((d) => d.iso === shift.date);
+    const dObj = dateByIso.get(shift.date);
     if (!dObj) continue;
     const cfg = getHalfDayConfig(dObj.dayOfWeek, shift.service);
     if (!cfg.isOpen) continue;
 
     const dur = calculateDurationHours(shift.startTime, shift.endTime);
-    const emp = db.employees.find((e) => e.id === shift.employeeId);
+    const emp = employeeById.get(shift.employeeId);
     const isExtra = emp?.status === "EXTRA";
 
     totalPlannedHours += dur;
@@ -299,20 +312,8 @@ export function computeAnalytics({
       for (let i = 0; i < periodDates.length - 1; i++) {
         const cur = periodDates[i];
         const next = periodDates[i + 1];
-        const soirShift = periodShifts.find(
-          (s) =>
-            s.employeeId === emp.id &&
-            s.date === cur.iso &&
-            s.service === "SOIR" &&
-            s.status === "WORKED",
-        );
-        const nextMidiShift = periodShifts.find(
-          (s) =>
-            s.employeeId === emp.id &&
-            s.date === next.iso &&
-            s.service === "MIDI" &&
-            s.status === "WORKED",
-        );
+        const soirShift = workedBySlot.get(`${emp.id}|${cur.iso}|SOIR`);
+        const nextMidiShift = workedBySlot.get(`${emp.id}|${next.iso}|MIDI`);
         if (soirShift && nextMidiShift) {
           const endMin = parseTimeToMinutes(soirShift.endTime);
           const normalizedEnd =
@@ -338,7 +339,7 @@ export function computeAnalytics({
   // 5. Absence & recurring unavailability conflicts on WORKED shifts
   for (const shift of periodShifts) {
     if (shift.status !== "WORKED") continue;
-    const dObj = periodDates.find((d) => d.iso === shift.date);
+    const dObj = dateByIso.get(shift.date);
     if (!dObj) continue;
     const block = getEmployeeSlotBlockReason(
       db.absences,
@@ -349,7 +350,7 @@ export function computeAnalytics({
       shift.service,
     );
     if (!block) continue;
-    const emp = db.employees.find((e) => e.id === shift.employeeId);
+    const emp = employeeById.get(shift.employeeId);
     const empLabel = emp
       ? `${emp.firstName} ${emp.lastName}`
       : shift.employeeId;
@@ -375,13 +376,8 @@ export function computeAnalytics({
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
         if (needed <= 0) continue;
 
-        const assigned = periodShifts.filter(
-          (s) =>
-            s.date === dObj.iso &&
-            s.service === srv &&
-            s.roleId === role.id &&
-            s.status === "WORKED",
-        ).length;
+        const assigned =
+          assignedByRoleSlot.get(`${dObj.iso}|${srv}|${role.id}`) ?? 0;
 
         if (assigned < needed) {
           const missing = needed - assigned;

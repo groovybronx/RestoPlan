@@ -36,6 +36,14 @@ export function addDays(date: Date, days: number): Date {
   return d;
 }
 
+/** Moves a date by whole months, anchored on day 1 to avoid overflow (Jan 31 + 1 month). */
+export function shiftMonth(date: Date, deltaMonths: number): Date {
+  const next = new Date(date);
+  next.setDate(1);
+  next.setMonth(next.getMonth() + deltaMonths);
+  return next;
+}
+
 export function getDayOfWeekIndex(date: Date): number {
   const day = date.getDay();
   return day === 0 ? 6 : day - 1; // 0 = Monday .. 6 = Sunday
