@@ -183,7 +183,7 @@ export function validateDatabasePayload(
   const rawSettings = isRecord(raw.settings)
     ? (raw.settings as Partial<Settings>)
     : {};
-  const hasRoles = rawRoles.length > 0;
+  const hasRoles = Array.isArray(raw.roles);
 
   const database: Database = {
     settings: { ...DEFAULT_SETTINGS, ...rawSettings },
