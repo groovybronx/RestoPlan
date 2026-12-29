@@ -1,0 +1,316 @@
+import type {
+  Database,
+  DateInfo,
+  HalfDayConfig,
+  PeriodMode,
+  RoleStat,
+  ScheduleAlert,
+  ScheduleAnalytics,
+  ServiceType,
+  Shift,
+  UnderstaffedSlot,
+} from "../types";
+import {
+  calculateDurationHours,
+  formatHours,
+  parseISODate,
+  parseTimeToMinutes,
+} from "../utils/time";
+
+export type HalfDayConfigGetter = (
+  dayOfWeek: number,
+  service: ServiceType,
+) => HalfDayConfig;
+
+export interface AnalyticsInput {
+  db: Database;
+  periodMode: PeriodMode;
+  periodDates: DateInfo[];
+  periodShifts: Shift[];
+  weekDates: DateInfo[];
+  weekShifts: Shift[];
+  activeServices: ServiceType[];
+  getHalfDayConfig: HalfDayConfigGetter;
+}
+
+export function computeAnalytics({
+  db,
+  periodMode,
+  periodDates,
+  periodShifts,
+  weekDates,
+  weekShifts,
+  activeServices,
+  getHalfDayConfig,
+}: AnalyticsInput): ScheduleAnalytics {
+  const employeeHours: Record<string, number> = {};
+  const employeeDailyHours: Record<string, Record<string, number>> = {};
+  const employeeRestDays: Record<string, number> = {};
+  const alerts: ScheduleAlert[] = [];
+
+  let totalPlannedHours = 0;
+  let totalNeededHours = 0;
+  let contractHoursPlanned = 0;
+  let extraHoursPlanned = 0;
+
+  const roleStats: Record<string, RoleStat> = {};
+  for (const r of db.roles) {
+    roleStats[r.id] = {
+      role: r,
+      neededHours: 0,
+      plannedHours: 0,
+      extraHours: 0,
+      neededSlots: 0,
+      assignedSlots: 0,
+    };
+  }
+
+  for (const emp of db.employees) {
+    employeeHours[emp.id] = 0;
+    employeeDailyHours[emp.id] = {};
+    employeeRestDays[emp.id] = 0;
+  }
+
+  // 1. Target hours across active period
+  for (const dObj of periodDates) {
+    for (const srv of activeServices) {
+      const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
+      if (!cfg.isOpen) continue;
+      const dur = calculateDurationHours(cfg.startTime, cfg.endTime);
+
+      for (const role of db.roles) {
+        const needed = cfg.requiredHeadcount[role.id] ?? 0;
+        if (needed > 0) {
+          roleStats[role.id].neededSlots += needed;
+          roleStats[role.id].neededHours += needed * dur;
+          totalNeededHours += needed * dur;
+        }
+      }
+    }
+  }
+
+  // 2. Planned hours across active period
+  for (const shift of periodShifts) {
+    if (shift.status !== "WORKED") continue;
+    const dObj = periodDates.find((d) => d.iso === shift.date);
+    if (!dObj) continue;
+    const cfg = getHalfDayConfig(dObj.dayOfWeek, shift.service);
+    if (!cfg.isOpen) continue;
+
+    const dur = calculateDurationHours(shift.startTime, shift.endTime);
+    const emp = db.employees.find((e) => e.id === shift.employeeId);
+    const isExtra = emp?.status === "EXTRA";
+
+    totalPlannedHours += dur;
+    if (isExtra) extraHoursPlanned += dur;
+    else contractHoursPlanned += dur;
+
+    employeeHours[shift.employeeId] =
+      (employeeHours[shift.employeeId] ?? 0) + dur;
+    if (!employeeDailyHours[shift.employeeId]) {
+      employeeDailyHours[shift.employeeId] = {};
+    }
+    employeeDailyHours[shift.employeeId][shift.date] =
+      (employeeDailyHours[shift.employeeId][shift.date] ?? 0) + dur;
+
+    if (roleStats[shift.roleId]) {
+      roleStats[shift.roleId].plannedHours += dur;
+      roleStats[shift.roleId].assignedSlots += 1;
+      if (isExtra) roleStats[shift.roleId].extraHours += dur;
+    }
+  }
+
+  // 3. Rest days & HCR alerts
+  const weekFactor = periodMode === "MONTH" ? periodDates.length / 7 : 1;
+
+  for (const emp of db.employees) {
+    if (!emp.active) continue;
+
+    let totalOpenSlots = 0;
+    let workedSlots = 0;
+    for (const dObj of weekDates) {
+      for (const srv of activeServices) {
+        totalOpenSlots++;
+        const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
+        const hasWork = weekShifts.some(
+          (s) =>
+            s.employeeId === emp.id &&
+            s.date === dObj.iso &&
+            s.service === srv &&
+            s.status === "WORKED",
+        );
+        if (hasWork && cfg.isOpen) workedSlots++;
+      }
+    }
+
+    const restUnits = totalOpenSlots - workedSlots;
+    const restDaysWeek =
+      db.settings.operationMode === "CONTINU" ? restUnits : restUnits * 0.5;
+    employeeRestDays[emp.id] = restDaysWeek;
+
+    if (emp.status === "CONTRACT" && periodMode === "WEEK") {
+      if (restDaysWeek < db.settings.minWeeklyRestDays) {
+        alerts.push({
+          id: `rest_w_${emp.id}`,
+          severity: "WARNING",
+          employeeId: emp.id,
+          message: `${emp.firstName} ${emp.lastName} : ${restDaysWeek}j de repos (min. requis : ${db.settings.minWeeklyRestDays}j).`,
+        });
+      }
+
+      const totalH = employeeHours[emp.id] ?? 0;
+      if (totalH > emp.maxHoursPerWeek) {
+        alerts.push({
+          id: `max_w_${emp.id}`,
+          severity: "ERROR",
+          employeeId: emp.id,
+          message: `${emp.firstName} ${emp.lastName} : ${formatHours(totalH)} > plafond fiche (${emp.maxHoursPerWeek}h).`,
+        });
+      } else if (emp.weeklyContractHours && totalH > emp.weeklyContractHours) {
+        alerts.push({
+          id: `contract_${emp.id}`,
+          severity: "WARNING",
+          employeeId: emp.id,
+          message: `${emp.firstName} ${emp.lastName} : +${formatHours(totalH - emp.weeklyContractHours)} au-dessus du contrat (${emp.weeklyContractHours}h).`,
+        });
+      }
+    }
+
+    for (const [dateIso, dayH] of Object.entries(
+      employeeDailyHours[emp.id] ?? {},
+    )) {
+      if (dayH > emp.maxHoursPerDay) {
+        const d = parseISODate(dateIso);
+        const dayText = d.toLocaleDateString("fr-FR", {
+          weekday: "short",
+          day: "2-digit",
+          month: "2-digit",
+        });
+        alerts.push({
+          id: `max_d_${emp.id}_${dateIso}`,
+          severity: "ERROR",
+          employeeId: emp.id,
+          date: dateIso,
+          message: `${emp.firstName} ${emp.lastName} (${dayText}) : ${formatHours(dayH)} > plafond jour (${emp.maxHoursPerDay}h).`,
+        });
+      }
+    }
+  }
+
+  // 4. Daily rest rule (< 11h)
+  if (db.settings.enableDailyRestRule) {
+    for (const emp of db.employees) {
+      for (let i = 0; i < periodDates.length - 1; i++) {
+        const cur = periodDates[i];
+        const next = periodDates[i + 1];
+        const soirShift = periodShifts.find(
+          (s) =>
+            s.employeeId === emp.id &&
+            s.date === cur.iso &&
+            s.service === "SOIR" &&
+            s.status === "WORKED",
+        );
+        const nextMidiShift = periodShifts.find(
+          (s) =>
+            s.employeeId === emp.id &&
+            s.date === next.iso &&
+            s.service === "MIDI" &&
+            s.status === "WORKED",
+        );
+        if (soirShift && nextMidiShift) {
+          const endMin = parseTimeToMinutes(soirShift.endTime);
+          const normalizedEnd =
+            endMin <= parseTimeToMinutes(soirShift.startTime)
+              ? endMin + 1440
+              : endMin;
+          const nextStart = parseTimeToMinutes(nextMidiShift.startTime) + 1440;
+          const restHours = (nextStart - normalizedEnd) / 60;
+          if (restHours < db.settings.minDailyRestHours) {
+            alerts.push({
+              id: `rest_d_${emp.id}_${cur.iso}`,
+              severity: "ERROR",
+              employeeId: emp.id,
+              date: next.iso,
+              message: `${emp.firstName} ${emp.lastName} : ${formatHours(restHours)} de repos entre ${cur.short} soir et ${next.short} midi (min. ${db.settings.minDailyRestHours}h).`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 5. Understaffed slots across period
+  const understaffedSlots: UnderstaffedSlot[] = [];
+  for (const dObj of periodDates) {
+    for (const srv of activeServices) {
+      const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
+      if (!cfg.isOpen) continue;
+
+      for (const role of db.roles) {
+        const needed = cfg.requiredHeadcount[role.id] ?? 0;
+        if (needed <= 0) continue;
+
+        const assigned = periodShifts.filter(
+          (s) =>
+            s.date === dObj.iso &&
+            s.service === srv &&
+            s.roleId === role.id &&
+            s.status === "WORKED",
+        ).length;
+
+        if (assigned < needed) {
+          const missing = needed - assigned;
+          understaffedSlots.push({
+            dateIso: dObj.iso,
+            service: srv,
+            roleId: role.id,
+            needed,
+            assigned,
+            missing,
+          });
+          if (periodMode === "WEEK") {
+            const serviceLabel =
+              srv === "MIDI"
+                ? db.settings.operationMode === "CONTINU"
+                  ? "Continu"
+                  : "Midi"
+                : "Soir";
+            alerts.push({
+              id: `under_${dObj.iso}_${srv}_${role.id}`,
+              severity: "WARNING",
+              date: dObj.iso,
+              service: srv,
+              roleId: role.id,
+              message: `${dObj.short} ${dObj.dayNum} ${serviceLabel} — ${role.name} : ${assigned}/${needed} (manque ${missing}).`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const totalContractHours = db.employees
+    .filter((e) => e.active && e.status === "CONTRACT")
+    .reduce((sum, e) => sum + (e.weeklyContractHours ?? 0) * weekFactor, 0);
+
+  const coverageRate =
+    totalNeededHours > 0
+      ? Math.round((totalPlannedHours / totalNeededHours) * 100)
+      : 100;
+
+  return {
+    employeeHours,
+    employeeDailyHours,
+    employeeRestDays,
+    roleStats,
+    alerts,
+    understaffedSlots,
+    totalPlannedHours,
+    totalNeededHours,
+    contractHoursPlanned,
+    extraHoursPlanned,
+    totalContractHours: Math.round(totalContractHours * 10) / 10,
+    coverageRate,
+    weekFactor,
+  };
+}

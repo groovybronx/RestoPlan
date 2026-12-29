@@ -1,0 +1,195 @@
+export type Department = "SALLE" | "CUISINE";
+
+export type ServiceType = "MIDI" | "SOIR";
+
+export type OperationMode = "COUPURE" | "CONTINU" | "MIXTE";
+
+export type EmployeeStatus = "CONTRACT" | "EXTRA";
+
+export type ShiftStatus = "WORKED" | "REST" | "CP" | "AM";
+
+export type AlertSeverity = "WARNING" | "ERROR";
+
+export type ActiveTab = "planning" | "team" | "stats" | "settings";
+
+export type PeriodMode = "WEEK" | "MONTH";
+
+export type PlanningMode = "EMPLOYEE" | "ROLE";
+
+export type ToastType = "success" | "info" | "error";
+
+export interface DayInfo {
+  index: number;
+  label: string;
+  short: string;
+}
+
+export interface DateInfo {
+  date: Date;
+  iso: string;
+  dayOfWeek: number;
+  label: string;
+  short: string;
+  dayNum: number;
+  monthShort: string;
+}
+
+export interface CalendarDateInfo extends DateInfo {
+  inCurrentMonth: boolean;
+}
+
+export interface CalendarWeek {
+  mondayIso: string;
+  days: CalendarDateInfo[];
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  department: Department;
+  color: string;
+  sortOrder: number;
+}
+
+export interface EmployeeSkill {
+  roleId: string;
+  priority: number;
+}
+
+export interface Employee {
+  id: string;
+  firstName: string;
+  lastName: string;
+  status: EmployeeStatus;
+  weeklyContractHours: number | null;
+  maxHoursPerDay: number;
+  maxHoursPerWeek: number;
+  skills: EmployeeSkill[];
+  active: boolean;
+}
+
+export type EmployeeDraft = Omit<Employee, "id" | "active"> & {
+  id?: string;
+  active?: boolean;
+};
+
+export interface Shift {
+  id: string;
+  weekKey: string;
+  date: string; // YYYY-MM-DD
+  service: ServiceType;
+  employeeId: string;
+  roleId: string;
+  department: Department;
+  startTime: string;
+  endTime: string;
+  status: ShiftStatus;
+  isAutoFilledExtra?: boolean;
+}
+
+export type ShiftInput = Omit<Shift, "id" | "weekKey">;
+
+export interface HalfDayConfig {
+  dayOfWeek: number;
+  service: ServiceType;
+  isOpen: boolean;
+  startTime: string;
+  endTime: string;
+  requiredHeadcount: Record<string, number>;
+}
+
+export interface Settings {
+  id: string;
+  restaurantName: string;
+  operationMode: OperationMode;
+  enableDailyRestRule: boolean;
+  minDailyRestHours: number;
+  minWeeklyRestDays: number;
+  defaultMidiStart: string;
+  defaultMidiEnd: string;
+  defaultSoirStart: string;
+  defaultSoirEnd: string;
+  scheduleConfig: HalfDayConfig[];
+}
+
+export interface Database {
+  settings: Settings;
+  roles: Role[];
+  employees: Employee[];
+  shifts: Shift[];
+}
+
+export interface ScheduleAlert {
+  id: string;
+  severity: AlertSeverity;
+  employeeId?: string;
+  date?: string;
+  service?: ServiceType;
+  roleId?: string;
+  message: string;
+}
+
+export interface UnderstaffedSlot {
+  dateIso: string;
+  service: ServiceType;
+  roleId: string;
+  needed: number;
+  assigned: number;
+  missing: number;
+}
+
+export interface RoleStat {
+  role: Role;
+  neededHours: number;
+  plannedHours: number;
+  extraHours: number;
+  neededSlots: number;
+  assignedSlots: number;
+}
+
+export interface ScheduleAnalytics {
+  employeeHours: Record<string, number>;
+  employeeDailyHours: Record<string, Record<string, number>>;
+  employeeRestDays: Record<string, number>;
+  roleStats: Record<string, RoleStat>;
+  alerts: ScheduleAlert[];
+  understaffedSlots: UnderstaffedSlot[];
+  totalPlannedHours: number;
+  totalNeededHours: number;
+  contractHoursPlanned: number;
+  extraHoursPlanned: number;
+  totalContractHours: number;
+  coverageRate: number;
+  weekFactor: number;
+}
+
+export interface ShiftModalState {
+  employeeId: string;
+  dateIso: string;
+  service: ServiceType;
+  existingShift: Shift | null;
+}
+
+export interface QuickAssignModalState {
+  roleId: string;
+  dateIso: string;
+  service: ServiceType;
+}
+
+export interface EmployeeModalState {
+  mode: "create" | "edit";
+  employee: EmployeeDraft;
+}
+
+export interface ToastState {
+  message: string;
+  type: ToastType;
+}
+
+export interface StatusMetaItem {
+  label: string;
+  short: string;
+  badge: string;
+}
+
+export type RolesMap = Record<string, Role>;

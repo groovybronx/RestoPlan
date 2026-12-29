@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-clean {
+    background: #fff !important;
+    border-color: #cbd5e1 !important;
+    color: #000 !important;
+  }
+}
