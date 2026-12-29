@@ -18,6 +18,7 @@ export interface UseRestoPlanDbResult {
   isHydrated: boolean;
   needsOnboarding: boolean;
   storageError: string | null;
+  dismissStorageError: () => void;
   snapshots: DatabaseSnapshot[];
   refreshSnapshots: () => Promise<void>;
   saveSnapshotNow: (reason: string) => Promise<void>;
@@ -43,6 +44,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       setSnapshots(list);
     } catch (error) {
       console.error("Failed to list snapshots:", error);
+      setStorageError("Impossible de lire les sauvegardes locales.");
     }
   }, []);
 
@@ -59,7 +61,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         setDb(result.database);
         setNeedsOnboarding(result.needsOnboarding);
         setSnapshots(loadedSnaps);
-        setStorageError(null);
+        setStorageError(result.warning ?? null);
       } catch (error) {
         console.error("Failed to hydrate IndexedDB:", error);
         if (active) {
@@ -177,12 +179,17 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     await refreshSnapshots();
   }, [db, refreshSnapshots]);
 
+  const dismissStorageError = useCallback((): void => {
+    setStorageError(null);
+  }, []);
+
   return {
     db,
     setDb,
     isHydrated,
     needsOnboarding,
     storageError,
+    dismissStorageError,
     snapshots,
     refreshSnapshots,
     saveSnapshotNow,

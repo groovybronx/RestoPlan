@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyDatabaseImport, parseImportJsonText } from "../importExport";
+import {
+  applyDatabaseImport,
+  EXPORT_SCHEMA_VERSION,
+  parseImportJsonText,
+  serializeDatabaseExport,
+} from "../importExport";
 import { createDefaultDatabase, createEmptyDatabase } from "../database";
 
 describe("importExport", () => {
@@ -68,5 +73,37 @@ describe("importExport", () => {
     };
     const replaced = applyDatabaseImport(current, incoming, "replace");
     expect(replaced.shifts).toEqual([]);
+  });
+
+  it("writes the schema version and round-trips through the importer", () => {
+    const db = createDefaultDatabase();
+    const text = serializeDatabaseExport(db);
+    expect(JSON.parse(text).schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
+    const res = parseImportJsonText(text);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database).not.toHaveProperty("schemaVersion");
+      expect(res.counts.employees).toBe(db.employees.length);
+    }
+  });
+
+  it("still accepts legacy exports without schemaVersion", () => {
+    const res = parseImportJsonText(JSON.stringify(createDefaultDatabase()));
+    expect(res.ok).toBe(true);
+  });
+
+  it("rejects exports from a newer schema version", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({ ...createDefaultDatabase(), schemaVersion: 99 }),
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain("plus récente");
+  });
+
+  it("rejects an invalid schemaVersion value", () => {
+    const res = parseImportJsonText(
+      JSON.stringify({ ...createDefaultDatabase(), schemaVersion: "1" }),
+    );
+    expect(res.ok).toBe(false);
   });
 });

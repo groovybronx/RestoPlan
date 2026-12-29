@@ -10,6 +10,13 @@ import type {
   Shift,
 } from "../types";
 
+/** Version written in every JSON export. Bump when the payload shape changes. */
+export const EXPORT_SCHEMA_VERSION = 1;
+
+export function serializeDatabaseExport(db: Database): string {
+  return JSON.stringify({ schemaVersion: EXPORT_SCHEMA_VERSION, ...db }, null, 2);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -49,6 +56,26 @@ export function validateDatabasePayload(
       ok: false,
       error: "Format JSON invalide : un objet racine est attendu.",
     };
+  }
+
+  // Exports predating versioning have no schemaVersion and are read as version 0.
+  if (raw.schemaVersion !== undefined) {
+    if (
+      typeof raw.schemaVersion !== "number" ||
+      !Number.isInteger(raw.schemaVersion) ||
+      raw.schemaVersion < 1
+    ) {
+      return {
+        ok: false,
+        error: "Le champ 'schemaVersion' doit être un entier positif.",
+      };
+    }
+    if (raw.schemaVersion > EXPORT_SCHEMA_VERSION) {
+      return {
+        ok: false,
+        error: `Export créé par une version plus récente de RestoPlan (schéma ${raw.schemaVersion}, supporté : ${EXPORT_SCHEMA_VERSION}). Mettez l'application à jour.`,
+      };
+    }
   }
 
   if (raw.roles !== undefined && !Array.isArray(raw.roles)) {

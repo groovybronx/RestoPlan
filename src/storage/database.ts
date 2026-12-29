@@ -100,27 +100,35 @@ export async function setOnboardingCompleted(
   }
 }
 
-function readLegacyLocalStorage(): Database | null {
+type LegacyReadResult =
+  | { status: "absent" }
+  | { status: "ok"; database: Database }
+  | { status: "invalid"; detail: string };
+
+function readLegacyLocalStorage(): LegacyReadResult {
+  if (typeof localStorage === "undefined") return { status: "absent" };
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return { status: "absent" };
+  let parsed: unknown;
   try {
-    if (typeof localStorage === "undefined") return null;
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    const result = validateDatabasePayload(parsed);
-    if (!result.ok) {
-      console.error("Legacy localStorage payload invalid:", result.error);
-      return null;
-    }
-    return result.database;
+    parsed = JSON.parse(raw);
   } catch (error) {
-    console.error("Failed to read legacy localStorage database:", error);
-    return null;
+    console.error("Legacy localStorage payload is not valid JSON:", error);
+    return { status: "invalid", detail: "JSON illisible" };
   }
+  const result = validateDatabasePayload(parsed);
+  if (!result.ok) {
+    console.error("Legacy localStorage payload invalid:", result.error);
+    return { status: "invalid", detail: result.error };
+  }
+  return { status: "ok", database: result.database };
 }
 
 export interface LoadDatabaseResult {
   database: Database;
   needsOnboarding: boolean;
+  /** Non-fatal problem the user must be told about (e.g. unreadable legacy data). */
+  warning?: string;
 }
 
 export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
@@ -164,15 +172,25 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
   }
 
   // First boot on IndexedDB: migrate from localStorage if present
-  const migrated = readLegacyLocalStorage();
-  if (migrated) {
-    await saveDatabaseAsync(migrated);
+  const legacy = readLegacyLocalStorage();
+  if (legacy.status === "ok") {
+    await saveDatabaseAsync(legacy.database);
     await setOnboardingCompleted(true);
-    await createSnapshot(migrated, "Migration automatique depuis localStorage");
-    return { database: migrated, needsOnboarding: false };
+    await createSnapshot(
+      legacy.database,
+      "Migration automatique depuis localStorage",
+    );
+    return { database: legacy.database, needsOnboarding: false };
   }
 
-  return { database: createEmptyDatabase(), needsOnboarding: true };
+  return {
+    database: createEmptyDatabase(),
+    needsOnboarding: true,
+    warning:
+      legacy.status === "invalid"
+        ? `Anciennes données localStorage illisibles (${legacy.detail}). Elles n'ont pas été importées ni supprimées.`
+        : undefined,
+  };
 }
 
 export async function saveDatabaseAsync(db: Database): Promise<void> {
@@ -244,11 +262,4 @@ export async function createSnapshot(
 
 export async function deleteSnapshot(snapshotId: string): Promise<void> {
   await restoPlanDexie.snapshots.delete(snapshotId);
-}
-
-/**
- * Synchronous helper retained for instant initial React render before Dexie hydrates.
- */
-export function loadDatabase(): Database {
-  return readLegacyLocalStorage() ?? createDefaultDatabase();
 }
