@@ -4,9 +4,12 @@ import type {
   AbsenceType,
   Database,
   Employee,
+  HalfDayConfig,
   ImportMode,
+  OperationMode,
   RecurringUnavailability,
   Role,
+  ServiceType,
   Settings,
   Shift,
 } from "../types";
@@ -16,6 +19,192 @@ const VALID_ABSENCE_TYPES: ReadonlySet<string> = new Set<AbsenceType>([
   "MALADIE",
   "REPOS_EXC",
 ]);
+
+const VALID_OPERATION_MODES: ReadonlySet<string> = new Set<OperationMode>([
+  "COUPURE",
+  "CONTINU",
+  "MIXTE",
+]);
+
+const VALID_SERVICES: ReadonlySet<string> = new Set<ServiceType>([
+  "MIDI",
+  "SOIR",
+]);
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function cloneDefaultRoles(): Role[] {
+  return DEFAULT_ROLES.map((r) => ({ ...r }));
+}
+
+function cloneDefaultSettings(): Settings {
+  return {
+    ...DEFAULT_SETTINGS,
+    scheduleConfig: DEFAULT_SETTINGS.scheduleConfig.map((cfg) => ({
+      ...cfg,
+      requiredHeadcount: { ...cfg.requiredHeadcount },
+    })),
+  };
+}
+
+function validateHalfDayConfig(value: unknown): value is HalfDayConfig {
+  if (!isRecord(value)) return false;
+  if (
+    !isFiniteNumber(value.dayOfWeek) ||
+    !Number.isInteger(value.dayOfWeek) ||
+    value.dayOfWeek < 0 ||
+    value.dayOfWeek > 6
+  ) {
+    return false;
+  }
+  if (!isString(value.service) || !VALID_SERVICES.has(value.service)) {
+    return false;
+  }
+  if (!isBoolean(value.isOpen)) return false;
+  if (!isString(value.startTime) || !isString(value.endTime)) return false;
+  if (!isRecord(value.requiredHeadcount)) return false;
+  for (const count of Object.values(value.requiredHeadcount)) {
+    if (!isFiniteNumber(count) || count < 0) return false;
+  }
+  return true;
+}
+
+function validateSettingsPatch(
+  raw: unknown,
+): { ok: true; patch: Partial<Settings> } | ParseImportError {
+  if (raw === undefined) {
+    return { ok: true, patch: {} };
+  }
+  if (!isRecord(raw)) {
+    return { ok: false, error: "Le champ 'settings' doit être un objet." };
+  }
+
+  const patch: Partial<Settings> = {};
+
+  if (raw.id !== undefined) {
+    if (!isString(raw.id)) {
+      return { ok: false, error: "settings.id doit être une chaîne." };
+    }
+    patch.id = raw.id;
+  }
+  if (raw.restaurantName !== undefined) {
+    if (!isString(raw.restaurantName)) {
+      return {
+        ok: false,
+        error: "settings.restaurantName doit être une chaîne.",
+      };
+    }
+    patch.restaurantName = raw.restaurantName;
+  }
+  if (raw.operationMode !== undefined) {
+    if (
+      !isString(raw.operationMode) ||
+      !VALID_OPERATION_MODES.has(raw.operationMode)
+    ) {
+      return {
+        ok: false,
+        error: "settings.operationMode doit être COUPURE, CONTINU ou MIXTE.",
+      };
+    }
+    patch.operationMode = raw.operationMode as OperationMode;
+  }
+  if (raw.enableDailyRestRule !== undefined) {
+    if (!isBoolean(raw.enableDailyRestRule)) {
+      return {
+        ok: false,
+        error: "settings.enableDailyRestRule doit être un booléen.",
+      };
+    }
+    patch.enableDailyRestRule = raw.enableDailyRestRule;
+  }
+  if (raw.minDailyRestHours !== undefined) {
+    if (!isFiniteNumber(raw.minDailyRestHours) || raw.minDailyRestHours < 0) {
+      return {
+        ok: false,
+        error: "settings.minDailyRestHours doit être un nombre positif.",
+      };
+    }
+    patch.minDailyRestHours = raw.minDailyRestHours;
+  }
+  if (raw.minWeeklyRestDays !== undefined) {
+    if (!isFiniteNumber(raw.minWeeklyRestDays) || raw.minWeeklyRestDays < 0) {
+      return {
+        ok: false,
+        error: "settings.minWeeklyRestDays doit être un nombre positif.",
+      };
+    }
+    patch.minWeeklyRestDays = raw.minWeeklyRestDays;
+  }
+  if (raw.requireConsecutiveRestDays !== undefined) {
+    if (!isBoolean(raw.requireConsecutiveRestDays)) {
+      return {
+        ok: false,
+        error: "settings.requireConsecutiveRestDays doit être un booléen.",
+      };
+    }
+    patch.requireConsecutiveRestDays = raw.requireConsecutiveRestDays;
+  }
+  if (raw.defaultMidiStart !== undefined) {
+    if (!isString(raw.defaultMidiStart)) {
+      return {
+        ok: false,
+        error: "settings.defaultMidiStart doit être une chaîne.",
+      };
+    }
+    patch.defaultMidiStart = raw.defaultMidiStart;
+  }
+  if (raw.defaultMidiEnd !== undefined) {
+    if (!isString(raw.defaultMidiEnd)) {
+      return {
+        ok: false,
+        error: "settings.defaultMidiEnd doit être une chaîne.",
+      };
+    }
+    patch.defaultMidiEnd = raw.defaultMidiEnd;
+  }
+  if (raw.defaultSoirStart !== undefined) {
+    if (!isString(raw.defaultSoirStart)) {
+      return {
+        ok: false,
+        error: "settings.defaultSoirStart doit être une chaîne.",
+      };
+    }
+    patch.defaultSoirStart = raw.defaultSoirStart;
+  }
+  if (raw.defaultSoirEnd !== undefined) {
+    if (!isString(raw.defaultSoirEnd)) {
+      return {
+        ok: false,
+        error: "settings.defaultSoirEnd doit être une chaîne.",
+      };
+    }
+    patch.defaultSoirEnd = raw.defaultSoirEnd;
+  }
+  if (raw.scheduleConfig !== undefined) {
+    if (
+      !Array.isArray(raw.scheduleConfig) ||
+      !raw.scheduleConfig.every(validateHalfDayConfig)
+    ) {
+      return {
+        ok: false,
+        error:
+          "settings.scheduleConfig doit être un tableau de créneaux horaires valides.",
+      };
+    }
+    patch.scheduleConfig = raw.scheduleConfig.map((cfg) => ({
+      ...cfg,
+      requiredHeadcount: { ...cfg.requiredHeadcount },
+    }));
+  }
+
+  return { ok: true, patch };
+}
 
 /** Version written in every JSON export. Bump when the payload shape changes. */
 export const EXPORT_SCHEMA_VERSION = 1;
@@ -180,14 +369,18 @@ export function validateDatabasePayload(
     };
   }
 
-  const rawSettings = isRecord(raw.settings)
-    ? (raw.settings as Partial<Settings>)
-    : {};
-  const hasRoles = Array.isArray(raw.roles);
+  const settingsResult = validateSettingsPatch(raw.settings);
+  if (!settingsResult.ok) {
+    return settingsResult;
+  }
+  const rawSettings = settingsResult.patch;
+  const hasRoles = raw.roles !== undefined;
 
   const database: Database = {
-    settings: { ...DEFAULT_SETTINGS, ...rawSettings },
-    roles: hasRoles ? (rawRoles as Role[]) : DEFAULT_ROLES.map((role) => ({ ...role })),
+    settings: { ...cloneDefaultSettings(), ...rawSettings },
+    roles: hasRoles
+      ? (rawRoles as Role[]).map((r) => ({ ...r }))
+      : cloneDefaultRoles(),
     employees: rawEmployees as Employee[],
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],

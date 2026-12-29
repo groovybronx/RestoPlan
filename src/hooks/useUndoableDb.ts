@@ -4,8 +4,8 @@ import type { Database } from "../types";
 const MAX_UNDO_LEVELS = 20;
 
 export interface UndoControls {
-  /** Records the current database as an undo point. Call before mutating. */
-  pushUndo: () => void;
+  /** Records the given snapshot (or current database) as an undo point. */
+  pushUndo: (snapshot?: Database) => void;
   /** Restores the latest undo point. Returns false when the history is empty. */
   undo: () => boolean;
 }
@@ -25,8 +25,8 @@ export function useUndoableDb(
     dbRef.current = db;
   }, [db]);
 
-  const pushUndo = useCallback((): void => {
-    stackRef.current.push(dbRef.current);
+  const pushUndo = useCallback((snapshot?: Database): void => {
+    stackRef.current.push(snapshot ?? dbRef.current);
     if (stackRef.current.length > MAX_UNDO_LEVELS) stackRef.current.shift();
   }, []);
 

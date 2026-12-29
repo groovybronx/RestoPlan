@@ -160,4 +160,41 @@ describe("importExport", () => {
       expect(merged.absences.some((a) => a.id === "abs_partial")).toBe(true);
     }
   });
+
+  it("preserves an explicit empty roles array instead of restoring DEFAULT_ROLES", () => {
+    const res = parseImportJsonText(JSON.stringify({ roles: [] }));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database.roles).toEqual([]);
+      expect(res.mergeHints.hasRoles).toBe(true);
+      expect(res.counts.roles).toBe(0);
+    }
+  });
+
+  it("clones DEFAULT_ROLES when roles key is absent so mutations do not corrupt defaults", () => {
+    const res1 = parseImportJsonText(JSON.stringify({ employees: [] }));
+    const res2 = parseImportJsonText(JSON.stringify({ employees: [] }));
+    expect(res1.ok && res2.ok).toBe(true);
+    if (res1.ok && res2.ok) {
+      expect(res1.database.roles).not.toBe(res2.database.roles);
+      expect(res1.database.roles[0]).not.toBe(res2.database.roles[0]);
+    }
+  });
+
+  it("rejects settings with invalid field types or null scheduleConfig", () => {
+    const badNum = parseImportJsonText(
+      JSON.stringify({ settings: { minDailyRestHours: "11" } }),
+    );
+    expect(badNum.ok).toBe(false);
+
+    const nullSchedule = parseImportJsonText(
+      JSON.stringify({ settings: { scheduleConfig: null } }),
+    );
+    expect(nullSchedule.ok).toBe(false);
+
+    const badSettingsType = parseImportJsonText(
+      JSON.stringify({ settings: "invalid" }),
+    );
+    expect(badSettingsType.ok).toBe(false);
+  });
 });

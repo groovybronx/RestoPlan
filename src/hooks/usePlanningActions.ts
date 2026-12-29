@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import {
   autoPlanWeek,
@@ -52,11 +52,8 @@ export function usePlanningActions({
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
-  const dbRef = useRef<Database>(db);
-
-  useEffect(() => {
-    dbRef.current = db;
-  }, [db]);
+  const dropIdRef = useRef<number>(0);
+  const handledDropIdRef = useRef<number>(0);
 
   const handleCopyPreviousWeek = (): void => {
     const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
@@ -210,19 +207,7 @@ export function usePlanningActions({
       shift.service === targetService;
     if (!isCopy && isSameCell) return;
 
-    const alreadyOccupied = dbRef.current.shifts.some(
-      (s) =>
-        s.employeeId === targetEmployeeId &&
-        s.date === targetDateIso &&
-        s.service === targetService &&
-        (isCopy || s.id !== shift.id),
-    );
-    if (alreadyOccupied) {
-      showToast("Cet équipier a déjà un créneau sur ce service.", "error");
-      return;
-    }
-
-    pushUndo();
+    const dropId = ++dropIdRef.current;
     setDb((prev) => {
       const hasConflict = prev.shifts.some(
         (s) =>
@@ -231,7 +216,30 @@ export function usePlanningActions({
           s.service === targetService &&
           (isCopy || s.id !== shift.id),
       );
-      if (hasConflict) return prev;
+      if (hasConflict) {
+        if (handledDropIdRef.current !== dropId) {
+          handledDropIdRef.current = dropId;
+          queueMicrotask(() => {
+            showToast(
+              "Cet équipier a déjà un créneau sur ce service.",
+              "error",
+            );
+          });
+        }
+        return prev;
+      }
+
+      if (handledDropIdRef.current !== dropId) {
+        handledDropIdRef.current = dropId;
+        pushUndo(prev);
+        queueMicrotask(() => {
+          showToast(
+            isCopy ? "Créneau copié." : "Créneau déplacé.",
+            "success",
+            undoAction,
+          );
+        });
+      }
 
       if (isCopy) {
         const clone: Shift = {
@@ -261,11 +269,6 @@ export function usePlanningActions({
         ),
       };
     });
-    showToast(
-      isCopy ? "Créneau copié." : "Créneau déplacé.",
-      "success",
-      undoAction,
-    );
   };
 
   return {

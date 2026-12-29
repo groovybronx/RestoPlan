@@ -173,6 +173,21 @@ export function OnboardingWizard({
     setEmployees((prev) => prev.filter((e) => e.id !== empId));
   };
 
+  const handleAssignEmployeeRole = (empId: string, roleId: string): void => {
+    if (!roleId) return;
+    setEmployees((prev) =>
+      prev.map((emp) =>
+        emp.id === empId ? { ...emp, skills: [{ roleId, priority: 1 }] } : emp,
+      ),
+    );
+  };
+
+  const hasEmployeeWithoutRole = employees.some(
+    (emp) =>
+      emp.skills.length === 0 ||
+      !emp.skills.some((sk) => availableRoles.some((r) => r.id === sk.roleId)),
+  );
+
   const handleImportFile = (e: ChangeEvent<HTMLInputElement>): void => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -205,6 +220,13 @@ export function OnboardingWizard({
 
   const handleFinish = async (): Promise<void> => {
     if (availableRoles.length === 0) return;
+    if (hasEmployeeWithoutRole) {
+      setImportError(
+        "Attribuez un poste valide à chaque équipier avant de démarrer.",
+      );
+      return;
+    }
+    setImportError(null);
     setIsBusy(true);
     try {
       const trimmedName = restaurantName.trim() || "Mon Restaurant";
@@ -240,6 +262,12 @@ export function OnboardingWizard({
         reconciledEmployees,
       );
       await onComplete(initialDb);
+    } catch (error: unknown) {
+      setImportError(
+        error instanceof Error
+          ? error.message
+          : "Échec de l'enregistrement de la configuration en base IndexedDB.",
+      );
     } finally {
       setIsBusy(false);
     }
@@ -670,13 +698,31 @@ export function OnboardingWizard({
                               ? "EXTRA"
                               : `${emp.weeklyContractHours}h`}
                           </span>
-                          {role && (
+                          {role ? (
                             <span
                               className="text-[10px] font-medium"
                               style={{ color: role.color }}
                             >
                               {role.name}
                             </span>
+                          ) : (
+                            <select
+                              aria-label={`Choisir un poste pour ${emp.firstName} ${emp.lastName}`}
+                              value=""
+                              onChange={(e) =>
+                                handleAssignEmployeeRole(emp.id, e.target.value)
+                              }
+                              className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-[10px] font-semibold text-amber-300"
+                            >
+                              <option value="" disabled>
+                                Poste retiré — choisir...
+                              </option>
+                              {availableRoles.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.name}
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </div>
                         <button
@@ -720,7 +766,9 @@ export function OnboardingWizard({
           ) : (
             <button
               type="button"
-              disabled={isBusy || availableRoles.length === 0}
+              disabled={
+                isBusy || availableRoles.length === 0 || hasEmployeeWithoutRole
+              }
               onClick={() => void handleFinish()}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40"
             >
