@@ -24,7 +24,6 @@ import type { LucideIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { AlertsDrawer } from "./components/AlertsDrawer";
 import { EmployeeDetailDrawer } from "./components/EmployeeDetailDrawer";
-import { EmployeeModal } from "./components/EmployeeModal";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MonthOverviewView } from "./components/MonthOverviewView";
 import { OnboardingWizard } from "./components/OnboardingWizard";
@@ -47,7 +46,7 @@ import type {
   ActiveTab,
   Employee,
   EmployeeDraft,
-  EmployeeModalState,
+  EmployeeDrawerState,
   HalfDayConfig,
   PeriodMode,
   PlanningMode,
@@ -110,10 +109,8 @@ export default function App() {
   const [shiftModal, setShiftModal] = useState<ShiftModalState | null>(null);
   const [quickAssignModal, setQuickAssignModal] =
     useState<QuickAssignModalState | null>(null);
-  const [employeeModal, setEmployeeModal] = useState<EmployeeModalState | null>(
-    null,
-  );
-  const [detailEmployeeId, setDetailEmployeeId] = useState<string | null>(null);
+  const [employeeDrawer, setEmployeeDrawer] =
+    useState<EmployeeDrawerState | null>(null);
 
   const showToast = useCallback(
     (message: string, type: ToastType = "success"): void => {
@@ -361,7 +358,16 @@ export default function App() {
     targetService: ServiceType,
     isCopy: boolean,
   ): void => {
-    const weekKey = getISOWeekKey(parseISODate(targetDateIso));
+    const targetDate = parseISODate(targetDateIso);
+    const weekKey = getISOWeekKey(targetDate);
+    const serviceChanged = shift.service !== targetService;
+    const targetConfig = serviceChanged
+      ? getHalfDayConfig(getDayOfWeekIndex(targetDate), targetService)
+      : null;
+    const updatedHours = targetConfig
+      ? { startTime: targetConfig.startTime, endTime: targetConfig.endTime }
+      : {};
+
     setDb((prev) => {
       if (isCopy) {
         const clone: Shift = {
@@ -371,6 +377,7 @@ export default function App() {
           employeeId: targetEmployeeId,
           date: targetDateIso,
           service: targetService,
+          ...updatedHours,
         };
         return { ...prev, shifts: [...prev.shifts, clone] };
       }
@@ -384,6 +391,7 @@ export default function App() {
                 employeeId: targetEmployeeId,
                 date: targetDateIso,
                 service: targetService,
+                ...updatedHours,
               }
             : s,
         ),
@@ -447,7 +455,7 @@ export default function App() {
       };
       return { ...prev, employees: [...prev.employees, created] };
     });
-    setEmployeeModal(null);
+    setEmployeeDrawer(null);
     showToast(
       empData.id ? "Fiche équipier mise à jour." : "Nouvel équipier ajouté.",
     );
@@ -856,7 +864,13 @@ export default function App() {
               }
               onShiftDrop={handleShiftDrop}
               onShiftDropRejected={(reason) => showToast(reason, "error")}
-              onOpenEmployeeDetail={(empId) => setDetailEmployeeId(empId)}
+              onOpenEmployeeDetail={(empId) =>
+                setEmployeeDrawer({
+                  mode: "view",
+                  employeeId: empId,
+                  initialTab: "overview",
+                })
+              }
               onOpenAlerts={() => setShowAlertsDrawer(true)}
             />
           )}
@@ -900,30 +914,36 @@ export default function App() {
             rolesMap={rolesMap}
             employeeHours={analytics.employeeHours}
             onCreateEmployee={() =>
-              setEmployeeModal({
+              setEmployeeDrawer({
                 mode: "create",
-                employee: {
+                initialDraft: {
                   firstName: "",
                   lastName: "",
                   status: "CONTRACT",
                   weeklyContractHours: 35,
                   maxHoursPerDay: 10,
                   maxHoursPerWeek: 48,
-                  skills: [{ roleId: "chef_de_rang", priority: 1 }],
+                  skills: db.roles[0]
+                    ? [{ roleId: db.roles[0].id, priority: 1 }]
+                    : [],
                 },
               })
             }
             onEditEmployee={(emp) =>
-              setEmployeeModal({
-                mode: "edit",
-                employee: {
-                  ...emp,
-                  skills: emp.skills.map((s) => ({ ...s })),
-                },
+              setEmployeeDrawer({
+                mode: "view",
+                employeeId: emp.id,
+                initialTab: "profile",
               })
             }
             onDeleteEmployee={handleDeleteEmployee}
-            onOpenEmployeeDetail={(empId) => setDetailEmployeeId(empId)}
+            onOpenEmployeeDetail={(empId) =>
+              setEmployeeDrawer({
+                mode: "view",
+                employeeId: empId,
+                initialTab: "overview",
+              })
+            }
           />
         )}
 
@@ -936,7 +956,13 @@ export default function App() {
             cuisineRoles={cuisineRoles}
             rolesMap={rolesMap}
             analytics={analytics}
-            onOpenEmployeeDetail={(empId) => setDetailEmployeeId(empId)}
+            onOpenEmployeeDetail={(empId) =>
+              setEmployeeDrawer({
+                mode: "view",
+                employeeId: empId,
+                initialTab: "overview",
+              })
+            }
           />
         )}
 
@@ -1007,20 +1033,25 @@ export default function App() {
         />
       )}
 
-      {employeeModal && (
-        <EmployeeModal
-          mode={employeeModal.mode}
-          initialData={employeeModal.employee}
-          roles={db.roles}
-          rolesMap={rolesMap}
-          onClose={() => setEmployeeModal(null)}
-          onSave={handleSaveEmployee}
-        />
-      )}
-
-      {detailEmployeeId && (
+      {employeeDrawer && (
         <EmployeeDetailDrawer
-          employee={db.employees.find((e) => e.id === detailEmployeeId)}
+          mode={employeeDrawer.mode}
+          initialTab={
+            employeeDrawer.mode === "view"
+              ? employeeDrawer.initialTab
+              : "profile"
+          }
+          employee={
+            employeeDrawer.mode === "view"
+              ? db.employees.find((e) => e.id === employeeDrawer.employeeId)
+              : undefined
+          }
+          initialDraft={
+            employeeDrawer.mode === "create"
+              ? employeeDrawer.initialDraft
+              : undefined
+          }
+          roles={db.roles}
           rolesMap={rolesMap}
           periodMode={periodMode}
           periodLabel={periodLabel}
@@ -1030,11 +1061,12 @@ export default function App() {
           activeServices={activeServices}
           analytics={analytics}
           operationMode={db.settings.operationMode}
+          onSaveEmployee={handleSaveEmployee}
           onAddAbsence={handleAddAbsence}
           onDeleteAbsence={handleDeleteAbsence}
           onAddUnavailability={handleAddUnavailability}
           onDeleteUnavailability={handleDeleteUnavailability}
-          onClose={() => setDetailEmployeeId(null)}
+          onClose={() => setEmployeeDrawer(null)}
           onCopySuccess={() =>
             showToast("Planning individuel copié (prêt pour WhatsApp/SMS).")
           }

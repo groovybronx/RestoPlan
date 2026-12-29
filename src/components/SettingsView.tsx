@@ -186,6 +186,40 @@ export function SettingsView({
               <span>2.5j</span>
               <span>3j</span>
             </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <div>
+                <div className="text-xs font-semibold text-white">
+                  Imposer des jours de repos consécutifs
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Bloque la planification auto si le bloc de repos continu est
+                  inférieur à {settings.minWeeklyRestDays} j
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  updateSettings({
+                    requireConsecutiveRestDays:
+                      !settings.requireConsecutiveRestDays,
+                  })
+                }
+                className={`w-12 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                  settings.requireConsecutiveRestDays
+                    ? "bg-indigo-600"
+                    : "bg-slate-700"
+                }`}
+                role="switch"
+                aria-checked={settings.requireConsecutiveRestDays}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                    settings.requireConsecutiveRestDays
+                      ? "translate-x-6"
+                      : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
           </div>
         </div>
       </div>

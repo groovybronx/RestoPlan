@@ -23,6 +23,101 @@ export type HalfDayConfigGetter = (
   service: ServiceType,
 ) => HalfDayConfig;
 
+export interface WeekRestMetrics {
+  totalSlots: number;
+  workedSlots: number;
+  restUnits: number;
+  restDays: number;
+  maxConsecutiveRestUnits: number;
+  maxConsecutiveRestDays: number;
+  requiredRestUnits: number;
+}
+
+export function getSlotWeight(
+  operationMode: Database["settings"]["operationMode"],
+): number {
+  return operationMode === "CONTINU" ? 1 : 0.5;
+}
+
+export function getRequiredRestUnits(
+  minWeeklyRestDays: number,
+  operationMode: Database["settings"]["operationMode"],
+  totalSlots: number,
+): number {
+  if (minWeeklyRestDays <= 0) return 0;
+  const weight = getSlotWeight(operationMode);
+  return Math.min(totalSlots, Math.ceil(minWeeklyRestDays / weight));
+}
+
+export function getLongestConsecutiveRestUnits(
+  totalSlots: number,
+  workedSlotIndices: Set<number>,
+): number {
+  let maxRun = 0;
+  let currentRun = 0;
+  for (let i = 0; i < totalSlots; i++) {
+    if (workedSlotIndices.has(i)) {
+      currentRun = 0;
+    } else {
+      currentRun++;
+      if (currentRun > maxRun) {
+        maxRun = currentRun;
+      }
+    }
+  }
+  return maxRun;
+}
+
+export function computeEmployeeWeekRestMetrics(
+  empId: string,
+  weekDates: DateInfo[],
+  weekShifts: Shift[],
+  activeServices: ServiceType[],
+  operationMode: Database["settings"]["operationMode"],
+  minWeeklyRestDays: number,
+  getHalfDayConfig: HalfDayConfigGetter,
+): WeekRestMetrics {
+  const workedSlotIndices = new Set<number>();
+  let slotIndex = 0;
+  for (const dObj of weekDates) {
+    for (const srv of activeServices) {
+      const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
+      const hasWork = weekShifts.some(
+        (s) =>
+          s.employeeId === empId &&
+          s.date === dObj.iso &&
+          s.service === srv &&
+          s.status === "WORKED",
+      );
+      if (hasWork && cfg.isOpen) {
+        workedSlotIndices.add(slotIndex);
+      }
+      slotIndex++;
+    }
+  }
+  const totalSlots = slotIndex;
+  const workedSlots = workedSlotIndices.size;
+  const restUnits = totalSlots - workedSlots;
+  const slotWeight = getSlotWeight(operationMode);
+  const maxConsecutiveRestUnits = getLongestConsecutiveRestUnits(
+    totalSlots,
+    workedSlotIndices,
+  );
+  return {
+    totalSlots,
+    workedSlots,
+    restUnits,
+    restDays: restUnits * slotWeight,
+    maxConsecutiveRestUnits,
+    maxConsecutiveRestDays: maxConsecutiveRestUnits * slotWeight,
+    requiredRestUnits: getRequiredRestUnits(
+      minWeeklyRestDays,
+      operationMode,
+      totalSlots,
+    ),
+  };
+}
+
 export interface AnalyticsInput {
   db: Database;
   periodMode: PeriodMode;
@@ -127,26 +222,16 @@ export function computeAnalytics({
   for (const emp of db.employees) {
     if (!emp.active) continue;
 
-    let totalOpenSlots = 0;
-    let workedSlots = 0;
-    for (const dObj of weekDates) {
-      for (const srv of activeServices) {
-        totalOpenSlots++;
-        const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
-        const hasWork = weekShifts.some(
-          (s) =>
-            s.employeeId === emp.id &&
-            s.date === dObj.iso &&
-            s.service === srv &&
-            s.status === "WORKED",
-        );
-        if (hasWork && cfg.isOpen) workedSlots++;
-      }
-    }
-
-    const restUnits = totalOpenSlots - workedSlots;
-    const restDaysWeek =
-      db.settings.operationMode === "CONTINU" ? restUnits : restUnits * 0.5;
+    const restMetrics = computeEmployeeWeekRestMetrics(
+      emp.id,
+      weekDates,
+      weekShifts,
+      activeServices,
+      db.settings.operationMode,
+      db.settings.minWeeklyRestDays,
+      getHalfDayConfig,
+    );
+    const restDaysWeek = restMetrics.restDays;
     employeeRestDays[emp.id] = restDaysWeek;
 
     if (emp.status === "CONTRACT" && periodMode === "WEEK") {
@@ -156,6 +241,16 @@ export function computeAnalytics({
           severity: "WARNING",
           employeeId: emp.id,
           message: `${emp.firstName} ${emp.lastName} : ${restDaysWeek}j de repos (min. requis : ${db.settings.minWeeklyRestDays}j).`,
+        });
+      } else if (
+        db.settings.requireConsecutiveRestDays &&
+        restMetrics.maxConsecutiveRestUnits < restMetrics.requiredRestUnits
+      ) {
+        alerts.push({
+          id: `rest_consec_${emp.id}`,
+          severity: "WARNING",
+          employeeId: emp.id,
+          message: `${emp.firstName} ${emp.lastName} : ${restMetrics.maxConsecutiveRestDays}j de repos consécutifs max (min. requis : ${db.settings.minWeeklyRestDays}j consécutifs).`,
         });
       }
 

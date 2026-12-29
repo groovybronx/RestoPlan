@@ -66,6 +66,8 @@ export function OnboardingWizard({
   );
   const [enableDailyRestRule, setEnableDailyRestRule] = useState<boolean>(true);
   const [minWeeklyRestDays, setMinWeeklyRestDays] = useState<number>(2);
+  const [requireConsecutiveRestDays, setRequireConsecutiveRestDays] =
+    useState<boolean>(false);
 
   // Step 2: Roles
   const [selectedRoleIds, setSelectedRoleIds] = useState<Set<string>>(
@@ -203,6 +205,7 @@ export function OnboardingWizard({
           defaultSoirEnd,
           enableDailyRestRule,
           minWeeklyRestDays: Math.max(0, Math.min(3, minWeeklyRestDays)),
+          requireConsecutiveRestDays,
           scheduleConfig: updatedSchedule,
         },
         availableRoles.map((r, idx) => ({ ...r, sortOrder: idx + 1 })),
@@ -414,6 +417,17 @@ export function OnboardingWizard({
                   />
                   <span className="text-slate-400">j</span>
                 </div>
+                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer w-full">
+                  <input
+                    type="checkbox"
+                    checked={requireConsecutiveRestDays}
+                    onChange={(e) =>
+                      setRequireConsecutiveRestDays(e.target.checked)
+                    }
+                    className="rounded border-slate-600"
+                  />
+                  Exiger que les jours de repos soient consécutifs
+                </label>
               </div>
             </div>
           )}

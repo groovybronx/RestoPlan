@@ -109,6 +109,7 @@ export interface Settings {
   enableDailyRestRule: boolean;
   minDailyRestHours: number;
   minWeeklyRestDays: number;
+  requireConsecutiveRestDays: boolean;
   defaultMidiStart: string;
   defaultMidiEnd: string;
   defaultSoirStart: string;
@@ -206,10 +207,11 @@ export interface QuickAssignModalState {
   service: ServiceType;
 }
 
-export interface EmployeeModalState {
-  mode: "create" | "edit";
-  employee: EmployeeDraft;
-}
+export type EmployeeDrawerTab = "overview" | "profile" | "absences";
+
+export type EmployeeDrawerState =
+  | { mode: "create"; initialDraft: EmployeeDraft }
+  | { mode: "view"; employeeId: string; initialTab?: EmployeeDrawerTab };
 
 export interface ToastState {
   message: string;

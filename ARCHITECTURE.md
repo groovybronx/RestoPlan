@@ -47,8 +47,7 @@ src/
     ├── SettingsView.tsx            # Restaurant mode, hours, daily rest rules, required headcount
     ├── ShiftModal.tsx              # Create/edit/delete individual shift
     ├── QuickAssignModal.tsx        # Assign an employee to an understaffed slot
-    ├── EmployeeModal.tsx           # Create/edit employee profile and ranked skills
-    ├── EmployeeDetailDrawer.tsx    # Individual mini-schedule, text export, absences & unavailabilities
+    ├── EmployeeDetailDrawer.tsx    # Unified employee hub: mini-schedule, profile/skills CRUD, absences & unavailabilities
     ├── AlertsDrawer.tsx            # Active WARNING / ERROR schedule alerts
     ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) + Dexie snapshot manager
     └── OnboardingWizard.tsx        # 3-step first-run setup without demo data (plus JSON import & optional demo)
@@ -56,7 +55,7 @@ src/
 
 ## 3. Architecture & Dependency Flow
 
-The dependency graph is acyclic (`28` analyzed files, `83` import edges, `0` cycles). `src/types.ts` and `src/utils/time.ts` act as pure foundations with no domain or data back-edges.
+The dependency graph is acyclic (`27` analyzed files, `81` import edges, `0` cycles). `src/types.ts` and `src/utils/time.ts` act as pure foundations with no domain or data back-edges.
 
 ```mermaid
 flowchart TD
