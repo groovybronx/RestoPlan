@@ -27,6 +27,7 @@ import { EmployeeDetailDrawer } from "./components/EmployeeDetailDrawer";
 import { EmployeeModal } from "./components/EmployeeModal";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MonthOverviewView } from "./components/MonthOverviewView";
+import { OnboardingWizard } from "./components/OnboardingWizard";
 import { PlanningByEmployeeView } from "./components/PlanningByEmployeeView";
 import { PlanningByRoleView } from "./components/PlanningByRoleView";
 import { QuickAssignModal } from "./components/QuickAssignModal";
@@ -85,12 +86,16 @@ export default function App() {
   const {
     db,
     setDb,
+    isHydrated,
+    needsOnboarding,
     snapshots,
     saveSnapshotNow,
     restoreSnapshot,
     removeSnapshot,
     importDatabase,
-    resetDatabase,
+    completeOnboarding,
+    loadDemoDatabase,
+    resetToOnboarding,
   } = useRestoPlanDb();
   const [activeTab, setActiveTab] = useState<ActiveTab>("planning");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("WEEK");
@@ -520,9 +525,9 @@ export default function App() {
   };
 
   const handleResetDemo = (): void => {
-    void resetDatabase().then(() => {
+    void resetToOnboarding().then(() => {
       showToast(
-        "Données de démonstration réinitialisées (snapshot de secours créé).",
+        "Assistant de configuration réouvert (snapshot de secours créé).",
         "info",
       );
     });
@@ -546,6 +551,33 @@ export default function App() {
       year: "numeric",
     });
   }, [periodMode, weekDates, currentDate]);
+
+  if (!isHydrated) {
+    return (
+      <div className="min-h-screen bg-[#0B0F19] text-slate-300 flex items-center justify-center text-sm">
+        Chargement de RestoPlan...
+      </div>
+    );
+  }
+
+  if (needsOnboarding) {
+    return (
+      <OnboardingWizard
+        onComplete={async (initialDb) => {
+          await completeOnboarding(initialDb);
+          showToast("Restaurant configuré. Bon planning !");
+        }}
+        onLoadDemo={async () => {
+          await loadDemoDatabase();
+          showToast("Données de démonstration chargées.", "info");
+        }}
+        onImportJson={async (incoming) => {
+          await importDatabase(incoming, "replace");
+          showToast("Base importée avec succès.");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 font-sans selection:bg-indigo-500/30">
@@ -783,7 +815,7 @@ export default function App() {
                 <button
                   onClick={handleResetDemo}
                   className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-300"
-                  title="Réinitialiser démo"
+                  title="Nouveau restaurant / Onboarding"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>

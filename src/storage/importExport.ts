@@ -1,8 +1,4 @@
-import {
-  DEFAULT_EMPLOYEES,
-  DEFAULT_ROLES,
-  DEFAULT_SETTINGS,
-} from "../data/defaults";
+import { DEFAULT_ROLES, DEFAULT_SETTINGS } from "../data/defaults";
 import type {
   Absence,
   Database,
@@ -141,10 +137,7 @@ export function validateDatabasePayload(
   const database: Database = {
     settings: { ...DEFAULT_SETTINGS, ...rawSettings },
     roles: rawRoles.length > 0 ? (rawRoles as Role[]) : DEFAULT_ROLES,
-    employees:
-      rawEmployees.length > 0
-        ? (rawEmployees as Employee[])
-        : DEFAULT_EMPLOYEES,
+    employees: rawEmployees as Employee[],
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
     unavailabilities: rawUnavailabilities as RecurringUnavailability[],

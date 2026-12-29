@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { applyDatabaseImport, parseImportJsonText } from "../importExport";
-import { createDefaultDatabase } from "../database";
+import { createDefaultDatabase, createEmptyDatabase } from "../database";
 
 describe("importExport", () => {
+  it("preserves empty employees array when importing a fresh onboarded database", () => {
+    const emptyDb = createEmptyDatabase({ restaurantName: "Bistrot Neuf" });
+    const res = parseImportJsonText(JSON.stringify(emptyDb));
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.database.settings.restaurantName).toBe("Bistrot Neuf");
+      expect(res.database.employees).toEqual([]);
+      expect(res.database.shifts).toEqual([]);
+      expect(res.counts.employees).toBe(0);
+    }
+  });
   it("rejects invalid JSON syntax", () => {
     const res = parseImportJsonText("{not-json");
     expect(res.ok).toBe(false);

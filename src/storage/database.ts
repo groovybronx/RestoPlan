@@ -54,6 +54,23 @@ class RestoPlanDexie extends Dexie {
 
 export const restoPlanDexie = new RestoPlanDexie();
 
+export const ONBOARDING_META_KEY = "onboarding_completed";
+
+export function createEmptyDatabase(
+  settingsOverride?: Partial<Settings>,
+  rolesOverride?: Role[],
+  employeesOverride?: Employee[],
+): Database {
+  return {
+    settings: { ...DEFAULT_SETTINGS, ...settingsOverride },
+    roles: rolesOverride ?? DEFAULT_ROLES,
+    employees: employeesOverride ?? [],
+    shifts: [],
+    absences: [],
+    unavailabilities: [],
+  };
+}
+
 export function createDefaultDatabase(): Database {
   return {
     settings: DEFAULT_SETTINGS,
@@ -63,6 +80,24 @@ export function createDefaultDatabase(): Database {
     absences: [],
     unavailabilities: [],
   };
+}
+
+export async function isOnboardingCompleted(): Promise<boolean> {
+  const entry = await restoPlanDexie.meta.get(ONBOARDING_META_KEY);
+  return entry?.value === "true";
+}
+
+export async function setOnboardingCompleted(
+  completed: boolean,
+): Promise<void> {
+  if (completed) {
+    await restoPlanDexie.meta.put({
+      key: ONBOARDING_META_KEY,
+      value: "true",
+    });
+  } else {
+    await restoPlanDexie.meta.delete(ONBOARDING_META_KEY);
+  }
 }
 
 function readLegacyLocalStorage(): Database | null {
@@ -83,36 +118,61 @@ function readLegacyLocalStorage(): Database | null {
   }
 }
 
-export async function loadDatabaseAsync(): Promise<Database> {
-  const [settingsArr, roles, employees, shifts, absences, unavailabilities] =
-    await Promise.all([
-      restoPlanDexie.settings.toArray(),
-      restoPlanDexie.roles.toArray(),
-      restoPlanDexie.employees.toArray(),
-      restoPlanDexie.shifts.toArray(),
-      restoPlanDexie.absences.toArray(),
-      restoPlanDexie.unavailabilities.toArray(),
-    ]);
+export interface LoadDatabaseResult {
+  database: Database;
+  needsOnboarding: boolean;
+}
 
-  if (settingsArr.length > 0 && employees.length > 0 && roles.length > 0) {
+export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
+  const [
+    settingsArr,
+    roles,
+    employees,
+    shifts,
+    absences,
+    unavailabilities,
+    onboardingDone,
+  ] = await Promise.all([
+    restoPlanDexie.settings.toArray(),
+    restoPlanDexie.roles.toArray(),
+    restoPlanDexie.employees.toArray(),
+    restoPlanDexie.shifts.toArray(),
+    restoPlanDexie.absences.toArray(),
+    restoPlanDexie.unavailabilities.toArray(),
+    isOnboardingCompleted(),
+  ]);
+
+  if (
+    settingsArr.length > 0 &&
+    roles.length > 0 &&
+    (onboardingDone || employees.length > 0)
+  ) {
+    if (!onboardingDone) {
+      await setOnboardingCompleted(true);
+    }
     return {
-      settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
-      roles: roles.sort((a, b) => a.sortOrder - b.sortOrder),
-      employees,
-      shifts,
-      absences,
-      unavailabilities,
+      database: {
+        settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
+        roles: roles.sort((a, b) => a.sortOrder - b.sortOrder),
+        employees,
+        shifts,
+        absences,
+        unavailabilities,
+      },
+      needsOnboarding: false,
     };
   }
 
   // First boot on IndexedDB: migrate from localStorage if present
   const migrated = readLegacyLocalStorage();
-  const initial = migrated ?? createDefaultDatabase();
-  await saveDatabaseAsync(initial);
   if (migrated) {
-    await createSnapshot(initial, "Migration automatique depuis localStorage");
+    await saveDatabaseAsync(migrated);
+    await setOnboardingCompleted(true);
+    await createSnapshot(migrated, "Migration automatique depuis localStorage");
+    return { database: migrated, needsOnboarding: false };
   }
-  return initial;
+
+  return { database: createEmptyDatabase(), needsOnboarding: true };
 }
 
 export async function saveDatabaseAsync(db: Database): Promise<void> {

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createDefaultDatabase,
+  createEmptyDatabase,
   createSnapshot,
   deleteSnapshot,
   listSnapshots,
   loadDatabaseAsync,
   saveDatabaseAsync,
+  setOnboardingCompleted,
 } from "../storage/database";
 import { applyDatabaseImport } from "../storage/importExport";
 import type { Database, DatabaseSnapshot, ImportMode } from "../types";
@@ -14,6 +16,7 @@ export interface UseRestoPlanDbResult {
   db: Database;
   setDb: React.Dispatch<React.SetStateAction<Database>>;
   isHydrated: boolean;
+  needsOnboarding: boolean;
   storageError: string | null;
   snapshots: DatabaseSnapshot[];
   refreshSnapshots: () => Promise<void>;
@@ -21,12 +24,15 @@ export interface UseRestoPlanDbResult {
   restoreSnapshot: (snapshot: DatabaseSnapshot) => Promise<void>;
   removeSnapshot: (snapshotId: string) => Promise<void>;
   importDatabase: (incoming: Database, mode: ImportMode) => Promise<void>;
-  resetDatabase: () => Promise<void>;
+  completeOnboarding: (initialDb: Database) => Promise<void>;
+  loadDemoDatabase: () => Promise<void>;
+  resetToOnboarding: () => Promise<void>;
 }
 
 export function useRestoPlanDb(): UseRestoPlanDbResult {
-  const [db, setDb] = useState<Database>(() => createDefaultDatabase());
+  const [db, setDb] = useState<Database>(() => createEmptyDatabase());
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>([]);
   const skipNextPersistRef = useRef<boolean>(true);
@@ -44,21 +50,23 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     let active = true;
     const hydrate = async (): Promise<void> => {
       try {
-        const [loadedDb, loadedSnaps] = await Promise.all([
+        const [result, loadedSnaps] = await Promise.all([
           loadDatabaseAsync(),
           listSnapshots(),
         ]);
         if (!active) return;
         skipNextPersistRef.current = true;
-        setDb(loadedDb);
+        setDb(result.database);
+        setNeedsOnboarding(result.needsOnboarding);
         setSnapshots(loadedSnaps);
         setStorageError(null);
       } catch (error) {
         console.error("Failed to hydrate IndexedDB:", error);
         if (active) {
           setStorageError(
-            "Erreur de chargement IndexedDB. Données par défaut chargées.",
+            "Erreur de chargement IndexedDB. Mode vierge activé.",
           );
+          setNeedsOnboarding(true);
         }
       } finally {
         if (active) setIsHydrated(true);
@@ -71,7 +79,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
   }, []);
 
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || needsOnboarding) return;
     if (skipNextPersistRef.current) {
       skipNextPersistRef.current = false;
       return;
@@ -80,7 +88,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       console.error("Failed to persist database to IndexedDB:", error);
       setStorageError("Impossible d'enregistrer les données dans IndexedDB.");
     });
-  }, [db, isHydrated]);
+  }, [db, isHydrated, needsOnboarding]);
 
   const saveSnapshotNow = useCallback(
     async (reason: string): Promise<void> => {
@@ -95,7 +103,9 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       await createSnapshot(db, "Sauvegarde auto avant restauration");
       skipNextPersistRef.current = false;
       setDb(snapshot.data);
+      setNeedsOnboarding(false);
       await saveDatabaseAsync(snapshot.data);
+      await setOnboardingCompleted(true);
       await refreshSnapshots();
     },
     [db, refreshSnapshots],
@@ -111,25 +121,59 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
 
   const importDatabase = useCallback(
     async (incoming: Database, mode: ImportMode): Promise<void> => {
-      await createSnapshot(
-        db,
-        mode === "replace"
-          ? "Sauvegarde auto avant import (remplacement)"
-          : "Sauvegarde auto avant import (fusion)",
-      );
-      const next = applyDatabaseImport(db, incoming, mode);
+      if (!needsOnboarding) {
+        await createSnapshot(
+          db,
+          mode === "replace"
+            ? "Sauvegarde auto avant import (remplacement)"
+            : "Sauvegarde auto avant import (fusion)",
+        );
+      }
+      const next = needsOnboarding
+        ? incoming
+        : applyDatabaseImport(db, incoming, mode);
       setDb(next);
+      setNeedsOnboarding(false);
       await saveDatabaseAsync(next);
+      await setOnboardingCompleted(true);
       await refreshSnapshots();
     },
-    [db, refreshSnapshots],
+    [db, needsOnboarding, refreshSnapshots],
   );
 
-  const resetDatabase = useCallback(async (): Promise<void> => {
-    await createSnapshot(db, "Sauvegarde auto avant réinitialisation");
-    const fresh = createDefaultDatabase();
-    setDb(fresh);
-    await saveDatabaseAsync(fresh);
+  const completeOnboarding = useCallback(
+    async (initialDb: Database): Promise<void> => {
+      skipNextPersistRef.current = false;
+      setDb(initialDb);
+      setNeedsOnboarding(false);
+      await saveDatabaseAsync(initialDb);
+      await setOnboardingCompleted(true);
+      await refreshSnapshots();
+    },
+    [refreshSnapshots],
+  );
+
+  const loadDemoDatabase = useCallback(async (): Promise<void> => {
+    if (!needsOnboarding) {
+      await createSnapshot(db, "Sauvegarde auto avant chargement démo");
+    }
+    const demo = createDefaultDatabase();
+    skipNextPersistRef.current = false;
+    setDb(demo);
+    setNeedsOnboarding(false);
+    await saveDatabaseAsync(demo);
+    await setOnboardingCompleted(true);
+    await refreshSnapshots();
+  }, [db, needsOnboarding, refreshSnapshots]);
+
+  const resetToOnboarding = useCallback(async (): Promise<void> => {
+    if (db.employees.length > 0 || db.shifts.length > 0) {
+      await createSnapshot(db, "Sauvegarde auto avant nouvel onboarding");
+    }
+    skipNextPersistRef.current = true;
+    await setOnboardingCompleted(false);
+    setDb(createEmptyDatabase());
+    setNeedsOnboarding(true);
     await refreshSnapshots();
   }, [db, refreshSnapshots]);
 
@@ -137,6 +181,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     db,
     setDb,
     isHydrated,
+    needsOnboarding,
     storageError,
     snapshots,
     refreshSnapshots,
@@ -144,6 +189,8 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     restoreSnapshot,
     removeSnapshot,
     importDatabase,
-    resetDatabase,
+    completeOnboarding,
+    loadDemoDatabase,
+    resetToOnboarding,
   };
 }

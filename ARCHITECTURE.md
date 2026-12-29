@@ -50,12 +50,13 @@ src/
     ├── EmployeeModal.tsx           # Create/edit employee profile and ranked skills
     ├── EmployeeDetailDrawer.tsx    # Individual mini-schedule, text export, absences & unavailabilities
     ├── AlertsDrawer.tsx            # Active WARNING / ERROR schedule alerts
-    └── ImportExportModal.tsx       # JSON import/export (merge vs replace) + Dexie snapshot manager
+    ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) + Dexie snapshot manager
+    └── OnboardingWizard.tsx        # 3-step first-run setup without demo data (plus JSON import & optional demo)
 ```
 
 ## 3. Architecture & Dependency Flow
 
-The dependency graph is acyclic (`27` analyzed files, `77` import edges, `0` cycles). `src/types.ts` and `src/utils/time.ts` act as pure foundations with no domain or data back-edges.
+The dependency graph is acyclic (`28` analyzed files, `83` import edges, `0` cycles). `src/types.ts` and `src/utils/time.ts` act as pure foundations with no domain or data back-edges.
 
 ```mermaid
 flowchart TD
@@ -158,9 +159,10 @@ Managed by [`src/storage/database.ts`](./src/storage/database.ts) and [`src/hook
 
 - **IndexedDB database**: `restoplan_indexeddb` (Dexie v1) with indexed tables for `settings`, `roles`, `employees`, `shifts` (`[employeeId+date]` compound index), `absences`, `unavailabilities`, `snapshots`, and `meta`.
 - **Legacy migration**: On first load when IndexedDB is empty, `loadDatabaseAsync()` checks `localStorage["restoplan_db_v2"]`, validates the payload via `validateDatabasePayload()`, migrates it into Dexie, and saves an initial automatic snapshot.
+- **First-run onboarding**: When IndexedDB is empty and no legacy `localStorage` data exists, `loadDatabaseAsync()` returns `{ database: createEmptyDatabase(), needsOnboarding: true }` without seeding demo records. `OnboardingWizard` lets users configure restaurant name/mode/hours, roles, and optional first employees (or start with `0` employees), import an existing JSON backup, or explicitly opt into demo data. Completion is tracked via `meta["onboarding_completed"] = "true"`.
 - **Snapshots**: Up to `15` rotating `DatabaseSnapshot` entries (`MAX_SNAPSHOTS = 15`). Snapshots are created automatically before:
   - JSON import (replace or merge)
-  - Demo data reset
+  - Reset / reopen onboarding wizard
   - Snapshot restore
   - Automatic week planning (`autoPlanWeek`)
   - Manual snapshot creation from `ImportExportModal`
