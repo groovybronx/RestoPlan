@@ -294,26 +294,26 @@ export function EmployeeDetailDrawer({
 
   return (
     <Modal onClose={onClose} titleId="employee-drawer-title" variant="drawer">
-      <div className="w-full max-w-lg bg-[#111827] border-l border-slate-800 h-full flex flex-col shadow-2xl">
+      <div className="w-full max-w-lg bg-white dark:bg-[#111827] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <h3
                 id="employee-drawer-title"
-                className="text-base font-bold text-white"
+                className="text-base font-bold text-slate-900 dark:text-white"
               >
                 {isCreate
                   ? "Nouvel équipier / Extra"
                   : `${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`}
               </h3>
               {!isCreate && employee?.status === "EXTRA" && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                   EXTRA
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 capitalize mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-400 capitalize mt-0.5">
               {isCreate
                 ? "Créez la fiche, les postes et les plafonds horaires"
                 : `${periodMode === "WEEK" ? "Semaine" : "Mois"} : ${periodLabel}`}
@@ -322,7 +322,7 @@ export function EmployeeDetailDrawer({
           <button
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -330,20 +330,20 @@ export function EmployeeDetailDrawer({
 
         {/* Tabs (view/edit mode only) */}
         {!isCreate && (
-          <div className="px-5 pt-3 border-b border-slate-800 flex items-center gap-1 bg-[#0B0F19]/40">
+          <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1 bg-slate-50 dark:bg-[#0B0F19]/40">
             <button
               type="button"
               onClick={() => setActiveTab("overview")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "overview"
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-500 text-slate-900 dark:text-white"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
               Planning
               {empAlerts.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-800 dark:text-rose-300">
                   {empAlerts.length}
                 </span>
               )}
@@ -353,8 +353,8 @@ export function EmployeeDetailDrawer({
               onClick={() => setActiveTab("profile")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "profile"
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-500 text-slate-900 dark:text-white"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
               }`}
             >
               <UserCog className="w-3.5 h-3.5" />
@@ -365,14 +365,14 @@ export function EmployeeDetailDrawer({
               onClick={() => setActiveTab("absences")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "absences"
-                  ? "border-indigo-500 text-white"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-500 text-slate-900 dark:text-white"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
               }`}
             >
               <CalendarOff className="w-3.5 h-3.5" />
               Absences & Indispos
               {absenceBadgeCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-sky-500/20 text-sky-300">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-sky-500/20 text-sky-800 dark:text-sky-300">
                   {absenceBadgeCount}
                 </span>
               )}
@@ -386,23 +386,23 @@ export function EmployeeDetailDrawer({
           {!isCreate && activeTab === "overview" && employee && (
             <>
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 text-center">
-                  <div className="text-[10px] text-slate-400">Planifié</div>
-                  <div className="text-base font-bold text-white mt-0.5">
+                <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400">Planifié</div>
+                  <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                     {formatHours(totalH)}
                   </div>
                 </div>
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 text-center">
-                  <div className="text-[10px] text-slate-400">
+                <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400">
                     {employee.status === "CONTRACT" ? "Contrat" : "Max sem."}
                   </div>
-                  <div className="text-base font-bold text-slate-300 mt-0.5">
+                  <div className="text-base font-bold text-slate-600 dark:text-slate-300 mt-0.5">
                     {formatHours(contractH ?? employee.maxHoursPerWeek)}
                   </div>
                 </div>
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 text-center">
-                  <div className="text-[10px] text-slate-400">Repos (sem.)</div>
-                  <div className="text-base font-bold text-emerald-300 mt-0.5">
+                <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400">Repos (sem.)</div>
+                  <div className="text-base font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                     {analytics.employeeRestDays[employee.id] ?? 0}j
                   </div>
                 </div>
@@ -410,13 +410,13 @@ export function EmployeeDetailDrawer({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Polyvalence & Plafonds
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab("profile")}
-                    className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+                    className="text-[11px] font-medium text-indigo-400 hover:text-indigo-800 dark:text-indigo-300"
                   >
                     Modifier le profil →
                   </button>
@@ -440,13 +440,13 @@ export function EmployeeDetailDrawer({
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Max jour :{" "}
-                  <strong className="text-slate-200">
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {employee.maxHoursPerDay}h
                   </strong>{" "}
                   · Max semaine :{" "}
-                  <strong className="text-slate-200">
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {employee.maxHoursPerWeek}h
                   </strong>
                 </p>
@@ -462,8 +462,8 @@ export function EmployeeDetailDrawer({
                       key={a.id}
                       className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
                         a.severity === "ERROR"
-                          ? "bg-rose-500/10 border-rose-500/30 text-rose-200"
-                          : "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                          ? "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
+                          : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200"
                       }`}
                     >
                       <AlertTriangle
@@ -480,12 +480,12 @@ export function EmployeeDetailDrawer({
               )}
 
               <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Mini-planning ({empShifts.length} créneaux)
                 </div>
                 <div className="space-y-1.5">
                   {empShifts.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-[#0B0F19] border border-slate-800 text-xs text-slate-500 text-center">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs text-slate-500 text-center">
                       Aucun créneau sur cette période.
                     </div>
                   ) : (
@@ -509,13 +509,13 @@ export function EmployeeDetailDrawer({
                       return (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-xs"
+                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-white capitalize min-w-[78px]">
+                            <span className="font-semibold text-slate-900 dark:text-white capitalize min-w-[78px]">
                               {d}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                               {srv}
                             </span>
                           </div>
@@ -530,7 +530,7 @@ export function EmployeeDetailDrawer({
                               >
                                 {r?.name}
                               </span>
-                              <span className="text-slate-300 font-medium">
+                              <span className="text-slate-600 dark:text-slate-300 font-medium">
                                 {s.startTime}–{s.endTime}
                               </span>
                             </div>
@@ -555,7 +555,7 @@ export function EmployeeDetailDrawer({
             <form onSubmit={handleProfileSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
                     Prénom
                   </label>
                   <input
@@ -565,11 +565,11 @@ export function EmployeeDetailDrawer({
                     onChange={(e) =>
                       setForm({ ...form, firstName: e.target.value })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
                     Nom
                   </label>
                   <input
@@ -579,13 +579,13 @@ export function EmployeeDetailDrawer({
                     onChange={(e) =>
                       setForm({ ...form, lastName: e.target.value })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-1.5">
+                <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5">
                   Statut
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -600,8 +600,8 @@ export function EmployeeDetailDrawer({
                     }
                     className={`py-2 rounded-xl border text-xs font-semibold ${
                       form.status === "CONTRACT"
-                        ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
-                        : "bg-[#0B0F19] border-slate-800 text-slate-400"
+                        ? "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:text-emerald-300"
+                        : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     Sous contrat (CDI / CDD)
@@ -617,8 +617,8 @@ export function EmployeeDetailDrawer({
                     }
                     className={`py-2 rounded-xl border text-xs font-semibold ${
                       form.status === "EXTRA"
-                        ? "bg-amber-500/20 border-amber-500 text-amber-300"
-                        : "bg-[#0B0F19] border-slate-800 text-slate-400"
+                        ? "bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-300"
+                        : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     EXTRA (sans contrat)
@@ -629,7 +629,7 @@ export function EmployeeDetailDrawer({
               <div className="grid grid-cols-3 gap-3">
                 {form.status === "CONTRACT" && (
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                       Contrat / sem.
                     </label>
                     <input
@@ -643,12 +643,12 @@ export function EmployeeDetailDrawer({
                           weeklyContractHours: Number(e.target.value),
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                     />
                   </div>
                 )}
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     Max / jour (h)
                   </label>
                   <input
@@ -662,11 +662,11 @@ export function EmployeeDetailDrawer({
                         maxHoursPerDay: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     Max / sem. (h)
                   </label>
                   <input
@@ -680,13 +680,13 @@ export function EmployeeDetailDrawer({
                         maxHoursPerWeek: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-2">
+                <label className="block text-xs text-slate-600 dark:text-slate-400 mb-2">
                   Postes maîtrisés (cliquez pour ajouter/retirer)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -701,8 +701,8 @@ export function EmployeeDetailDrawer({
                         onClick={() => toggleSkill(r.id)}
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
                           active
-                            ? "text-white"
-                            : "bg-[#0B0F19] border-slate-800 text-slate-400 hover:border-slate-700"
+                            ? "text-slate-900 dark:text-white"
+                            : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
                         }`}
                         style={
                           active
@@ -722,8 +722,8 @@ export function EmployeeDetailDrawer({
               </div>
 
               {sortedFormSkills.length > 0 && (
-                <div className="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 space-y-2">
-                  <div className="text-[11px] font-semibold text-slate-300">
+                <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+                  <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                     Ordre de priorité (utilisé lors de l'auto-planification)
                   </div>
                   {sortedFormSkills.map((sk, idx) => {
@@ -732,7 +732,7 @@ export function EmployeeDetailDrawer({
                     return (
                       <div
                         key={sk.roleId}
-                        className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#111827] border border-slate-800"
+                        className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800"
                       >
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-bold text-indigo-400">
@@ -742,7 +742,7 @@ export function EmployeeDetailDrawer({
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: r.color }}
                           />
-                          <span className="text-white font-medium">
+                          <span className="text-slate-900 dark:text-white font-medium">
                             {r.name}
                           </span>
                           <span className="text-[10px] text-slate-500">
@@ -754,7 +754,7 @@ export function EmployeeDetailDrawer({
                             type="button"
                             disabled={idx === 0}
                             onClick={() => moveSkill(idx, -1)}
-                            className="p-1 rounded hover:bg-slate-800 text-slate-400 disabled:opacity-30"
+                            className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -762,7 +762,7 @@ export function EmployeeDetailDrawer({
                             type="button"
                             disabled={idx === sortedFormSkills.length - 1}
                             onClick={() => moveSkill(idx, 1)}
-                            className="p-1 rounded hover:bg-slate-800 text-slate-400 disabled:opacity-30"
+                            className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -779,11 +779,11 @@ export function EmployeeDetailDrawer({
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800"
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Annuler
                 </button>
@@ -801,8 +801,8 @@ export function EmployeeDetailDrawer({
           {/* Tab 3: Absences & Recurring Unavailabilities */}
           {!isCreate && activeTab === "absences" && employee && (
             <>
-              <div className="space-y-2.5 bg-[#0B0F19] border border-slate-800 rounded-xl p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+              <div className="space-y-2.5 bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-800 dark:text-sky-300">
                   <CalendarOff className="w-3.5 h-3.5" />
                   Absences & Congés ({empAbsences.length})
                 </div>
@@ -814,7 +814,7 @@ export function EmployeeDetailDrawer({
                       return (
                         <div
                           key={a.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#111827] border border-slate-800 text-xs"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
@@ -823,12 +823,12 @@ export function EmployeeDetailDrawer({
                               >
                                 {meta.short}
                               </span>
-                              <span className="text-slate-200 font-medium truncate">
+                              <span className="text-slate-800 dark:text-slate-200 font-medium truncate">
                                 {a.startDate} → {a.endDate}
                               </span>
                             </div>
                             {a.note && (
-                              <p className="text-[10px] text-slate-400 mt-0.5 truncate">
+                              <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 truncate">
                                 {a.note}
                               </p>
                             )}
@@ -851,7 +851,7 @@ export function EmployeeDetailDrawer({
                   <select
                     value={absType}
                     onChange={(e) => setAbsType(e.target.value as AbsenceType)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-xs text-white"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="CONGE_PAYE">Congés payés (CP)</option>
                     <option value="MALADIE">Arrêt maladie (AM)</option>
@@ -863,14 +863,14 @@ export function EmployeeDetailDrawer({
                       required
                       value={absStart}
                       onChange={(e) => setAbsStart(e.target.value)}
-                      className="px-2 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-[11px] text-white"
+                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white"
                     />
                     <input
                       type="date"
                       required
                       value={absEnd}
                       onChange={(e) => setAbsEnd(e.target.value)}
-                      className="px-2 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-[11px] text-white"
+                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -879,7 +879,7 @@ export function EmployeeDetailDrawer({
                       placeholder="Note optionnelle..."
                       value={absNote}
                       onChange={(e) => setAbsNote(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-[11px] text-white placeholder:text-slate-500"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white placeholder:text-slate-500"
                     />
                     <button
                       type="submit"
@@ -892,8 +892,8 @@ export function EmployeeDetailDrawer({
                 </form>
               </div>
 
-              <div className="space-y-2.5 bg-[#0B0F19] border border-slate-800 rounded-xl p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+              <div className="space-y-2.5 bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                   <Clock className="w-3.5 h-3.5" />
                   Indisponibilités récurrentes ({empUnavailabilities.length})
                 </div>
@@ -912,14 +912,14 @@ export function EmployeeDetailDrawer({
                       return (
                         <div
                           key={u.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#111827] border border-slate-800 text-xs"
+                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="text-slate-200 font-medium">
+                            <span className="text-slate-800 dark:text-slate-200 font-medium">
                               {dayLabel} · {srvLabel}
                             </span>
                             {u.note && (
-                              <span className="text-[10px] text-slate-400 ml-1.5">
+                              <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1.5">
                                 — {u.note}
                               </span>
                             )}
@@ -946,7 +946,7 @@ export function EmployeeDetailDrawer({
                     <select
                       value={unavDay}
                       onChange={(e) => setUnavDay(Number(e.target.value))}
-                      className="px-2 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-xs text-white"
+                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                     >
                       {DAYS.map((d) => (
                         <option key={d.index} value={d.index}>
@@ -959,7 +959,7 @@ export function EmployeeDetailDrawer({
                       onChange={(e) =>
                         setUnavService(e.target.value as ServiceType)
                       }
-                      className="px-2 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-xs text-white"
+                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                     >
                       {activeServices.map((srv) => (
                         <option key={srv} value={srv}>
@@ -978,7 +978,7 @@ export function EmployeeDetailDrawer({
                       placeholder="Motif optionnel (ex: cours)"
                       value={unavNote}
                       onChange={(e) => setUnavNote(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#111827] border border-slate-700 text-[11px] text-white placeholder:text-slate-500"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white placeholder:text-slate-500"
                     />
                     <button
                       type="submit"
@@ -996,7 +996,7 @@ export function EmployeeDetailDrawer({
 
         {/* Footer actions (overview mode) */}
         {!isCreate && activeTab === "overview" && (
-          <div className="p-4 border-t border-slate-800 flex items-center gap-2 bg-[#0B0F19]">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-slate-50 dark:bg-[#0B0F19]">
             <button
               onClick={handleCopyText}
               className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
@@ -1006,7 +1006,7 @@ export function EmployeeDetailDrawer({
             </button>
             <button
               onClick={() => window.print()}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
               title="Imprimer"
             >
               <Printer className="w-4 h-4" />

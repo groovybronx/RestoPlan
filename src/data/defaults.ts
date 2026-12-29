@@ -76,22 +76,26 @@ export const STATUS_META: Record<ShiftStatus, StatusMetaItem> = {
   WORKED: {
     label: "Travaillé",
     short: "T",
-    badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+    badge:
+      "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30",
   },
   REST: {
     label: "Repos (R)",
     short: "R",
-    badge: "bg-slate-600/30 text-slate-300 border-slate-500/40",
+    badge:
+      "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-600/30 dark:text-slate-300 dark:border-slate-500/40",
   },
   CP: {
     label: "Congés (CP)",
     short: "CP",
-    badge: "bg-sky-500/20 text-sky-300 border-sky-500/30",
+    badge:
+      "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30",
   },
   AM: {
     label: "Maladie (AM)",
     short: "AM",
-    badge: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+    badge:
+      "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30",
   },
 };
 

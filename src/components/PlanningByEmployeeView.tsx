@@ -11,12 +11,20 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, Ban, Plus, Utensils, Wine } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { Fragment, memo, type ReactNode, useEffect, useState } from "react";
+import {
+  AlertCircle,
+  Ban,
+  Lock,
+  LockOpen,
+  Moon,
+  Plus,
+  Sun,
+  Utensils,
+  Wine,
+} from "lucide-react";
+import { Fragment, memo, useMemo, useState } from "react";
 import { STATUS_META } from "../data/defaults";
 import {
-  ABSENCE_TYPE_META,
   getEmployeeSlotBlockReason,
   validateShiftDrop,
 } from "../domain/absences";
@@ -26,32 +34,48 @@ import type {
   DateInfo,
   Department,
   Employee,
+  PlanningMode,
   Role,
   RolesMap,
   ScheduleAnalytics,
   ServiceType,
   Shift,
+  UnderstaffedSlot,
 } from "../types";
-import { formatHours } from "../utils/time";
+import {
+  calculateDurationHours,
+  formatDateISO,
+  formatHours,
+  formatHoursHHMM,
+} from "../utils/time";
 
 interface PlanningByEmployeeViewProps {
   db: Database;
   weekDates: DateInfo[];
   weekShifts: Shift[];
   rolesMap: RolesMap;
-  salleRoles: Role[];
-  cuisineRoles: Role[];
   salleEmployees: Employee[];
   cuisineEmployees: Employee[];
   activeServices: ServiceType[];
   getHalfDayConfig: HalfDayConfigGetter;
   analytics: ScheduleAnalytics;
+  planningMode: PlanningMode;
+  onPlanningModeChange: (mode: PlanningMode) => void;
+  lockedDateSet: ReadonlySet<string>;
+  isWeekPublished: boolean;
+  onToggleLockDate: (dateIso: string) => void;
   onCellClick: (
     employeeId: string,
     dateIso: string,
     service: ServiceType,
     existingShift: Shift | null,
   ) => void;
+  onQuickAssignSlot: (
+    roleId: string,
+    dateIso: string,
+    service: ServiceType,
+  ) => void;
+  onAssignUnassignedSlot: (slot: UnderstaffedSlot, employeeId: string) => void;
   onShiftDrop: (
     shift: Shift,
     targetEmployeeId: string,
@@ -61,21 +85,36 @@ interface PlanningByEmployeeViewProps {
   ) => void;
   onShiftDropRejected: (reason: string) => void;
   onOpenEmployeeDetail: (employeeId: string) => void;
-  onOpenAlerts: () => void;
 }
 
 interface DropCellData {
   employeeId: string;
   dateIso: string;
   dayOfWeek: number;
-  service: ServiceType;
   isOpen: boolean;
+  isLocked: boolean;
+}
+
+type DragPayload =
+  { kind: "shift"; shift: Shift } | { kind: "vacant"; slot: UnderstaffedSlot };
+
+function getInitials(emp: Employee): string {
+  const f = emp.firstName.trim().charAt(0).toUpperCase();
+  const l = emp.lastName.trim().charAt(0).toUpperCase();
+  return `${f}${l}` || "?";
+}
+
+function getAvatarTone(department: Department): string {
+  return department === "CUISINE"
+    ? "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
+    : "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30";
 }
 
 interface DraggableShiftCardProps {
   shift: Shift;
   role: Role | undefined;
   hasConflict: boolean;
+  isLocked: boolean;
   onClick: () => void;
 }
 
@@ -83,28 +122,35 @@ function DraggableShiftCard({
   shift,
   role,
   hasConflict,
+  isLocked,
   onClick,
 }: DraggableShiftCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: `shift_${shift.id}`,
-      data: { shift },
+      disabled: isLocked,
+      data: { kind: "shift", shift } satisfies DragPayload,
     });
 
   const isWorked = shift.status === "WORKED";
   const meta = STATUS_META[shift.status];
+  const color = role?.color ?? "#64748B";
+  const duration = isWorked
+    ? calculateDurationHours(shift.startTime, shift.endTime)
+    : 0;
 
-  const style = {
-    transform: CSS.Translate.toString(transform),
-    opacity: isDragging ? 0.35 : 1,
-    ...(isWorked
-      ? {
-          backgroundColor: `${role?.color ?? "#64748B"}22`,
-          border: `1px solid ${hasConflict ? "#F43F5E" : `${role?.color ?? "#64748B"}66`}`,
-          boxShadow: `inset 3px 0 0 ${hasConflict ? "#F43F5E" : (role?.color ?? "#64748B")}`,
-        }
-      : undefined),
-  };
+  const style = isWorked
+    ? {
+        transform: CSS.Translate.toString(transform),
+        opacity: isDragging ? 0.35 : 1,
+        backgroundColor: `${color}22`,
+        boxShadow: `inset 3.5px 0 0 ${hasConflict ? "#EF4444" : color}`,
+        borderColor: hasConflict ? "#EF4444" : `${color}55`,
+      }
+    : {
+        transform: CSS.Translate.toString(transform),
+        opacity: isDragging ? 0.35 : 1,
+      };
 
   return (
     <div
@@ -118,83 +164,262 @@ function DraggableShiftCard({
       style={style}
       className={
         isWorked
-          ? "h-12 rounded-lg px-2 py-1 flex flex-col justify-between transition-all hover:scale-[1.03] cursor-grab active:cursor-grabbing touch-none select-none"
-          : `h-12 rounded-lg px-2 flex flex-col items-center justify-center border text-[10px] font-semibold cursor-grab active:cursor-grabbing touch-none select-none ${meta.badge}`
+          ? `group/card relative rounded-md border px-2 py-1.5 text-left transition-all select-none ${
+              isLocked
+                ? "cursor-not-allowed opacity-85"
+                : "cursor-grab active:cursor-grabbing hover:brightness-97 dark:hover:brightness-110"
+            }`
+          : `rounded-md border px-2 py-1.5 text-[11px] font-semibold flex items-center justify-between select-none ${
+              isLocked ? "cursor-not-allowed opacity-75" : "cursor-grab"
+            } ${meta.badge}`
       }
       title={
-        hasConflict
-          ? "Conflit : employé absent ou indisponible sur ce créneau"
-          : "Glisser pour déplacer (Alt/Ctrl + glisser pour copier)"
+        isLocked
+          ? "Journée ou semaine verrouillée"
+          : isWorked
+            ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${shift.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour éditer ou glisser`
+            : `${meta.label} — Cliquer pour éditer`
       }
     >
       {isWorked ? (
         <>
-          <div className="flex items-center justify-between gap-1">
-            <span
-              className="text-[10px] font-bold truncate"
-              style={{ color: role?.color ?? "#e2e8f0" }}
-            >
-              {role?.name ?? "Poste"}
+          <div className="flex items-center justify-between gap-1 text-[11px] leading-tight">
+            <span className="font-bold text-[var(--rp-text-primary)] tabular-nums truncate">
+              {shift.startTime} - {shift.endTime}
             </span>
-            <div className="flex items-center gap-0.5 shrink-0">
-              {hasConflict && (
-                <AlertTriangle className="w-3 h-3 text-rose-400" />
+            <span className="text-[10px] font-medium text-[var(--rp-text-secondary)] tabular-nums shrink-0">
+              {formatHours(duration)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-1 mt-0.5">
+            <span className="text-[10px] text-[var(--rp-text-secondary)] truncate flex items-center gap-1">
+              {shift.service === "MIDI" ? (
+                <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+              ) : (
+                <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
               )}
+              <span className="truncate">{role?.name ?? "Poste"}</span>
               {shift.isAutoFilledExtra && (
-                <span className="text-[8px] font-extrabold px-1 rounded bg-amber-500/30 text-amber-200">
-                  AUTO
+                <span className="text-[9px] font-bold px-1 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                  E
                 </span>
               )}
-            </div>
+            </span>
+            {hasConflict && (
+              <AlertCircle
+                aria-label="Conflit détecté"
+                className="w-3.5 h-3.5 text-rose-500 shrink-0"
+              />
+            )}
           </div>
-          <span className="text-[10px] font-medium text-slate-300 leading-none">
-            {shift.startTime}–{shift.endTime}
-          </span>
         </>
       ) : (
-        <span>{meta.short}</span>
+        <>
+          <span>{meta.label}</span>
+          <span className="opacity-70 text-[9px]">
+            {shift.service === "MIDI" ? "M" : "S"}
+          </span>
+        </>
       )}
     </div>
   );
 }
 
-interface DroppableCellProps {
-  id: string;
-  data: DropCellData;
-  dropState: "idle" | "valid" | "invalid";
-  className: string;
-  onClick?: () => void;
-  title?: string;
-  children: ReactNode;
+interface DraggableVacantChipProps {
+  slot: UnderstaffedSlot;
+  role: Role | undefined;
+  isLocked: boolean;
+  onClick: () => void;
 }
 
-function DroppableCell({
-  id,
-  data,
-  dropState,
-  className,
+function DraggableVacantChip({
+  slot,
+  role,
+  isLocked,
   onClick,
-  title,
-  children,
-}: DroppableCellProps) {
-  const { setNodeRef, isOver } = useDroppable({ id, data });
+}: DraggableVacantChipProps) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: `vacant_${slot.dateIso}_${slot.service}_${slot.roleId}`,
+      disabled: isLocked,
+      data: { kind: "vacant", slot } satisfies DragPayload,
+    });
 
-  const overClass = isOver
-    ? dropState === "valid"
-      ? "ring-2 ring-inset ring-emerald-400 bg-emerald-500/15"
-      : dropState === "invalid"
-        ? "ring-2 ring-inset ring-rose-500 bg-rose-500/15"
-        : ""
-    : "";
+  const color = role?.color ?? "#64748B";
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      onClick={onClick}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        opacity: isDragging ? 0.35 : 1,
+        borderColor: `${color}88`,
+        backgroundColor: `${color}18`,
+      }}
+      title={
+        isLocked
+          ? "Journée verrouillée"
+          : `${slot.missing} ${role?.name ?? "poste"}(s) vacant(s) (${slot.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour assigner ou glisser vers un employé`
+      }
+      className={`rounded-md border border-dashed px-2 py-1 text-[10px] font-medium flex items-center justify-between gap-1 select-none transition-colors ${
+        isLocked
+          ? "cursor-not-allowed opacity-60"
+          : "cursor-grab active:cursor-grabbing hover:bg-[var(--rp-bg-hover)]"
+      }`}
+    >
+      <span className="flex items-center gap-1 truncate text-[var(--rp-text-primary)]">
+        {slot.service === "MIDI" ? (
+          <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+        ) : (
+          <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+        )}
+        <span className="truncate">{role?.name ?? "Poste"}</span>
+      </span>
+      <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 tabular-nums">
+        -{slot.missing}
+      </span>
+    </div>
+  );
+}
+
+interface DayCellProps {
+  emp: Employee;
+  dateInfo: DateInfo;
+  isToday: boolean;
+  isLocked: boolean;
+  isOpen: boolean;
+  shifts: Shift[];
+  rolesMap: RolesMap;
+  conflictKeys: ReadonlySet<string>;
+  blockLabel: string | null;
+  activeServices: ServiceType[];
+  onCellClick: (
+    employeeId: string,
+    dateIso: string,
+    service: ServiceType,
+    existingShift: Shift | null,
+  ) => void;
+}
+
+function DayCell({
+  emp,
+  dateInfo,
+  isToday,
+  isLocked,
+  isOpen,
+  shifts,
+  rolesMap,
+  conflictKeys,
+  blockLabel,
+  activeServices,
+  onCellClick,
+}: DayCellProps) {
+  const dropId = `cell_${emp.id}_${dateInfo.iso}`;
+  const { setNodeRef, isOver } = useDroppable({
+    id: dropId,
+    disabled: isLocked || !isOpen,
+    data: {
+      employeeId: emp.id,
+      dateIso: dateInfo.iso,
+      dayOfWeek: dateInfo.dayOfWeek,
+      isOpen,
+      isLocked,
+    } satisfies DropCellData,
+  });
+
+  const sortedShifts = [...shifts].sort((a, b) =>
+    a.service === b.service
+      ? a.startTime.localeCompare(b.startTime)
+      : a.service === "MIDI"
+        ? -1
+        : 1,
+  );
+
+  const defaultService = activeServices.includes("MIDI")
+    ? shifts.some((s) => s.service === "MIDI") &&
+      activeServices.includes("SOIR")
+      ? "SOIR"
+      : "MIDI"
+    : (activeServices[0] ?? "MIDI");
+
+  const canAdd = isOpen && !isLocked && shifts.length < activeServices.length;
 
   return (
     <td
       ref={setNodeRef}
-      onClick={onClick}
-      title={title}
-      className={`${className} ${overClass}`}
+      style={isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined}
+      onClick={() => {
+        if (canAdd) {
+          onCellClick(emp.id, dateInfo.iso, defaultService, null);
+        }
+      }}
+      className={`group/cell align-top border-r border-b border-[var(--rp-border)] p-1.5 min-w-[132px] h-[64px] transition-colors relative ${
+        isLocked
+          ? "bg-[var(--rp-bg-subtle)]/70"
+          : !isOpen
+            ? "bg-[var(--rp-bg-muted)]/40"
+            : isOver
+              ? "ring-2 ring-inset ring-blue-500 bg-blue-50/70 dark:bg-blue-500/15"
+              : canAdd
+                ? "cursor-pointer hover:bg-[var(--rp-bg-hover)]/60"
+                : ""
+      }`}
     >
-      {children}
+      <div className="flex flex-col gap-1 min-h-[50px]">
+        {sortedShifts.map((shift) => {
+          const conflictKey = `${emp.id}_${dateInfo.iso}_${shift.service}`;
+          return (
+            <DraggableShiftCard
+              key={shift.id}
+              shift={shift}
+              role={rolesMap[shift.roleId]}
+              hasConflict={conflictKeys.has(conflictKey)}
+              isLocked={isLocked}
+              onClick={() =>
+                onCellClick(emp.id, dateInfo.iso, shift.service, shift)
+              }
+            />
+          );
+        })}
+
+        {sortedShifts.length === 0 && !isOpen && (
+          <div className="flex-1 flex items-center justify-center text-[10px] text-[var(--rp-text-muted)] opacity-60 select-none">
+            Fermé
+          </div>
+        )}
+
+        {sortedShifts.length === 0 && isOpen && blockLabel && (
+          <div className="flex-1 flex items-center justify-center gap-1 rounded-md border border-dashed border-[var(--rp-border-strong)] px-1.5 py-1 text-[10px] font-medium text-[var(--rp-text-muted)] select-none">
+            <Ban className="w-3 h-3 shrink-0" />
+            <span className="truncate">{blockLabel}</span>
+          </div>
+        )}
+
+        {sortedShifts.length === 0 && isOpen && !blockLabel && !isLocked && (
+          <div className="flex-1 flex items-center justify-center rounded-md border-2 border-transparent group-hover/cell:border-blue-500/70 group-hover/cell:bg-blue-50/40 dark:group-hover/cell:bg-blue-500/10 transition-all">
+            <span className="opacity-0 group-hover/cell:opacity-100 w-7 h-7 rounded-full border-2 border-blue-500 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-opacity">
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+            </span>
+          </div>
+        )}
+
+        {sortedShifts.length > 0 && canAdd && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCellClick(emp.id, dateInfo.iso, defaultService, null);
+            }}
+            aria-label={`Ajouter un shift pour ${emp.firstName} le ${dateInfo.label}`}
+            className="opacity-0 group-hover/cell:opacity-100 h-5 rounded border border-dashed border-blue-400/70 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/15 flex items-center justify-center text-[10px] font-medium transition-opacity"
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+        )}
+      </div>
     </td>
   );
 }
@@ -204,532 +429,554 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
   weekDates,
   weekShifts,
   rolesMap,
-  salleRoles,
-  cuisineRoles,
   salleEmployees,
   cuisineEmployees,
   activeServices,
   getHalfDayConfig,
   analytics,
+  planningMode,
+  onPlanningModeChange,
+  lockedDateSet,
+  isWeekPublished,
+  onToggleLockDate,
   onCellClick,
+  onQuickAssignSlot,
+  onAssignUnassignedSlot,
   onShiftDrop,
   onShiftDropRejected,
   onOpenEmployeeDetail,
-  onOpenAlerts,
 }: PlanningByEmployeeViewProps) {
-  const [activeShift, setActiveShift] = useState<Shift | null>(null);
-  const [isCopyMode, setIsCopyMode] = useState<boolean>(false);
+  const [activeDrag, setActiveDrag] = useState<DragPayload | null>(null);
+  const todayIso = useMemo(() => formatDateISO(new Date()), []);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 6,
-      },
-    }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   );
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent): void => {
-      setIsCopyMode(e.altKey || e.ctrlKey || e.metaKey);
-    };
-    window.addEventListener("keydown", handleKey);
-    window.addEventListener("keyup", handleKey);
-    return () => {
-      window.removeEventListener("keydown", handleKey);
-      window.removeEventListener("keyup", handleKey);
-    };
-  }, []);
+  const shiftsByEmpDate = useMemo(() => {
+    const map = new Map<string, Shift[]>();
+    for (const s of weekShifts) {
+      const key = `${s.employeeId}_${s.date}`;
+      const list = map.get(key);
+      if (list) list.push(s);
+      else map.set(key, [s]);
+    }
+    return map;
+  }, [weekShifts]);
+
+  const conflictKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const alert of analytics.alerts) {
+      if (alert.employeeId && alert.date && alert.service) {
+        set.add(`${alert.employeeId}_${alert.date}_${alert.service}`);
+      }
+    }
+    return set;
+  }, [analytics.alerts]);
+
+  const vacantByDate = useMemo(() => {
+    const map = new Map<string, UnderstaffedSlot[]>();
+    for (const slot of analytics.understaffedSlots) {
+      const list = map.get(slot.dateIso);
+      if (list) list.push(slot);
+      else map.set(slot.dateIso, [slot]);
+    }
+    return map;
+  }, [analytics.understaffedSlots]);
+
+  const dailySummary = useMemo(() => {
+    return weekDates.map((d) => {
+      const empSet = new Set<string>();
+      let hours = 0;
+      for (const s of weekShifts) {
+        if (s.date === d.iso && s.status === "WORKED") {
+          empSet.add(s.employeeId);
+          hours += calculateDurationHours(s.startTime, s.endTime);
+        }
+      }
+      return { iso: d.iso, count: empSet.size, hours };
+    });
+  }, [weekDates, weekShifts]);
+
+  const totalWeekHours = useMemo(
+    () => dailySummary.reduce((acc, d) => acc + d.hours, 0),
+    [dailySummary],
+  );
 
   const handleDragStart = (event: DragStartEvent): void => {
-    const shift = event.active.data.current?.shift as Shift | undefined;
-    if (shift) {
-      setActiveShift(shift);
-    }
+    const payload = event.active.data.current as DragPayload | undefined;
+    if (payload) setActiveDrag(payload);
   };
 
   const handleDragEnd = (event: DragEndEvent): void => {
-    const shift = event.active.data.current?.shift as Shift | undefined;
-    const target = event.over?.data.current as DropCellData | undefined;
-    setActiveShift(null);
+    setActiveDrag(null);
+    const { active, over } = event;
+    if (!over) return;
 
-    if (!shift || !target) return;
+    const payload = active.data.current as DragPayload | undefined;
+    const dropData = over.data.current as DropCellData | undefined;
+    if (!payload || !dropData) return;
 
-    const targetEmployee = db.employees.find((e) => e.id === target.employeeId);
+    if (dropData.isLocked) {
+      onShiftDropRejected("Cette journée est verrouillée.");
+      return;
+    }
+
+    const targetEmployee = db.employees.find(
+      (e) => e.id === dropData.employeeId,
+    );
     if (!targetEmployee) return;
 
+    if (payload.kind === "vacant") {
+      onAssignUnassignedSlot(payload.slot, dropData.employeeId);
+      return;
+    }
+
+    const shift = payload.shift;
+    const isCopy =
+      Boolean(
+        event.activatorEvent &&
+        "altKey" in event.activatorEvent &&
+        event.activatorEvent.altKey,
+      ) ||
+      Boolean(
+        event.activatorEvent &&
+        "ctrlKey" in event.activatorEvent &&
+        event.activatorEvent.ctrlKey,
+      );
+
+    const targetServiceCfg = getHalfDayConfig(
+      dropData.dayOfWeek,
+      shift.service,
+    );
     const validation = validateShiftDrop({
       shift,
       targetEmployee,
-      targetDateIso: target.dateIso,
-      targetDayOfWeek: target.dayOfWeek,
-      targetService: target.service,
-      isSlotOpen: target.isOpen,
-      isCopy: isCopyMode,
+      targetDateIso: dropData.dateIso,
+      targetDayOfWeek: dropData.dayOfWeek,
+      targetService: shift.service,
+      isSlotOpen: targetServiceCfg.isOpen,
+      isCopy,
       allShifts: db.shifts,
       absences: db.absences,
       unavailabilities: db.unavailabilities,
     });
-
     if (!validation.allowed) {
-      if (validation.reason && validation.reason !== "Même créneau.") {
-        onShiftDropRejected(validation.reason);
-      }
+      onShiftDropRejected(validation.reason ?? "Déplacement non autorisé.");
       return;
     }
 
     onShiftDrop(
       shift,
-      target.employeeId,
-      target.dateIso,
-      target.service,
-      isCopyMode,
+      dropData.employeeId,
+      dropData.dateIso,
+      shift.service,
+      isCopy,
     );
   };
 
-  const renderSection = (
-    title: string,
-    deptKey: Department,
+  const renderDepartmentRows = (
+    label: string,
+    department: Department,
     employees: Employee[],
-    roles: Role[],
-    accentClass: string,
-    badgeBg: string,
-    Icon: LucideIcon,
-  ) => (
-    <Fragment key={deptKey}>
-      <tr
-        className={
-          deptKey === "SALLE" ? "bg-indigo-950/35" : "bg-orange-950/30"
-        }
-      >
-        <td
-          colSpan={1 + weekDates.length * activeServices.length + 1}
-          className="px-4 py-2.5 border-y border-slate-700/80"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className={`p-1.5 rounded-lg border ${badgeBg}`}>
-                <Icon className="w-4 h-4" />
-              </span>
-              <span
-                className={`text-xs font-extrabold uppercase tracking-widest ${accentClass}`}
-              >
-                {title}
-              </span>
-              <span className="text-[11px] text-slate-400">
-                ({employees.length})
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {roles.map((r) => (
-                <span
-                  key={r.id}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-[#0B0F19]/60"
-                  style={{ borderColor: `${r.color}55`, color: r.color }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: r.color }}
-                  />
-                  {r.name}
-                </span>
-              ))}
-            </div>
-          </div>
-        </td>
-      </tr>
-
-      {employees.map((emp) => {
-        const totalH = analytics.employeeHours[emp.id] ?? 0;
-        const targetH = emp.weeklyContractHours ?? emp.maxHoursPerWeek;
-        const pct =
-          targetH > 0 ? Math.min(100, Math.round((totalH / targetH) * 100)) : 0;
-        const isOverMax = totalH > emp.maxHoursPerWeek;
-        const isOverContract =
-          emp.status === "CONTRACT" &&
-          emp.weeklyContractHours !== null &&
-          totalH > emp.weeklyContractHours;
-        const sortedSkills = [...emp.skills].sort(
-          (a, b) => a.priority - b.priority,
-        );
-        const primaryRole = sortedSkills[0]
-          ? rolesMap[sortedSkills[0].roleId]
-          : undefined;
-        const empAlerts = analytics.alerts.filter(
-          (a) => a.employeeId === emp.id,
-        );
-
-        return (
-          <tr
-            key={emp.id}
-            className={`group border-b border-slate-800/70 transition-colors ${
-              deptKey === "SALLE"
-                ? "bg-[#0F1626]/60 hover:bg-indigo-950/20"
-                : "bg-[#14131B]/60 hover:bg-orange-950/15"
-            }`}
+  ) => {
+    if (employees.length === 0) return null;
+    return (
+      <Fragment key={department}>
+        <tr className="bg-[var(--rp-bg-subtle)]">
+          <td
+            colSpan={9}
+            className="px-3 py-1.5 border-b border-[var(--rp-border)] text-[10px] font-bold uppercase tracking-wider text-[var(--rp-text-muted)]"
           >
-            <td className="sticky left-0 z-10 bg-[#111827] group-hover:bg-[#161F33] px-3 py-2.5 border-r border-slate-800 min-w-[205px]">
-              <div className="flex items-start justify-between gap-2">
-                <button
-                  onClick={() => onOpenEmployeeDetail(emp.id)}
-                  className="text-left min-w-0 hover:opacity-90"
-                  title="Ouvrir le mini-planning individuel et gérer les absences"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: primaryRole?.color ?? "#64748B",
-                      }}
-                    />
-                    <span className="text-xs font-semibold text-white truncate underline-offset-2 group-hover:underline">
-                      {emp.firstName} {emp.lastName}
-                    </span>
-                    {emp.status === "EXTRA" ? (
-                      <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        EXTRA
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-                        {emp.weeklyContractHours}h
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1 mt-1">
-                    {sortedSkills.slice(0, 2).map((sk, i) => {
-                      const role = rolesMap[sk.roleId];
-                      if (!role) return null;
-                      return (
-                        <span
-                          key={sk.roleId}
-                          className="text-[9px] px-1.5 py-0.2 rounded font-medium"
-                          style={{
-                            backgroundColor: `${role.color}1F`,
-                            color: role.color,
-                            border: `1px solid ${role.color}40`,
-                          }}
-                        >
-                          {i + 1}. {role.name}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </button>
-                {empAlerts.length > 0 && (
-                  <button
-                    onClick={onOpenAlerts}
-                    className={`shrink-0 p-1 rounded-md ${
-                      empAlerts.some((a) => a.severity === "ERROR")
-                        ? "bg-rose-500/20 text-rose-400"
-                        : "bg-amber-500/20 text-amber-400"
-                    }`}
+            <span className="inline-flex items-center gap-1.5">
+              {department === "SALLE" ? (
+                <Wine className="w-3 h-3 text-sky-500" />
+              ) : (
+                <Utensils className="w-3 h-3 text-amber-500" />
+              )}
+              {label} · {employees.length}
+            </span>
+          </td>
+        </tr>
+        {employees.map((emp) => {
+          const workedHours = analytics.employeeHours[emp.id] ?? 0;
+          const contract = emp.weeklyContractHours;
+          const delta = contract !== null ? workedHours - contract : null;
+
+          return (
+            <tr
+              key={emp.id}
+              className="bg-[var(--rp-bg-surface)] hover:bg-[var(--rp-bg-hover)]/25 transition-colors"
+            >
+              {/* Sticky left employee info */}
+              <th
+                scope="row"
+                onClick={() => onOpenEmployeeDetail(emp.id)}
+                className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left align-middle cursor-pointer hover:bg-[var(--rp-bg-hover)] transition-colors min-w-[200px] max-w-[220px]"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarTone(department)}`}
                   >
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </td>
-
-            {weekDates.map((dObj) =>
-              activeServices.map((srv) => {
-                const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
-                if (!cfg.isOpen) {
-                  return (
-                    <td
-                      key={`${dObj.iso}_${srv}`}
-                      className="px-1 py-2 border-r border-slate-800/60 bg-slate-950/70 text-center min-w-[92px]"
-                    >
-                      <span className="text-[10px] font-medium text-slate-600 select-none">
-                        Fermé
+                    {getInitials(emp)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[12px] font-semibold text-[var(--rp-text-primary)] truncate leading-tight">
+                      {emp.firstName} {emp.lastName}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[10px] font-medium text-[var(--rp-text-muted)]">
+                        {emp.status === "EXTRA"
+                          ? "Extra"
+                          : contract !== null
+                            ? `${contract}h`
+                            : "Contrat"}
                       </span>
-                    </td>
-                  );
-                }
+                    </div>
+                  </div>
+                </div>
+              </th>
 
-                const shift = weekShifts.find(
-                  (s) =>
-                    s.employeeId === emp.id &&
-                    s.date === dObj.iso &&
-                    s.service === srv,
+              {/* Day cells */}
+              {weekDates.map((d) => {
+                const isOpen = activeServices.some(
+                  (svc) => getHalfDayConfig(d.dayOfWeek, svc).isOpen,
                 );
-                const blockReason = getEmployeeSlotBlockReason(
-                  db.absences,
-                  db.unavailabilities,
-                  emp.id,
-                  dObj.iso,
-                  dObj.dayOfWeek,
-                  srv,
-                );
-
-                const dropId = `cell_${emp.id}_${dObj.iso}_${srv}`;
-                const dropData: DropCellData = {
-                  employeeId: emp.id,
-                  dateIso: dObj.iso,
-                  dayOfWeek: dObj.dayOfWeek,
-                  service: srv,
-                  isOpen: true,
-                };
-
-                const dropState: "idle" | "valid" | "invalid" = activeShift
-                  ? validateShiftDrop({
-                      shift: activeShift,
-                      targetEmployee: emp,
-                      targetDateIso: dObj.iso,
-                      targetDayOfWeek: dObj.dayOfWeek,
-                      targetService: srv,
-                      isSlotOpen: true,
-                      isCopy: isCopyMode,
-                      allShifts: db.shifts,
-                      absences: db.absences,
-                      unavailabilities: db.unavailabilities,
-                    }).allowed
-                    ? "valid"
-                    : "invalid"
-                  : "idle";
-
-                if (!shift) {
-                  const absMeta = blockReason?.absence
-                    ? ABSENCE_TYPE_META[blockReason.absence.type]
+                const isLocked = isWeekPublished || lockedDateSet.has(d.iso);
+                const shifts = shiftsByEmpDate.get(`${emp.id}_${d.iso}`) ?? [];
+                const block =
+                  activeServices.length === 1
+                    ? getEmployeeSlotBlockReason(
+                        db.absences,
+                        db.unavailabilities,
+                        emp.id,
+                        d.iso,
+                        d.dayOfWeek,
+                        activeServices[0],
+                      )
                     : null;
-                  return (
-                    <DroppableCell
-                      key={`${dObj.iso}_${srv}`}
-                      id={dropId}
-                      data={dropData}
-                      dropState={dropState}
-                      onClick={() => onCellClick(emp.id, dObj.iso, srv, null)}
-                      title={blockReason?.detail}
-                      className="px-1 py-1.5 border-r border-slate-800/60 cursor-pointer hover:bg-slate-800/50 min-w-[92px] transition-colors"
-                    >
-                      {blockReason ? (
-                        <div
-                          className={`h-12 rounded-lg border px-1 flex flex-col items-center justify-center gap-0.5 select-none ${
-                            absMeta
-                              ? absMeta.cellBg
-                              : "bg-amber-950/25 border-amber-500/30 border-dashed"
-                          }`}
-                        >
-                          <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200">
-                            <Ban className="w-2.5 h-2.5 text-slate-300" />
-                            <span>{blockReason.short}</span>
-                          </div>
-                          <span className="text-[8px] text-slate-400 truncate max-w-full">
-                            {blockReason.label}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="h-12 rounded-lg border border-dashed border-transparent hover:border-slate-700 flex items-center justify-center opacity-0 hover:opacity-100">
-                          <Plus className="w-3.5 h-3.5 text-slate-400" />
-                        </div>
-                      )}
-                    </DroppableCell>
-                  );
-                }
-
-                const role = rolesMap[shift.roleId];
-                const hasConflict =
-                  shift.status === "WORKED" && blockReason !== null;
+                const blockLabel = block ? block.short : null;
 
                 return (
-                  <DroppableCell
-                    key={`${dObj.iso}_${srv}`}
-                    id={dropId}
-                    data={dropData}
-                    dropState={dropState}
-                    className="px-1 py-1.5 border-r border-slate-800/60 cursor-pointer min-w-[92px] transition-colors"
-                  >
-                    <DraggableShiftCard
-                      shift={shift}
-                      role={role}
-                      hasConflict={hasConflict}
-                      onClick={() => onCellClick(emp.id, dObj.iso, srv, shift)}
-                    />
-                  </DroppableCell>
+                  <DayCell
+                    key={d.iso}
+                    emp={emp}
+                    dateInfo={d}
+                    isToday={d.iso === todayIso}
+                    isLocked={isLocked}
+                    isOpen={isOpen}
+                    shifts={shifts}
+                    rolesMap={rolesMap}
+                    conflictKeys={conflictKeys}
+                    blockLabel={blockLabel}
+                    activeServices={activeServices}
+                    onCellClick={onCellClick}
+                  />
                 );
-              }),
-            )}
+              })}
 
-            <td className="px-3 py-2.5 min-w-[120px] bg-[#111827] border-l border-slate-800">
-              <div className="flex items-center justify-between text-xs font-semibold mb-1">
-                <span
-                  className={
-                    isOverMax
-                      ? "text-rose-400"
-                      : isOverContract
-                        ? "text-amber-400"
-                        : "text-white"
-                  }
-                >
-                  {formatHours(totalH)}
-                </span>
-                <span className="text-[10px] text-slate-400 font-normal">
-                  {emp.status === "CONTRACT"
-                    ? `/ ${emp.weeklyContractHours}h`
-                    : `max ${emp.maxHoursPerWeek}h`}
-                </span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    isOverMax
-                      ? "bg-rose-500"
-                      : isOverContract
-                        ? "bg-amber-500"
-                        : emp.status === "EXTRA"
-                          ? "bg-amber-400"
-                          : "bg-emerald-500"
-                  }`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              {emp.status === "CONTRACT" && (
-                <p className="text-[9px] text-slate-500 mt-1">
-                  Repos : {analytics.employeeRestDays[emp.id] ?? 0}j /{" "}
-                  {db.settings.minWeeklyRestDays}j
-                </p>
-              )}
-            </td>
-          </tr>
-        );
-      })}
-    </Fragment>
-  );
-
-  const activeRole = activeShift ? rolesMap[activeShift.roleId] : undefined;
+              {/* Sticky right Total column */}
+              <td className="sticky right-0 z-10 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right align-middle min-w-[100px]">
+                <div className="text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+                  {formatHoursHHMM(workedHours)}
+                </div>
+                {delta !== null ? (
+                  <div
+                    className={`text-[10px] font-semibold tabular-nums mt-0.5 ${
+                      Math.abs(delta) < 0.05
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : delta > 0
+                          ? "text-rose-600 dark:text-rose-400"
+                          : "text-blue-600 dark:text-blue-400"
+                    }`}
+                  >
+                    {Math.abs(delta) < 0.05
+                      ? "OK"
+                      : delta > 0
+                        ? `+ ${formatHoursHHMM(delta)}`
+                        : `- ${formatHoursHHMM(delta)}`}
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-[var(--rp-text-muted)] mt-0.5">
+                    Extra
+                  </div>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </Fragment>
+    );
+  };
 
   return (
     <DndContext
       sensors={sensors}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setActiveShift(null)}
     >
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden shadow-xl print-clean">
-        <div className="px-4 py-1.5 bg-[#0B0F19]/80 border-b border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400 no-print">
-          <span>
-            Astuce : glissez un créneau pour le{" "}
-            <strong className="text-slate-200">déplacer</strong> · maintenez{" "}
-            <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">
-              Alt
-            </kbd>{" "}
-            ou{" "}
-            <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">
-              Ctrl
-            </kbd>{" "}
-            pour <strong className="text-slate-200">copier</strong>.
-          </span>
-          <span>
-            Cliquez sur un employé pour gérer ses absences et indisponibilités.
-          </span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="bg-[#0B0F19] border-b border-slate-800">
-                <th
-                  rowSpan={2}
-                  className="sticky left-0 z-20 bg-[#0B0F19] px-3 py-3 text-xs font-bold uppercase tracking-wider text-slate-400 border-r border-slate-800 min-w-[205px]"
-                >
-                  Équipe / Polyvalence
+      <div className="bg-[var(--rp-bg-surface)] border border-[var(--rp-border)] rounded-xl overflow-hidden shadow-xs print-clean">
+        {isWeekPublished && (
+          <div className="no-print px-3 py-1.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Semaine publiée et verrouillée. Repassez en brouillon dans la
+              barre du haut pour modifier les créneaux.
+            </span>
+          </div>
+        )}
+
+        <div className="overflow-auto max-h-[calc(100vh-120px)]">
+          <table className="w-full border-separate border-spacing-0 text-xs">
+            <thead className="sticky top-0 z-20 bg-[var(--rp-bg-surface)]">
+              <tr>
+                {/* Corner toggle: Employés | Postes */}
+                <th className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left align-bottom min-w-[200px]">
+                  <div className="flex items-center gap-3 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => onPlanningModeChange("EMPLOYEE")}
+                      className={`relative pb-1.5 font-semibold transition-colors ${
+                        planningMode === "EMPLOYEE"
+                          ? "text-[var(--rp-text-primary)]"
+                          : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                      }`}
+                    >
+                      Employés
+                      {planningMode === "EMPLOYEE" && (
+                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPlanningModeChange("ROLE")}
+                      className={`relative pb-1.5 font-semibold transition-colors ${
+                        planningMode === "ROLE"
+                          ? "text-[var(--rp-text-primary)]"
+                          : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                      }`}
+                    >
+                      Postes
+                      {planningMode === "ROLE" && (
+                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
+                      )}
+                    </button>
+                  </div>
                 </th>
-                {weekDates.map((dObj) => (
-                  <th
-                    key={dObj.iso}
-                    colSpan={activeServices.length}
-                    className="px-2 py-2.5 text-center text-xs font-bold text-white border-r border-slate-800"
-                  >
-                    {dObj.short} {dObj.dayNum} {dObj.monthShort}
-                  </th>
-                ))}
-                <th
-                  rowSpan={2}
-                  className="px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-400 border-l border-slate-800 min-w-[120px]"
-                >
+
+                {weekDates.map((d) => {
+                  const isToday = d.iso === todayIso;
+                  const isDayLocked = lockedDateSet.has(d.iso);
+                  const effectivelyLocked = isWeekPublished || isDayLocked;
+                  return (
+                    <th
+                      key={d.iso}
+                      style={
+                        isToday
+                          ? { backgroundColor: "var(--rp-today-bg)" }
+                          : undefined
+                      }
+                      className="bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-2 py-2 font-medium min-w-[132px]"
+                    >
+                      <div className="flex items-center justify-center gap-1.5 text-[12px]">
+                        <span
+                          className={
+                            isToday
+                              ? "font-semibold text-blue-700 dark:text-blue-300"
+                              : "text-[var(--rp-text-secondary)]"
+                          }
+                        >
+                          {d.short}.
+                        </span>
+                        <span
+                          className={
+                            isToday
+                              ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[11px]"
+                              : "font-semibold text-[var(--rp-text-primary)]"
+                          }
+                        >
+                          {d.dayNum}
+                        </span>
+                        <span className="text-[var(--rp-text-muted)]">
+                          {d.monthShort}
+                        </span>
+                      </div>
+                      <div className="no-print flex items-center justify-end mt-1">
+                        <button
+                          type="button"
+                          disabled={isWeekPublished}
+                          onClick={() => onToggleLockDate(d.iso)}
+                          title={
+                            isWeekPublished
+                              ? "Semaine publiée (verrouillée)"
+                              : isDayLocked
+                                ? "Déverrouiller cette journée"
+                                : "Verrouiller cette journée"
+                          }
+                          aria-label={
+                            isDayLocked
+                              ? `Déverrouiller le ${d.label} ${d.dayNum}`
+                              : `Verrouiller le ${d.label} ${d.dayNum}`
+                          }
+                          className={`p-0.5 rounded transition-colors ${
+                            effectivelyLocked
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-[var(--rp-text-muted)]/60 hover:text-[var(--rp-text-primary)]"
+                          } disabled:cursor-not-allowed`}
+                        >
+                          {effectivelyLocked ? (
+                            <Lock className="w-3.5 h-3.5" />
+                          ) : (
+                            <LockOpen className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </th>
+                  );
+                })}
+
+                <th className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right font-semibold text-[var(--rp-text-primary)] min-w-[100px]">
                   Total
                 </th>
               </tr>
-              <tr className="bg-[#0F172A] border-b border-slate-800">
-                {weekDates.map((dObj) =>
-                  activeServices.map((srv) => {
-                    const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
-                    return (
-                      <th
-                        key={`${dObj.iso}_${srv}`}
-                        className={`px-1 py-1.5 text-center text-[10px] font-semibold border-r border-slate-800/70 ${
-                          cfg.isOpen
-                            ? "text-slate-300"
-                            : "text-slate-600 bg-slate-950/70"
-                        }`}
-                      >
-                        <div>
-                          {srv === "MIDI"
-                            ? db.settings.operationMode === "CONTINU"
-                              ? "Continu"
-                              : "Midi"
-                            : "Soir"}
-                        </div>
-                        <div className="text-[9px] font-normal text-slate-500">
-                          {cfg.isOpen
-                            ? `${cfg.startTime}–${cfg.endTime}`
-                            : "Fermé"}
-                        </div>
-                      </th>
-                    );
-                  }),
-                )}
-              </tr>
             </thead>
+
             <tbody>
-              {renderSection(
-                "SALLE & BAR",
-                "SALLE",
-                salleEmployees,
-                salleRoles,
-                "text-indigo-300",
-                "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
-                Wine,
-              )}
-              {renderSection(
-                "CUISINE & PLONGE",
-                "CUISINE",
-                cuisineEmployees,
-                cuisineRoles,
-                "text-orange-300",
-                "bg-orange-500/20 text-orange-300 border-orange-500/30",
-                Utensils,
-              )}
+              {/* Unassigned / Vacant slots row */}
+              <tr className="bg-[var(--rp-bg-subtle)]/50">
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-blue-600 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      N/A
+                    </div>
+                    <div>
+                      <div className="text-[12px] font-semibold text-[var(--rp-text-primary)]">
+                        Non assignés
+                      </div>
+                      <div className="text-[10px] text-[var(--rp-text-muted)]">
+                        {analytics.understaffedSlots.reduce(
+                          (acc, s) => acc + s.missing,
+                          0,
+                        )}{" "}
+                        poste(s) vacant(s)
+                      </div>
+                    </div>
+                  </div>
+                </th>
+                {weekDates.map((d) => {
+                  const slots = vacantByDate.get(d.iso) ?? [];
+                  const isToday = d.iso === todayIso;
+                  const isLocked = isWeekPublished || lockedDateSet.has(d.iso);
+                  return (
+                    <td
+                      key={d.iso}
+                      style={
+                        isToday
+                          ? { backgroundColor: "var(--rp-today-bg)" }
+                          : undefined
+                      }
+                      className="border-r border-b border-[var(--rp-border)] p-1.5 align-top"
+                    >
+                      <div className="flex flex-col gap-1">
+                        {slots.map((slot) => (
+                          <DraggableVacantChip
+                            key={`${slot.dateIso}_${slot.service}_${slot.roleId}`}
+                            slot={slot}
+                            role={rolesMap[slot.roleId]}
+                            isLocked={isLocked}
+                            onClick={() => {
+                              if (!isLocked) {
+                                onQuickAssignSlot(
+                                  slot.roleId,
+                                  slot.dateIso,
+                                  slot.service,
+                                );
+                              }
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </td>
+                  );
+                })}
+                <td className="sticky right-0 z-10 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right font-semibold text-[var(--rp-text-muted)] tabular-nums">
+                  {formatHoursHHMM(
+                    Math.max(
+                      0,
+                      analytics.totalNeededHours - analytics.totalPlannedHours,
+                    ),
+                  )}
+                </td>
+              </tr>
+
+              {renderDepartmentRows("Salle", "SALLE", salleEmployees)}
+              {renderDepartmentRows("Cuisine", "CUISINE", cuisineEmployees)}
             </tbody>
+
+            {/* Sticky bottom footer: Heures travaillées */}
+            <tfoot className="sticky bottom-0 z-20 bg-[var(--rp-bg-surface)] shadow-[0_-1px_0_var(--rp-border)]">
+              <tr>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-t border-[var(--rp-border)] px-3 py-2.5 text-left text-[12px] font-semibold text-[var(--rp-text-primary)]"
+                >
+                  Heures travaillées
+                </th>
+                {dailySummary.map((day) => {
+                  const isToday = day.iso === todayIso;
+                  return (
+                    <td
+                      key={day.iso}
+                      style={
+                        isToday
+                          ? { backgroundColor: "var(--rp-today-bg)" }
+                          : undefined
+                      }
+                      className="bg-[var(--rp-bg-surface)] border-r border-t border-[var(--rp-border)] px-2 py-2.5 text-center"
+                    >
+                      <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums">
+                        <span className="text-[var(--rp-text-muted)]">
+                          {day.count} pers.
+                        </span>
+                        <span className="font-bold text-[var(--rp-text-primary)]">
+                          {formatHours(day.hours)}
+                        </span>
+                      </div>
+                    </td>
+                  );
+                })}
+                <td className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-t border-[var(--rp-border)] px-3 py-2.5 text-right text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+                  {formatHours(totalWeekHours)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
 
-      <DragOverlay>
-        {activeShift ? (
+      <DragOverlay dropAnimation={null}>
+        {activeDrag?.kind === "shift" && (
           <div
-            className="w-[100px] h-12 rounded-lg px-2 py-1 flex flex-col justify-between shadow-2xl border-2 cursor-grabbing"
             style={{
-              backgroundColor:
-                activeShift.status === "WORKED"
-                  ? `${activeRole?.color ?? "#64748B"}33`
-                  : "#1e293b",
-              borderColor: activeRole?.color ?? "#6366f1",
+              backgroundColor: `${rolesMap[activeDrag.shift.roleId]?.color ?? "#3B82F6"}33`,
+              boxShadow: `inset 3.5px 0 0 ${rolesMap[activeDrag.shift.roleId]?.color ?? "#3B82F6"}`,
             }}
+            className="rounded-md border border-blue-500/60 bg-[var(--rp-bg-surface)] px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-[var(--rp-text-primary)] pointer-events-none"
           >
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] font-bold text-white truncate">
-                {activeShift.status === "WORKED"
-                  ? (activeRole?.name ?? "Poste")
-                  : STATUS_META[activeShift.status].short}
-              </span>
-              <span className="text-[8px] font-extrabold px-1 rounded bg-indigo-500 text-white">
-                {isCopyMode ? "COPIE" : "MOVE"}
-              </span>
-            </div>
-            <span className="text-[10px] text-slate-200">
-              {activeShift.startTime}–{activeShift.endTime}
-            </span>
+            {activeDrag.shift.startTime} - {activeDrag.shift.endTime} ·{" "}
+            {rolesMap[activeDrag.shift.roleId]?.name ?? "Shift"}
           </div>
-        ) : null}
+        )}
+        {activeDrag?.kind === "vacant" && (
+          <div className="rounded-md border border-dashed border-blue-500 bg-[var(--rp-bg-surface)] px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-[var(--rp-text-primary)] pointer-events-none">
+            {rolesMap[activeDrag.slot.roleId]?.name ?? "Poste"} (
+            {activeDrag.slot.service === "MIDI" ? "Midi" : "Soir"})
+          </div>
+        )}
       </DragOverlay>
     </DndContext>
   );

@@ -45,10 +45,10 @@ export const StatsView = memo(function StatsView({
     iconColor: string,
     Icon: LucideIcon,
   ) => (
-    <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-4">
+    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
       <div className="flex items-center gap-2">
         <Icon className={`w-4 h-4 ${iconColor}`} />
-        <h3 className="text-sm font-bold text-white">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
           {title} — Heures nécessaires vs. planifiées
         </h3>
       </div>
@@ -69,16 +69,16 @@ export const StatsView = memo(function StatsView({
                     className="w-2.5 h-2.5 rounded-full"
                     style={{ backgroundColor: r.color }}
                   />
-                  <span className="font-semibold text-white">{r.name}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{r.name}</span>
                   {st.extraHours > 0 && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                       dont {formatHours(st.extraHours)} Extra
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2 text-[11px]">
-                  <span className="text-slate-400">
-                    <strong className="text-white">
+                  <span className="text-slate-600 dark:text-slate-400">
+                    <strong className="text-slate-900 dark:text-white">
                       {formatHours(st.plannedHours)}
                     </strong>{" "}
                     / {formatHours(st.neededHours)}
@@ -86,10 +86,10 @@ export const StatsView = memo(function StatsView({
                   <span
                     className={`font-bold px-1.5 py-0.5 rounded ${
                       gap < 0
-                        ? "bg-rose-500/15 text-rose-300"
+                        ? "bg-rose-500/15 text-rose-800 dark:text-rose-300"
                         : gap > 0
-                          ? "bg-sky-500/15 text-sky-300"
-                          : "bg-emerald-500/15 text-emerald-300"
+                          ? "bg-sky-500/15 text-sky-800 dark:text-sky-300"
+                          : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
                     }`}
                   >
                     {gap > 0 ? `+${formatHours(gap)}` : formatHours(gap)}
@@ -97,7 +97,7 @@ export const StatsView = memo(function StatsView({
                 </div>
               </div>
 
-              <div className="relative h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div className="relative h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
                   className="absolute inset-y-0 left-0 bg-slate-700/80 border-r border-slate-400/50"
                   style={{ width: `${neededWidth}%` }}
@@ -123,18 +123,18 @@ export const StatsView = memo(function StatsView({
     <div className="space-y-5">
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-400">Heures nécessaires</div>
-          <div className="text-xl font-bold text-white mt-1">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures nécessaires</div>
+          <div className="text-xl font-bold text-slate-900 dark:text-white mt-1">
             {formatHours(analytics.totalNeededHours)}
           </div>
           <div className="text-[10px] text-slate-500 capitalize mt-0.5">
             {periodLabel}
           </div>
         </div>
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-400">Heures planifiées</div>
-          <div className="text-xl font-bold text-indigo-300 mt-1">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures planifiées</div>
+          <div className="text-xl font-bold text-indigo-800 dark:text-indigo-300 mt-1">
             {formatHours(analytics.totalPlannedHours)}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
@@ -144,8 +144,8 @@ export const StatsView = memo(function StatsView({
             )}
           </div>
         </div>
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-400">Taux de couverture</div>
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">Taux de couverture</div>
           <div
             className={`text-xl font-bold mt-1 ${
               analytics.coverageRate < 85
@@ -161,17 +161,17 @@ export const StatsView = memo(function StatsView({
             {analytics.understaffedSlots.length} créneau(x) incomplets
           </div>
         </div>
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-400">Heures Extras</div>
-          <div className="text-xl font-bold text-amber-300 mt-1">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures Extras</div>
+          <div className="text-xl font-bold text-amber-800 dark:text-amber-300 mt-1">
             {formatHours(analytics.extraHoursPlanned)}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
             {extraPct}% du volume total
           </div>
         </div>
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
-          <div className="text-[11px] text-slate-400">Alertes actives</div>
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">Alertes actives</div>
           <div
             className={`text-xl font-bold mt-1 ${
               analytics.alerts.length > 0
@@ -188,19 +188,19 @@ export const StatsView = memo(function StatsView({
       </div>
 
       {/* Contract vs Extra breakdown */}
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-white">
+          <span className="font-bold text-slate-900 dark:text-white">
             Répartition Contrats vs. Extras
           </span>
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 text-emerald-300">
+            <span className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
               Contrats :{" "}
               <strong>{formatHours(analytics.contractHoursPlanned)}</strong> (
               {contractPct}%)
             </span>
-            <span className="flex items-center gap-1.5 text-amber-300">
+            <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
               Extras :{" "}
               <strong>{formatHours(analytics.extraHoursPlanned)}</strong> (
@@ -208,7 +208,7 @@ export const StatsView = memo(function StatsView({
             </span>
           </div>
         </div>
-        <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden flex">
+        <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
           <div
             className="h-full bg-emerald-500 transition-all"
             style={{ width: `${contractPct}%` }}
@@ -232,16 +232,16 @@ export const StatsView = memo(function StatsView({
       </div>
 
       {/* Employee stats table */}
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800">
-          <h3 className="text-sm font-bold text-white">
+      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Stats par équipier ({periodMode === "WEEK" ? "Semaine" : "Mois"})
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#0B0F19] border-b border-slate-800 text-slate-400">
+              <tr className="bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <th className="px-4 py-3">Équipier</th>
                 <th className="px-4 py-3">Statut</th>
                 <th className="px-4 py-3">Heures planifiées</th>
@@ -251,7 +251,7 @@ export const StatsView = memo(function StatsView({
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
               {db.employees.map((emp) => {
                 const h = analytics.employeeHours[emp.id] ?? 0;
                 const contract =
@@ -278,7 +278,7 @@ export const StatsView = memo(function StatsView({
 
                 return (
                   <tr key={emp.id} className="hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-semibold text-white">
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                       <div className="flex items-center gap-2">
                         <span
                           className="w-2 h-2 rounded-full"
@@ -288,7 +288,7 @@ export const StatsView = memo(function StatsView({
                           {emp.firstName} {emp.lastName}
                         </span>
                         {empAlertCount > 0 && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300">
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
                             {empAlertCount} alerte{empAlertCount > 1 ? "s" : ""}
                           </span>
                         )}
@@ -296,19 +296,19 @@ export const StatsView = memo(function StatsView({
                     </td>
                     <td className="px-4 py-3">
                       {emp.status === "EXTRA" ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                           EXTRA
                         </span>
                       ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                           Contrat
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-bold text-white">
+                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
                       {formatHours(h)}
                     </td>
-                    <td className="px-4 py-3 text-slate-400">
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                       {contract !== null ? formatHours(contract) : "—"}
                     </td>
                     <td className="px-4 py-3">
@@ -316,10 +316,10 @@ export const StatsView = memo(function StatsView({
                         <span
                           className={`font-semibold ${
                             diff > 0
-                              ? "text-amber-300"
+                              ? "text-amber-800 dark:text-amber-300"
                               : diff < 0
-                                ? "text-slate-400"
-                                : "text-emerald-300"
+                                ? "text-slate-600 dark:text-slate-400"
+                                : "text-emerald-800 dark:text-emerald-300"
                           }`}
                         >
                           {diff > 0
@@ -330,13 +330,13 @@ export const StatsView = memo(function StatsView({
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                       {analytics.employeeRestDays[emp.id] ?? 0} j
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => onOpenEmployeeDetail(emp.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-[11px] font-medium transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 text-slate-800 dark:text-slate-200 hover:text-white text-[11px] font-medium transition-colors"
                       >
                         Mini-planning
                       </button>

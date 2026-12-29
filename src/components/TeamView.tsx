@@ -47,24 +47,24 @@ export function TeamView({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-white">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             Équipe & Vivier d'Extras
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Gérez les contrats, plafonds individuels et la polyvalence ordonnée.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-[#111827] border border-slate-800 rounded-xl p-1 text-xs">
+          <div className="flex items-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-1 text-xs">
             {filters.map((f) => (
               <button
                 key={f.id}
                 onClick={() => setFilter(f.id)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   filter === f.id
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
                 }`}
               >
                 {f.label}
@@ -96,7 +96,7 @@ export function TeamView({
           return (
             <div
               key={emp.id}
-              className="bg-[#111827] border border-slate-800 rounded-2xl p-4 hover:border-slate-700 transition-all flex flex-col justify-between gap-4"
+              className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-slate-300 dark:border-slate-700 transition-all flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -116,20 +116,20 @@ export function TeamView({
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-white hover:underline">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white hover:underline">
                           {emp.firstName} {emp.lastName}
                         </h3>
                         {emp.status === "EXTRA" ? (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                             EXTRA
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                             {emp.weeklyContractHours}h
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                         Pôle {dept === "CUISINE" ? "Cuisine" : "Salle"} ·
                         Planifié : {formatHours(planned)}
                       </p>
@@ -139,14 +139,14 @@ export function TeamView({
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => onEditEmployee(emp)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                       title="Modifier"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => onDeleteEmployee(emp.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
                       title="Supprimer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -176,16 +176,16 @@ export function TeamView({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
                 <span>
                   Max jour :{" "}
-                  <strong className="text-slate-200">
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {emp.maxHoursPerDay}h
                   </strong>
                 </span>
                 <span>
                   Max semaine :{" "}
-                  <strong className="text-slate-200">
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {emp.maxHoursPerWeek}h
                   </strong>
                 </span>

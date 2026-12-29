@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Database } from "../types";
 
 const MAX_UNDO_LEVELS = 20;
@@ -8,34 +8,74 @@ export interface UndoControls {
   pushUndo: (snapshot?: Database) => void;
   /** Restores the latest undo point. Returns false when the history is empty. */
   undo: () => boolean;
+  /** Re-applies the latest undone state. Returns false when empty. */
+  redo: () => boolean;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 /**
- * In-memory undo history (last 20 destructive actions). Persistence across
+ * In-memory undo/redo history (last 20 destructive actions). Persistence across
  * reloads is handled separately by the IndexedDB snapshots.
  */
 export function useUndoableDb(
   db: Database,
   setDb: React.Dispatch<React.SetStateAction<Database>>,
 ): UndoControls {
-  const stackRef = useRef<Database[]>([]);
+  const undoStackRef = useRef<Database[]>([]);
+  const redoStackRef = useRef<Database[]>([]);
   const dbRef = useRef<Database>(db);
+  const [counts, setCounts] = useState<{ undo: number; redo: number }>({
+    undo: 0,
+    redo: 0,
+  });
 
   useEffect(() => {
     dbRef.current = db;
   }, [db]);
 
-  const pushUndo = useCallback((snapshot?: Database): void => {
-    stackRef.current.push(snapshot ?? dbRef.current);
-    if (stackRef.current.length > MAX_UNDO_LEVELS) stackRef.current.shift();
+  const syncCounts = useCallback((): void => {
+    setCounts({
+      undo: undoStackRef.current.length,
+      redo: redoStackRef.current.length,
+    });
   }, []);
 
-  const undo = useCallback((): boolean => {
-    const previous = stackRef.current.pop();
-    if (!previous) return false;
-    setDb(previous);
-    return true;
-  }, [setDb]);
+  const pushUndo = useCallback(
+    (snapshot?: Database): void => {
+      undoStackRef.current.push(snapshot ?? dbRef.current);
+      if (undoStackRef.current.length > MAX_UNDO_LEVELS) {
+        undoStackRef.current.shift();
+      }
+      redoStackRef.current = [];
+      syncCounts();
+    },
+    [syncCounts],
+  );
 
-  return { pushUndo, undo };
+  const undo = useCallback((): boolean => {
+    const previous = undoStackRef.current.pop();
+    if (!previous) return false;
+    redoStackRef.current.push(dbRef.current);
+    setDb(previous);
+    syncCounts();
+    return true;
+  }, [setDb, syncCounts]);
+
+  const redo = useCallback((): boolean => {
+    const next = redoStackRef.current.pop();
+    if (!next) return false;
+    undoStackRef.current.push(dbRef.current);
+    setDb(next);
+    syncCounts();
+    return true;
+  }, [setDb, syncCounts]);
+
+  return {
+    pushUndo,
+    undo,
+    redo,
+    canUndo: counts.undo > 0,
+    canRedo: counts.redo > 0,
+  };
 }

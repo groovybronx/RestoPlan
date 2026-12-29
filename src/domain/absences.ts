@@ -18,13 +18,13 @@ export const ABSENCE_TYPE_META: Record<AbsenceType, AbsenceMetaItem> = {
   CONGE_PAYE: {
     label: "Congés payés",
     short: "CP",
-    badge: "bg-sky-500/20 text-sky-300 border-sky-500/35",
+    badge: "bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/35",
     cellBg: "bg-sky-950/30 border-sky-500/30",
   },
   MALADIE: {
     label: "Arrêt maladie",
     short: "AM",
-    badge: "bg-rose-500/20 text-rose-300 border-rose-500/35",
+    badge: "bg-rose-500/20 text-rose-800 dark:text-rose-300 border-rose-500/35",
     cellBg: "bg-rose-950/30 border-rose-500/30",
   },
   REPOS_EXC: {

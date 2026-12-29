@@ -37,6 +37,17 @@ interface UsePlanningActionsParams {
   onShiftModalDone: () => void;
 }
 
+export function isWeekPublishedInDb(db: Database, weekKey: string): boolean {
+  return (db.publishedWeeks ?? []).includes(weekKey);
+}
+
+export function isDateLockedInDb(db: Database, dateIso: string): boolean {
+  const weekKey = getISOWeekKey(parseISODate(dateIso));
+  return (
+    (db.lockedDates ?? []).includes(dateIso) || isWeekPublishedInDb(db, weekKey)
+  );
+}
+
 export function usePlanningActions({
   db,
   setDb,
@@ -55,7 +66,62 @@ export function usePlanningActions({
   const dropIdRef = useRef<number>(0);
   const handledDropIdRef = useRef<number>(0);
 
+  const toggleLockDate = (dateIso: string): void => {
+    const isCurrentlyLocked = (db.lockedDates ?? []).includes(dateIso);
+    pushUndo();
+    setDb((prev) => {
+      const current = new Set(prev.lockedDates ?? []);
+      if (current.has(dateIso)) current.delete(dateIso);
+      else current.add(dateIso);
+      return { ...prev, lockedDates: Array.from(current) };
+    });
+    showToast(
+      isCurrentlyLocked ? "Journée déverrouillée." : "Journée verrouillée.",
+      "info",
+      undoAction,
+    );
+  };
+
+  const togglePublishWeek = (weekKey: string): void => {
+    const isPublished = isWeekPublishedInDb(db, weekKey);
+    pushUndo();
+    setDb((prev) => {
+      const current = new Set(prev.publishedWeeks ?? []);
+      if (current.has(weekKey)) current.delete(weekKey);
+      else current.add(weekKey);
+      return { ...prev, publishedWeeks: Array.from(current) };
+    });
+    showToast(
+      isPublished
+        ? "Planning repassé en brouillon (édition autorisée)."
+        : "Planning publié et verrouillé.",
+      "success",
+      undoAction,
+    );
+  };
+
+  const activeWeekKey = getISOWeekKey(activeMonday);
+
+  const ensureWeekUnlocked = (): boolean => {
+    if (isWeekPublishedInDb(db, activeWeekKey)) {
+      showToast(
+        "Semaine publiée et verrouillée. Repassez en brouillon pour modifier.",
+        "error",
+      );
+      return false;
+    }
+    return true;
+  };
+
   const handleCopyPreviousWeek = (): void => {
+    if (!ensureWeekUnlocked()) return;
+    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
+      showToast(
+        "Une ou plusieurs journées de cette semaine sont verrouillées.",
+        "error",
+      );
+      return;
+    }
     const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
     if (result.copiedCount === 0) {
       showToast("Aucun créneau trouvé sur la semaine précédente.", "info");
@@ -71,6 +137,13 @@ export function usePlanningActions({
   };
 
   const handleSaveShift = (shiftData: ShiftInput): void => {
+    if (isDateLockedInDb(db, shiftData.date)) {
+      showToast(
+        "Journée ou semaine verrouillée : impossible de modifier ce créneau.",
+        "error",
+      );
+      return;
+    }
     pushUndo();
     setDb((prev) => {
       const existingIdx = prev.shifts.findIndex(
@@ -101,6 +174,13 @@ export function usePlanningActions({
     dateIso: string,
     service: ServiceType,
   ): void => {
+    if (isDateLockedInDb(db, dateIso)) {
+      showToast(
+        "Journée ou semaine verrouillée : impossible de supprimer ce créneau.",
+        "error",
+      );
+      return;
+    }
     pushUndo();
     setDb((prev) => ({
       ...prev,
@@ -118,6 +198,14 @@ export function usePlanningActions({
   };
 
   const handleFillGapsWithExtras = (): void => {
+    if (!ensureWeekUnlocked()) return;
+    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
+      showToast(
+        "Déverrouillez les journées avant de combler avec les Extras.",
+        "error",
+      );
+      return;
+    }
     const result = fillGapsWithExtras(
       db,
       activeMonday,
@@ -172,6 +260,14 @@ export function usePlanningActions({
   };
 
   const handleAutoPlanWeek = (): void => {
+    if (!ensureWeekUnlocked()) return;
+    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
+      showToast(
+        "Déverrouillez les journées avant de lancer l'auto-planification.",
+        "error",
+      );
+      return;
+    }
     if (weekShifts.length > 0) {
       setPendingAutoPlan(true);
       return;
@@ -206,6 +302,21 @@ export function usePlanningActions({
       shift.date === targetDateIso &&
       shift.service === targetService;
     if (!isCopy && isSameCell) return;
+
+    if (!isCopy && isDateLockedInDb(db, shift.date)) {
+      showToast(
+        "La journée source est verrouillée : impossible de déplacer ce créneau.",
+        "error",
+      );
+      return;
+    }
+    if (isDateLockedInDb(db, targetDateIso)) {
+      showToast(
+        "La journée cible est verrouillée : impossible d'y déposer un créneau.",
+        "error",
+      );
+      return;
+    }
 
     const dropId = ++dropIdRef.current;
     setDb((prev) => {
@@ -281,5 +392,7 @@ export function usePlanningActions({
     handleFillGapsWithExtras,
     handleAutoPlanWeek,
     handleShiftDrop,
+    toggleLockDate,
+    togglePublishWeek,
   };
 }
