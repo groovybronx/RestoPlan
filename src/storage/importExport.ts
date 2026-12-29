@@ -187,7 +187,7 @@ export function validateDatabasePayload(
 
   const database: Database = {
     settings: { ...DEFAULT_SETTINGS, ...rawSettings },
-    roles: hasRoles ? (rawRoles as Role[]) : DEFAULT_ROLES,
+    roles: hasRoles ? (rawRoles as Role[]) : DEFAULT_ROLES.map((role) => ({ ...role })),
     employees: rawEmployees as Employee[],
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
