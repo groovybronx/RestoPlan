@@ -1,3 +1,4 @@
+import { Modal } from "./Modal";
 import { AlertTriangle, Check, X, Zap } from "lucide-react";
 import type { ScheduleAlert } from "../types";
 
@@ -15,16 +16,17 @@ export function AlertsDrawer({
   minWeeklyRestDays,
 }: AlertsDrawerProps) {
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+    <Modal onClose={onClose} titleId="alerts-drawer-title" variant="drawer">
       <div className="w-full max-w-md bg-[#111827] border-l border-slate-800 h-full flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <h3 className="text-sm font-bold text-white">
+            <h3 id="alerts-drawer-title" className="text-sm font-bold text-white">
               Alertes métier ({alerts.length})
             </h3>
           </div>
           <button
+            aria-label="Fermer"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
@@ -79,6 +81,6 @@ export function AlertsDrawer({
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

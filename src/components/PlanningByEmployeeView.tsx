@@ -13,7 +13,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { AlertTriangle, Ban, Plus, Utensils, Wine } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Fragment, memo, type ReactNode, useEffect, useState } from "react";
 import { STATUS_META } from "../data/defaults";
 import {
   ABSENCE_TYPE_META,
@@ -199,7 +199,7 @@ function DroppableCell({
   );
 }
 
-export function PlanningByEmployeeView({
+export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
   db,
   weekDates,
   weekShifts,
@@ -733,4 +733,4 @@ export function PlanningByEmployeeView({
       </DragOverlay>
     </DndContext>
   );
-}
+});

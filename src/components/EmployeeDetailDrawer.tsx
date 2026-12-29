@@ -1,3 +1,4 @@
+import { Modal } from "./Modal";
 import {
   AlertTriangle,
   ArrowDown,
@@ -12,7 +13,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { STATUS_META } from "../data/defaults";
 import { ABSENCE_TYPE_META } from "../domain/absences";
 import type {
@@ -128,11 +129,6 @@ export function EmployeeDetailDrawer({
   const [unavDay, setUnavDay] = useState<number>(0);
   const [unavService, setUnavService] = useState<ServiceType>("SOIR");
   const [unavNote, setUnavNote] = useState<string>("");
-
-  useEffect(() => {
-    setForm(buildDraftFromEmployee(employee, initialDraft, roles));
-    setActiveTab(mode === "create" ? "profile" : initialTab);
-  }, [mode, employee?.id, initialTab]);
 
   if (!isCreate && !employee) return null;
 
@@ -290,13 +286,16 @@ export function EmployeeDetailDrawer({
   const absenceBadgeCount = empAbsences.length + empUnavailabilities.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
+    <Modal onClose={onClose} titleId="employee-drawer-title" variant="drawer">
       <div className="w-full max-w-lg bg-[#111827] border-l border-slate-800 h-full flex flex-col shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white">
+              <h3
+                id="employee-drawer-title"
+                className="text-base font-bold text-white"
+              >
                 {isCreate
                   ? "Nouvel équipier / Extra"
                   : `${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`}
@@ -314,6 +313,7 @@ export function EmployeeDetailDrawer({
             </p>
           </div>
           <button
+            aria-label="Fermer"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
@@ -1007,6 +1007,6 @@ export function EmployeeDetailDrawer({
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

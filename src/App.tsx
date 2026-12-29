@@ -1,85 +1,53 @@
-import {
-  AlertTriangle,
-  BarChart3,
-  Calendar,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  DatabaseBackup,
-  Download,
-  Info,
-  Layers,
-  Printer,
-  RotateCcw,
-  Settings as SettingsIcon,
-  Sparkles,
-  User,
-  UserPlus,
-  Users,
-  Utensils,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { AlertsDrawer } from "./components/AlertsDrawer";
+import { AppHeader } from "./components/AppHeader";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { EmployeeDetailDrawer } from "./components/EmployeeDetailDrawer";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MonthOverviewView } from "./components/MonthOverviewView";
 import { OnboardingWizard } from "./components/OnboardingWizard";
+import { PeriodToolbar } from "./components/PeriodToolbar";
 import { PlanningByEmployeeView } from "./components/PlanningByEmployeeView";
 import { PlanningByRoleView } from "./components/PlanningByRoleView";
 import { QuickAssignModal } from "./components/QuickAssignModal";
 import { SettingsView } from "./components/SettingsView";
 import { ShiftModal } from "./components/ShiftModal";
 import { StatsView } from "./components/StatsView";
+import { StorageErrorBanner } from "./components/StorageErrorBanner";
 import { TeamView } from "./components/TeamView";
+import { ToastView } from "./components/ToastView";
 import { computeAnalytics } from "./domain/analytics";
-import {
-  autoPlanWeek,
-  copyPreviousWeekShifts,
-  fillGapsWithExtras,
-} from "./domain/scheduler";
 import { useRestoPlanDb } from "./hooks/useRestoPlanDb";
+import { usePlanningActions } from "./hooks/usePlanningActions";
+import { useSettingsActions } from "./hooks/useSettingsActions";
+import { useTeamActions } from "./hooks/useTeamActions";
+import { useToast } from "./hooks/useToast";
+import { useUndoableDb } from "./hooks/useUndoableDb";
+import { serializeDatabaseExport } from "./storage/importExport";
 import type {
-  Absence,
   ActiveTab,
   Employee,
-  EmployeeDraft,
   EmployeeDrawerState,
   HalfDayConfig,
   PeriodMode,
   PlanningMode,
   QuickAssignModalState,
-  RecurringUnavailability,
   RolesMap,
   ServiceType,
-  Settings,
-  Shift,
-  ShiftInput,
   ShiftModalState,
-  ToastState,
-  ToastType,
 } from "./types";
 import {
+  addDays,
   DAYS,
   formatDateISO,
-  generateId,
   getDayOfWeekIndex,
-  getISOWeekKey,
   getMonthCalendarWeeks,
   getMonthDates,
   getMondayOfWeek,
   getWeekDates,
   parseISODate,
+  shiftMonth,
 } from "./utils/time";
-
-const NAV_TABS: Array<{ id: ActiveTab; label: string; icon: LucideIcon }> = [
-  { id: "planning", label: "Planning", icon: Calendar },
-  { id: "team", label: "Équipe", icon: Users },
-  { id: "stats", label: "Stats", icon: BarChart3 },
-  { id: "settings", label: "Paramètres", icon: SettingsIcon },
-];
 
 export default function App() {
   const {
@@ -87,6 +55,8 @@ export default function App() {
     setDb,
     isHydrated,
     needsOnboarding,
+    storageError,
+    dismissStorageError,
     snapshots,
     saveSnapshotNow,
     restoreSnapshot,
@@ -101,7 +71,6 @@ export default function App() {
   const [planningMode, setPlanningMode] = useState<PlanningMode>("EMPLOYEE");
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
 
-  const [toast, setToast] = useState<ToastState | null>(null);
   const [showAlertsDrawer, setShowAlertsDrawer] = useState<boolean>(false);
   const [showImportExportModal, setShowImportExportModal] =
     useState<boolean>(false);
@@ -112,12 +81,17 @@ export default function App() {
   const [employeeDrawer, setEmployeeDrawer] =
     useState<EmployeeDrawerState | null>(null);
 
-  const showToast = useCallback(
-    (message: string, type: ToastType = "success"): void => {
-      setToast({ message, type });
-      setTimeout(() => setToast(null), 3200);
-    },
-    [],
+  const { pushUndo, undo } = useUndoableDb(db, setDb);
+  const { toast, showToast } = useToast();
+
+  const handleUndo = useCallback((): void => {
+    if (undo()) showToast("Action annulée.", "info");
+    else showToast("Rien à annuler.", "info");
+  }, [undo, showToast]);
+
+  const undoAction = useMemo(
+    () => ({ label: "Annuler", onClick: handleUndo }),
+    [handleUndo],
   );
 
   const rolesMap = useMemo<RolesMap>(() => {
@@ -252,275 +226,41 @@ export default function App() {
 
   const handleNavigate = (direction: -1 | 1): void => {
     setCurrentDate((prev) => {
-      const next = new Date(prev);
-      if (periodMode === "WEEK") next.setDate(next.getDate() + direction * 7);
-      else next.setMonth(next.getMonth() + direction);
-      return next;
+      return periodMode === "WEEK"
+        ? addDays(prev, direction * 7)
+        : shiftMonth(prev, direction);
     });
   };
 
-  const handleCopyPreviousWeek = (): void => {
-    const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
-    if (result.copiedCount === 0) {
-      showToast("Aucun créneau trouvé sur la semaine précédente.", "info");
-      return;
-    }
-    setDb((prev) => ({ ...prev, shifts: result.shifts }));
-    showToast(
-      `${result.copiedCount} créneaux copiés depuis la semaine précédente.`,
-    );
-  };
+  const { updateSettings, updateHalfDayConfig, updateHeadcount } =
+    useSettingsActions({ setDb, showToast });
 
-  const handleSaveShift = (shiftData: ShiftInput): void => {
-    setDb((prev) => {
-      const existingIdx = prev.shifts.findIndex(
-        (s) =>
-          s.employeeId === shiftData.employeeId &&
-          s.date === shiftData.date &&
-          s.service === shiftData.service,
-      );
-      const newShifts = [...prev.shifts];
-      const wk = getISOWeekKey(parseISODate(shiftData.date));
-      if (existingIdx >= 0) {
-        newShifts[existingIdx] = {
-          ...newShifts[existingIdx],
-          ...shiftData,
-          weekKey: wk,
-        };
-      } else {
-        newShifts.push({ id: generateId("sh"), weekKey: wk, ...shiftData });
-      }
-      return { ...prev, shifts: newShifts };
-    });
-    setShiftModal(null);
-    showToast("Créneau enregistré.");
-  };
+  const team = useTeamActions({
+    db,
+    setDb,
+    showToast,
+    pushUndo,
+    undoAction,
+    onEmployeeSaved: () => setEmployeeDrawer(null),
+  });
 
-  const handleDeleteShift = (
-    employeeId: string,
-    dateIso: string,
-    service: ServiceType,
-  ): void => {
-    setDb((prev) => ({
-      ...prev,
-      shifts: prev.shifts.filter(
-        (s) =>
-          !(
-            s.employeeId === employeeId &&
-            s.date === dateIso &&
-            s.service === service
-          ),
-      ),
-    }));
-    setShiftModal(null);
-    showToast("Créneau supprimé.", "info");
-  };
-
-  const handleFillGapsWithExtras = (): void => {
-    const result = fillGapsWithExtras(
-      db,
-      activeMonday,
-      weekDates,
-      activeServices,
-      getHalfDayConfig,
-    );
-    if (!result.hasExtras) {
-      showToast("Aucun équipier EXTRA disponible.", "error");
-      return;
-    }
-    setDb((prev) => ({ ...prev, shifts: result.shifts }));
-    if (result.addedCount > 0) {
-      showToast(
-        `${result.addedCount} créneau${result.addedCount > 1 ? "x" : ""} comblé${result.addedCount > 1 ? "s" : ""} par les Extras.`,
-      );
-    } else {
-      showToast("Aucun manque comblable avec les Extras disponibles.", "info");
-    }
-  };
-
-  const handleAutoPlanWeek = (): void => {
-    void saveSnapshotNow("Sauvegarde auto avant auto-planification");
-    const newShifts = autoPlanWeek(
-      db,
-      activeMonday,
-      weekDates,
-      activeServices,
-      getHalfDayConfig,
-    );
-    setDb((prev) => ({ ...prev, shifts: newShifts }));
-    showToast("Semaine auto-planifiée (Contrats prioritaires puis Extras).");
-  };
-
-  const handleShiftDrop = (
-    shift: Shift,
-    targetEmployeeId: string,
-    targetDateIso: string,
-    targetService: ServiceType,
-    isCopy: boolean,
-  ): void => {
-    const targetDate = parseISODate(targetDateIso);
-    const weekKey = getISOWeekKey(targetDate);
-    const serviceChanged = shift.service !== targetService;
-    const targetConfig = serviceChanged
-      ? getHalfDayConfig(getDayOfWeekIndex(targetDate), targetService)
-      : null;
-    const updatedHours = targetConfig
-      ? { startTime: targetConfig.startTime, endTime: targetConfig.endTime }
-      : {};
-
-    setDb((prev) => {
-      if (isCopy) {
-        const clone: Shift = {
-          ...shift,
-          id: generateId("sh_cpy"),
-          weekKey,
-          employeeId: targetEmployeeId,
-          date: targetDateIso,
-          service: targetService,
-          ...updatedHours,
-        };
-        return { ...prev, shifts: [...prev.shifts, clone] };
-      }
-      return {
-        ...prev,
-        shifts: prev.shifts.map((s) =>
-          s.id === shift.id
-            ? {
-                ...s,
-                weekKey,
-                employeeId: targetEmployeeId,
-                date: targetDateIso,
-                service: targetService,
-                ...updatedHours,
-              }
-            : s,
-        ),
-      };
-    });
-    showToast(isCopy ? "Créneau copié." : "Créneau déplacé.");
-  };
-
-  const handleAddAbsence = (absence: Omit<Absence, "id">): void => {
-    const created: Absence = { ...absence, id: generateId("abs") };
-    setDb((prev) => ({ ...prev, absences: [...prev.absences, created] }));
-    showToast("Absence enregistrée.");
-  };
-
-  const handleDeleteAbsence = (absenceId: string): void => {
-    setDb((prev) => ({
-      ...prev,
-      absences: prev.absences.filter((a) => a.id !== absenceId),
-    }));
-    showToast("Absence supprimée.", "info");
-  };
-
-  const handleAddUnavailability = (
-    item: Omit<RecurringUnavailability, "id">,
-  ): void => {
-    const created: RecurringUnavailability = {
-      ...item,
-      id: generateId("unav"),
-    };
-    setDb((prev) => ({
-      ...prev,
-      unavailabilities: [...prev.unavailabilities, created],
-    }));
-    showToast("Indisponibilité récurrente ajoutée.");
-  };
-
-  const handleDeleteUnavailability = (id: string): void => {
-    setDb((prev) => ({
-      ...prev,
-      unavailabilities: prev.unavailabilities.filter((u) => u.id !== id),
-    }));
-    showToast("Indisponibilité supprimée.", "info");
-  };
-
-  const handleSaveEmployee = (empData: EmployeeDraft): void => {
-    setDb((prev) => {
-      if (empData.id) {
-        return {
-          ...prev,
-          employees: prev.employees.map((e) =>
-            e.id === empData.id
-              ? { ...e, ...empData, id: e.id, active: e.active }
-              : e,
-          ),
-        };
-      }
-      const created: Employee = {
-        ...empData,
-        id: generateId(empData.status === "EXTRA" ? "ext" : "emp"),
-        active: true,
-      };
-      return { ...prev, employees: [...prev.employees, created] };
-    });
-    setEmployeeDrawer(null);
-    showToast(
-      empData.id ? "Fiche équipier mise à jour." : "Nouvel équipier ajouté.",
-    );
-  };
-
-  const handleDeleteEmployee = (empId: string): void => {
-    setDb((prev) => ({
-      ...prev,
-      employees: prev.employees.filter((e) => e.id !== empId),
-      shifts: prev.shifts.filter((s) => s.employeeId !== empId),
-      absences: prev.absences.filter((a) => a.employeeId !== empId),
-      unavailabilities: prev.unavailabilities.filter(
-        (u) => u.employeeId !== empId,
-      ),
-    }));
-    showToast("Équipier supprimé.", "info");
-  };
-
-  const updateSettings = (patch: Partial<Settings>): void => {
-    setDb((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
-  };
-
-  const updateHalfDayConfig = (
-    dayOfWeek: number,
-    service: ServiceType,
-    patch: Partial<HalfDayConfig>,
-  ): void => {
-    setDb((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        scheduleConfig: prev.settings.scheduleConfig.map((c) =>
-          c.dayOfWeek === dayOfWeek && c.service === service
-            ? { ...c, ...patch }
-            : c,
-        ),
-      },
-    }));
-  };
-
-  const updateHeadcount = (
-    dayOfWeek: number,
-    service: ServiceType,
-    roleId: string,
-    value: string,
-  ): void => {
-    const num = Math.max(0, Math.min(20, Number(value) || 0));
-    setDb((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        scheduleConfig: prev.settings.scheduleConfig.map((c) =>
-          c.dayOfWeek === dayOfWeek && c.service === service
-            ? {
-                ...c,
-                requiredHeadcount: { ...c.requiredHeadcount, [roleId]: num },
-              }
-            : c,
-        ),
-      },
-    }));
-  };
+  const planning = usePlanningActions({
+    db,
+    setDb,
+    showToast,
+    pushUndo,
+    undoAction,
+    saveSnapshotNow,
+    activeMonday,
+    weekDates,
+    weekShifts,
+    activeServices,
+    getHalfDayConfig,
+    onShiftModalDone: () => setShiftModal(null),
+  });
 
   const handleExportJSON = (): void => {
-    const blob = new Blob([JSON.stringify(db, null, 2)], {
+    const blob = new Blob([serializeDatabaseExport(db)], {
       type: "application/json",
     });
     const url = URL.createObjectURL(blob);
@@ -532,7 +272,7 @@ export default function App() {
     showToast("Export JSON téléchargé.");
   };
 
-  const handleResetDemo = (): void => {
+  const handleReopenOnboarding = (): void => {
     void resetToOnboarding().then(() => {
       showToast(
         "Assistant de configuration réouvert (snapshot de secours créé).",
@@ -570,278 +310,72 @@ export default function App() {
 
   if (needsOnboarding) {
     return (
-      <OnboardingWizard
-        onComplete={async (initialDb) => {
-          await completeOnboarding(initialDb);
-          showToast("Restaurant configuré. Bon planning !");
-        }}
-        onLoadDemo={async () => {
-          await loadDemoDatabase();
-          showToast("Données de démonstration chargées.", "info");
-        }}
-        onImportJson={async (incoming) => {
-          await importDatabase(incoming, "replace");
-          showToast("Base importée avec succès.");
-        }}
-      />
+      <>
+        {storageError && (
+          <StorageErrorBanner
+            message={storageError}
+            onDismiss={dismissStorageError}
+          />
+        )}
+        <OnboardingWizard
+          onComplete={async (initialDb) => {
+            await completeOnboarding(initialDb);
+            showToast("Restaurant configuré. Bon planning !");
+          }}
+          onLoadDemo={async () => {
+            await loadDemoDatabase();
+            showToast("Données de démonstration chargées.", "info");
+          }}
+          onImportJson={async (incoming) => {
+            await importDatabase(incoming, "replace");
+            showToast("Base importée avec succès.");
+          }}
+        />
+      </>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 font-sans selection:bg-indigo-500/30">
+      {storageError && (
+        <StorageErrorBanner
+          message={storageError}
+          onDismiss={dismissStorageError}
+          onExport={handleExportJSON}
+        />
+      )}
       {/* Studio header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0B0F19]/90 backdrop-blur-md no-print">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Utensils className="w-5 h-5 text-white" />
-            </div>
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-white">
-                  RestoPlan
-                </h1>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                  Studio
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-none mt-0.5">
-                {db.settings.restaurantName} · {db.settings.operationMode}
-              </p>
-            </div>
-          </div>
-
-          <nav className="flex items-center bg-[#111827] border border-slate-800 rounded-xl p-1">
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden md:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:flex items-center bg-[#111827] border border-slate-800 rounded-xl p-0.5 text-xs">
-              <button
-                onClick={() => setPeriodMode("WEEK")}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  periodMode === "WEEK"
-                    ? "bg-slate-700 text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Semaine
-              </button>
-              <button
-                onClick={() => setPeriodMode("MONTH")}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  periodMode === "MONTH"
-                    ? "bg-slate-700 text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Mois
-              </button>
-            </div>
-
-            <button
-              onClick={() => setShowAlertsDrawer(true)}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                analytics.alerts.length > 0
-                  ? "bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/20"
-                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-              }`}
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span className="hidden lg:inline">Alertes</span>
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  analytics.alerts.length > 0
-                    ? "bg-amber-500 text-slate-950"
-                    : "bg-emerald-500/30 text-emerald-200"
-                }`}
-              >
-                {analytics.alerts.length}
-              </span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        restaurantName={db.settings.restaurantName}
+        operationMode={db.settings.operationMode}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        periodMode={periodMode}
+        onPeriodModeChange={setPeriodMode}
+        alertCount={analytics.alerts.length}
+        onOpenAlerts={() => setShowAlertsDrawer(true)}
+      />
 
       {/* Main content */}
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-4">
         {(activeTab === "planning" || activeTab === "stats") && (
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-[#111827] border border-slate-800 rounded-2xl p-3 no-print">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => handleNavigate(-1)}
-                className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-slate-700 text-slate-300"
-                title={
-                  periodMode === "WEEK"
-                    ? "Semaine précédente"
-                    : "Mois précédent"
-                }
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="px-4 py-1.5 rounded-xl bg-[#0B0F19] border border-slate-800 text-center min-w-[205px]">
-                <div className="text-xs font-bold text-white capitalize">
-                  {periodLabel}
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  {periodMode === "WEEK"
-                    ? `Semaine indexée (${formatDateISO(activeMonday)})`
-                    : "Vue synthèse mensuelle"}
-                </div>
-              </div>
-              <button
-                onClick={() => handleNavigate(1)}
-                className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-slate-700 text-slate-300"
-                title={
-                  periodMode === "WEEK" ? "Semaine suivante" : "Mois suivant"
-                }
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setCurrentDate(new Date())}
-                className="px-3 py-2 rounded-xl text-xs font-medium bg-[#0B0F19] border border-slate-800 hover:border-slate-700 text-slate-300"
-              >
-                Aujourd'hui
-              </button>
-
-              <div className="flex sm:hidden items-center bg-[#0B0F19] border border-slate-800 rounded-xl p-0.5 text-xs">
-                <button
-                  onClick={() => setPeriodMode("WEEK")}
-                  className={`px-2.5 py-1 rounded-lg font-medium ${
-                    periodMode === "WEEK"
-                      ? "bg-slate-700 text-white"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Sem.
-                </button>
-                <button
-                  onClick={() => setPeriodMode("MONTH")}
-                  className={`px-2.5 py-1 rounded-lg font-medium ${
-                    periodMode === "MONTH"
-                      ? "bg-slate-700 text-white"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Mois
-                </button>
-              </div>
-            </div>
-
-            {activeTab === "planning" && periodMode === "WEEK" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center bg-[#0B0F19] border border-slate-800 rounded-xl p-1 text-xs">
-                  <button
-                    onClick={() => setPlanningMode("EMPLOYEE")}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                      planningMode === "EMPLOYEE"
-                        ? "bg-indigo-600 text-white"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <User className="w-3.5 h-3.5" />
-                    Par Équipier
-                  </button>
-                  <button
-                    onClick={() => setPlanningMode("ROLE")}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                      planningMode === "ROLE"
-                        ? "bg-indigo-600 text-white"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5" />
-                    Par Poste
-                  </button>
-                </div>
-
-                <button
-                  onClick={handleCopyPreviousWeek}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#0B0F19] border border-slate-700 text-slate-200 hover:bg-slate-800"
-                  title="Copier tous les créneaux de la semaine précédente vers cette semaine"
-                >
-                  <Copy className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="hidden sm:inline">Copier sem. préc.</span>
-                </button>
-
-                <button
-                  onClick={handleFillGapsWithExtras}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  Combler Extras
-                </button>
-
-                <button
-                  onClick={handleAutoPlanWeek}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Auto-planifier
-                </button>
-
-                <button
-                  onClick={() => setShowImportExportModal(true)}
-                  className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-indigo-500/50 text-slate-300 text-xs font-medium"
-                  title="Import / Export JSON & Snapshots IndexedDB"
-                >
-                  <DatabaseBackup className="w-4 h-4 text-indigo-400" />
-                  <span className="hidden xl:inline">Sauvegardes</span>
-                </button>
-                <button
-                  onClick={handleExportJSON}
-                  className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-slate-600 text-slate-300"
-                  title="Exporter JSON"
-                >
-                  <Download className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => window.print()}
-                  className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-slate-600 text-slate-300"
-                  title="Imprimer"
-                >
-                  <Printer className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={handleResetDemo}
-                  className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-300"
-                  title="Nouveau restaurant / Onboarding"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {activeTab === "stats" && (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <CalendarDays className="w-4 h-4 text-indigo-400" />
-                <span>
-                  Statistiques synchronisées sur :{" "}
-                  <strong className="text-white">
-                    {periodMode === "WEEK" ? "la semaine" : "le mois"}
-                  </strong>
-                </span>
-              </div>
-            )}
-          </div>
+          <PeriodToolbar
+            activeTab={activeTab}
+            periodMode={periodMode}
+            onPeriodModeChange={setPeriodMode}
+            planningMode={planningMode}
+            onPlanningModeChange={setPlanningMode}
+            periodLabel={periodLabel}
+            activeMonday={activeMonday}
+            onNavigate={handleNavigate}
+            onToday={() => setCurrentDate(new Date())}
+            onCopyPreviousWeek={planning.handleCopyPreviousWeek}
+            onFillGaps={planning.handleFillGapsWithExtras}
+            onAutoPlan={planning.handleAutoPlanWeek}
+            onOpenImportExport={() => setShowImportExportModal(true)}
+            onExportJSON={handleExportJSON}
+            onReopenOnboarding={handleReopenOnboarding}
+          />
         )}
 
         {activeTab === "planning" &&
@@ -862,7 +396,7 @@ export default function App() {
               onCellClick={(employeeId, dateIso, service, existingShift) =>
                 setShiftModal({ employeeId, dateIso, service, existingShift })
               }
-              onShiftDrop={handleShiftDrop}
+              onShiftDrop={planning.handleShiftDrop}
               onShiftDropRejected={(reason) => showToast(reason, "error")}
               onOpenEmployeeDetail={(empId) =>
                 setEmployeeDrawer({
@@ -936,7 +470,7 @@ export default function App() {
                 initialTab: "profile",
               })
             }
-            onDeleteEmployee={handleDeleteEmployee}
+            onDeleteEmployee={team.requestDeleteEmployee}
             onOpenEmployeeDetail={(empId) =>
               setEmployeeDrawer({
                 mode: "view",
@@ -993,8 +527,8 @@ export default function App() {
           )}
           operationMode={db.settings.operationMode}
           onClose={() => setShiftModal(null)}
-          onSave={handleSaveShift}
-          onDelete={handleDeleteShift}
+          onSave={planning.handleSaveShift}
+          onDelete={planning.handleDeleteShift}
         />
       )}
 
@@ -1016,7 +550,7 @@ export default function App() {
               quickAssignModal.service,
             );
             const emp = db.employees.find((e) => e.id === empId);
-            handleSaveShift({
+            planning.handleSaveShift({
               employeeId: empId,
               date: quickAssignModal.dateIso,
               service: quickAssignModal.service,
@@ -1035,6 +569,11 @@ export default function App() {
 
       {employeeDrawer && (
         <EmployeeDetailDrawer
+          key={
+            employeeDrawer.mode === "create"
+              ? "create"
+              : `${employeeDrawer.employeeId}:${employeeDrawer.initialTab ?? "overview"}`
+          }
           mode={employeeDrawer.mode}
           initialTab={
             employeeDrawer.mode === "view"
@@ -1061,11 +600,11 @@ export default function App() {
           activeServices={activeServices}
           analytics={analytics}
           operationMode={db.settings.operationMode}
-          onSaveEmployee={handleSaveEmployee}
-          onAddAbsence={handleAddAbsence}
-          onDeleteAbsence={handleDeleteAbsence}
-          onAddUnavailability={handleAddUnavailability}
-          onDeleteUnavailability={handleDeleteUnavailability}
+          onSaveEmployee={team.handleSaveEmployee}
+          onAddAbsence={team.handleAddAbsence}
+          onDeleteAbsence={team.handleDeleteAbsence}
+          onAddUnavailability={team.handleAddUnavailability}
+          onDeleteUnavailability={team.handleDeleteUnavailability}
           onClose={() => setEmployeeDrawer(null)}
           onCopySuccess={() =>
             showToast("Planning individuel copié (prêt pour WhatsApp/SMS).")
@@ -1110,33 +649,26 @@ export default function App() {
         />
       )}
 
-      {toast && (
-        <div
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-sm font-medium no-print"
-          style={{
-            backgroundColor:
-              toast.type === "error"
-                ? "rgba(127,29,29,0.92)"
-                : toast.type === "info"
-                  ? "rgba(30,41,59,0.95)"
-                  : "rgba(6,78,59,0.92)",
-            borderColor:
-              toast.type === "error"
-                ? "rgba(239,68,68,0.4)"
-                : toast.type === "info"
-                  ? "rgba(148,163,184,0.3)"
-                  : "rgba(16,185,129,0.4)",
-          }}
-        >
-          {toast.type === "error" ? (
-            <AlertTriangle className="w-4 h-4 text-rose-300" />
-          ) : toast.type === "info" ? (
-            <Info className="w-4 h-4 text-sky-300" />
-          ) : (
-            <Check className="w-4 h-4 text-emerald-300" />
-          )}
-          <span className="text-white">{toast.message}</span>
-        </div>
+      {toast && <ToastView toast={toast} />}
+
+      {team.pendingDeleteEmployeeId && team.pendingDeleteDescription && (
+        <ConfirmDialog
+          title="Supprimer cet équipier ?"
+          description={team.pendingDeleteDescription}
+          confirmLabel="Supprimer"
+          onCancel={team.cancelDeleteEmployee}
+          onConfirm={team.confirmDeleteEmployee}
+        />
+      )}
+
+      {planning.pendingAutoPlan && (
+        <ConfirmDialog
+          title="Remplacer le planning de la semaine ?"
+          description="Les créneaux existants de cette semaine seront remplacés. Un snapshot de sécurité est créé et l'action reste annulable."
+          confirmLabel="Auto-planifier"
+          onCancel={planning.cancelAutoPlan}
+          onConfirm={planning.confirmAutoPlan}
+        />
       )}
     </div>
   );

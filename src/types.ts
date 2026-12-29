@@ -213,9 +213,15 @@ export type EmployeeDrawerState =
   | { mode: "create"; initialDraft: EmployeeDraft }
   | { mode: "view"; employeeId: string; initialTab?: EmployeeDrawerTab };
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastState {
   message: string;
   type: ToastType;
+  action?: ToastAction;
 }
 
 export interface StatusMetaItem {

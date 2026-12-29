@@ -1,3 +1,4 @@
+import { Modal } from "./Modal";
 import {
   AlertTriangle,
   ArchiveRestore,
@@ -102,13 +103,13 @@ export function ImportExportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <Modal onClose={onClose} titleId="import-export-title" variant="center">
       <div className="w-full max-w-2xl bg-[#111827] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
             <DatabaseBackup className="w-5 h-5 text-indigo-400" />
             <div>
-              <h3 className="text-sm font-bold text-white">
+              <h3 id="import-export-title" className="text-sm font-bold text-white">
                 Sauvegardes, Import & Export (IndexedDB)
               </h3>
               <p className="text-[11px] text-slate-400">
@@ -117,6 +118,7 @@ export function ImportExportModal({
             </div>
           </div>
           <button
+            aria-label="Fermer"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
@@ -306,6 +308,6 @@ export function ImportExportModal({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

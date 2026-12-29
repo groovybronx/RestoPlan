@@ -1,6 +1,6 @@
 import { Plus, Utensils, Wine } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, memo } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import type {
   Database,
@@ -32,7 +32,7 @@ interface PlanningByRoleViewProps {
   ) => void;
 }
 
-export function PlanningByRoleView({
+export const PlanningByRoleView = memo(function PlanningByRoleView({
   db,
   weekDates,
   weekShifts,
@@ -252,4 +252,4 @@ export function PlanningByRoleView({
       </div>
     </div>
   );
-}
+});
