@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  DatabaseBackup,
   Download,
   Info,
   Layers,
@@ -20,10 +21,11 @@ import {
   Utensils,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AlertsDrawer } from "./components/AlertsDrawer";
 import { EmployeeDetailDrawer } from "./components/EmployeeDetailDrawer";
 import { EmployeeModal } from "./components/EmployeeModal";
+import { ImportExportModal } from "./components/ImportExportModal";
 import { MonthOverviewView } from "./components/MonthOverviewView";
 import { PlanningByEmployeeView } from "./components/PlanningByEmployeeView";
 import { PlanningByRoleView } from "./components/PlanningByRoleView";
@@ -38,14 +40,10 @@ import {
   copyPreviousWeekShifts,
   fillGapsWithExtras,
 } from "./domain/scheduler";
-import {
-  createDefaultDatabase,
-  loadDatabase,
-  saveDatabase,
-} from "./storage/database";
+import { useRestoPlanDb } from "./hooks/useRestoPlanDb";
 import type {
+  Absence,
   ActiveTab,
-  Database,
   Employee,
   EmployeeDraft,
   EmployeeModalState,
@@ -53,9 +51,11 @@ import type {
   PeriodMode,
   PlanningMode,
   QuickAssignModalState,
+  RecurringUnavailability,
   RolesMap,
   ServiceType,
   Settings,
+  Shift,
   ShiftInput,
   ShiftModalState,
   ToastState,
@@ -82,7 +82,16 @@ const NAV_TABS: Array<{ id: ActiveTab; label: string; icon: LucideIcon }> = [
 ];
 
 export default function App() {
-  const [db, setDb] = useState<Database>(loadDatabase);
+  const {
+    db,
+    setDb,
+    snapshots,
+    saveSnapshotNow,
+    restoreSnapshot,
+    removeSnapshot,
+    importDatabase,
+    resetDatabase,
+  } = useRestoPlanDb();
   const [activeTab, setActiveTab] = useState<ActiveTab>("planning");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("WEEK");
   const [planningMode, setPlanningMode] = useState<PlanningMode>("EMPLOYEE");
@@ -90,6 +99,8 @@ export default function App() {
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const [showAlertsDrawer, setShowAlertsDrawer] = useState<boolean>(false);
+  const [showImportExportModal, setShowImportExportModal] =
+    useState<boolean>(false);
 
   const [shiftModal, setShiftModal] = useState<ShiftModalState | null>(null);
   const [quickAssignModal, setQuickAssignModal] =
@@ -98,10 +109,6 @@ export default function App() {
     null,
   );
   const [detailEmployeeId, setDetailEmployeeId] = useState<string | null>(null);
-
-  useEffect(() => {
-    saveDatabase(db);
-  }, [db]);
 
   const showToast = useCallback(
     (message: string, type: ToastType = "success"): void => {
@@ -330,6 +337,7 @@ export default function App() {
   };
 
   const handleAutoPlanWeek = (): void => {
+    void saveSnapshotNow("Sauvegarde auto avant auto-planification");
     const newShifts = autoPlanWeek(
       db,
       activeMonday,
@@ -339,6 +347,80 @@ export default function App() {
     );
     setDb((prev) => ({ ...prev, shifts: newShifts }));
     showToast("Semaine auto-planifiée (Contrats prioritaires puis Extras).");
+  };
+
+  const handleShiftDrop = (
+    shift: Shift,
+    targetEmployeeId: string,
+    targetDateIso: string,
+    targetService: ServiceType,
+    isCopy: boolean,
+  ): void => {
+    const weekKey = getISOWeekKey(parseISODate(targetDateIso));
+    setDb((prev) => {
+      if (isCopy) {
+        const clone: Shift = {
+          ...shift,
+          id: generateId("sh_cpy"),
+          weekKey,
+          employeeId: targetEmployeeId,
+          date: targetDateIso,
+          service: targetService,
+        };
+        return { ...prev, shifts: [...prev.shifts, clone] };
+      }
+      return {
+        ...prev,
+        shifts: prev.shifts.map((s) =>
+          s.id === shift.id
+            ? {
+                ...s,
+                weekKey,
+                employeeId: targetEmployeeId,
+                date: targetDateIso,
+                service: targetService,
+              }
+            : s,
+        ),
+      };
+    });
+    showToast(isCopy ? "Créneau copié." : "Créneau déplacé.");
+  };
+
+  const handleAddAbsence = (absence: Omit<Absence, "id">): void => {
+    const created: Absence = { ...absence, id: generateId("abs") };
+    setDb((prev) => ({ ...prev, absences: [...prev.absences, created] }));
+    showToast("Absence enregistrée.");
+  };
+
+  const handleDeleteAbsence = (absenceId: string): void => {
+    setDb((prev) => ({
+      ...prev,
+      absences: prev.absences.filter((a) => a.id !== absenceId),
+    }));
+    showToast("Absence supprimée.", "info");
+  };
+
+  const handleAddUnavailability = (
+    item: Omit<RecurringUnavailability, "id">,
+  ): void => {
+    const created: RecurringUnavailability = {
+      ...item,
+      id: generateId("unav"),
+    };
+    setDb((prev) => ({
+      ...prev,
+      unavailabilities: [...prev.unavailabilities, created],
+    }));
+    showToast("Indisponibilité récurrente ajoutée.");
+  };
+
+  const handleDeleteUnavailability = (id: string): void => {
+    setDb((prev) => ({
+      ...prev,
+      unavailabilities: prev.unavailabilities.filter((u) => u.id !== id),
+    }));
+    showToast("Indisponibilité supprimée.", "info");
   };
 
   const handleSaveEmployee = (empData: EmployeeDraft): void => {
@@ -371,6 +453,10 @@ export default function App() {
       ...prev,
       employees: prev.employees.filter((e) => e.id !== empId),
       shifts: prev.shifts.filter((s) => s.employeeId !== empId),
+      absences: prev.absences.filter((a) => a.employeeId !== empId),
+      unavailabilities: prev.unavailabilities.filter(
+        (u) => u.employeeId !== empId,
+      ),
     }));
     showToast("Équipier supprimé.", "info");
   };
@@ -434,8 +520,12 @@ export default function App() {
   };
 
   const handleResetDemo = (): void => {
-    setDb(createDefaultDatabase());
-    showToast("Données de démonstration réinitialisées.", "info");
+    void resetDatabase().then(() => {
+      showToast(
+        "Données de démonstration réinitialisées (snapshot de secours créé).",
+        "info",
+      );
+    });
   };
 
   const periodLabel = useMemo(() => {
@@ -669,6 +759,14 @@ export default function App() {
                 </button>
 
                 <button
+                  onClick={() => setShowImportExportModal(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-indigo-500/50 text-slate-300 text-xs font-medium"
+                  title="Import / Export JSON & Snapshots IndexedDB"
+                >
+                  <DatabaseBackup className="w-4 h-4 text-indigo-400" />
+                  <span className="hidden xl:inline">Sauvegardes</span>
+                </button>
+                <button
                   onClick={handleExportJSON}
                   className="p-2 rounded-xl bg-[#0B0F19] border border-slate-800 hover:border-slate-600 text-slate-300"
                   title="Exporter JSON"
@@ -724,6 +822,8 @@ export default function App() {
               onCellClick={(employeeId, dateIso, service, existingShift) =>
                 setShiftModal({ employeeId, dateIso, service, existingShift })
               }
+              onShiftDrop={handleShiftDrop}
+              onShiftDropRejected={(reason) => showToast(reason, "error")}
               onOpenEmployeeDetail={(empId) => setDetailEmployeeId(empId)}
               onOpenAlerts={() => setShowAlertsDrawer(true)}
             />
@@ -893,12 +993,47 @@ export default function App() {
           periodMode={periodMode}
           periodLabel={periodLabel}
           periodShifts={periodShifts}
+          absences={db.absences}
+          unavailabilities={db.unavailabilities}
+          activeServices={activeServices}
           analytics={analytics}
           operationMode={db.settings.operationMode}
+          onAddAbsence={handleAddAbsence}
+          onDeleteAbsence={handleDeleteAbsence}
+          onAddUnavailability={handleAddUnavailability}
+          onDeleteUnavailability={handleDeleteUnavailability}
           onClose={() => setDetailEmployeeId(null)}
           onCopySuccess={() =>
             showToast("Planning individuel copié (prêt pour WhatsApp/SMS).")
           }
+        />
+      )}
+
+      {showImportExportModal && (
+        <ImportExportModal
+          snapshots={snapshots}
+          onClose={() => setShowImportExportModal(false)}
+          onExportJson={handleExportJSON}
+          onImportDatabase={async (incoming, mode) => {
+            await importDatabase(incoming, mode);
+            showToast(
+              mode === "replace"
+                ? "Base remplacée (snapshot de secours créé)."
+                : "Import fusionné par ID (snapshot de secours créé).",
+            );
+          }}
+          onCreateSnapshot={async (reason) => {
+            await saveSnapshotNow(reason);
+            showToast("Snapshot local enregistré.");
+          }}
+          onRestoreSnapshot={async (snap) => {
+            await restoreSnapshot(snap);
+            showToast("Snapshot restauré.");
+          }}
+          onDeleteSnapshot={async (id) => {
+            await removeSnapshot(id);
+            showToast("Snapshot supprimé.", "info");
+          }}
         />
       )}
 

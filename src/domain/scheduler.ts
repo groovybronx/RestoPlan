@@ -13,6 +13,7 @@ import {
   getWeekDates,
   parseISODate,
 } from "../utils/time";
+import { isEmployeeBlockedOnSlot } from "./absences";
 import type { HalfDayConfigGetter } from "./analytics";
 
 export interface FillExtrasResult {
@@ -143,6 +144,18 @@ export function fillGapsWithExtras(
                   s.service === srv,
               );
               if (alreadyBooked) return false;
+              if (
+                isEmployeeBlockedOnSlot(
+                  db.absences,
+                  db.unavailabilities,
+                  emp.id,
+                  dObj.iso,
+                  dObj.dayOfWeek,
+                  srv,
+                )
+              ) {
+                return false;
+              }
               if (!emp.skills.some((sk) => sk.roleId === role.id)) return false;
               if (
                 getEmpWeeklyHours(newShifts, emp.id, weekDateSet) + dur >
@@ -234,6 +247,18 @@ export function autoPlanWeek(
                     s.service === srv,
                 );
                 if (alreadyBooked) return false;
+                if (
+                  isEmployeeBlockedOnSlot(
+                    db.absences,
+                    db.unavailabilities,
+                    emp.id,
+                    dObj.iso,
+                    dObj.dayOfWeek,
+                    srv,
+                  )
+                ) {
+                  return false;
+                }
                 if (!emp.skills.some((sk) => sk.roleId === role.id))
                   return false;
                 const maxW =

@@ -10,6 +10,7 @@ import type {
   Shift,
   UnderstaffedSlot,
 } from "../types";
+import { getEmployeeSlotBlockReason } from "./absences";
 import {
   calculateDurationHours,
   formatHours,
@@ -239,7 +240,36 @@ export function computeAnalytics({
     }
   }
 
-  // 5. Understaffed slots across period
+  // 5. Absence & recurring unavailability conflicts on WORKED shifts
+  for (const shift of periodShifts) {
+    if (shift.status !== "WORKED") continue;
+    const dObj = periodDates.find((d) => d.iso === shift.date);
+    if (!dObj) continue;
+    const block = getEmployeeSlotBlockReason(
+      db.absences,
+      db.unavailabilities,
+      shift.employeeId,
+      shift.date,
+      dObj.dayOfWeek,
+      shift.service,
+    );
+    if (!block) continue;
+    const emp = db.employees.find((e) => e.id === shift.employeeId);
+    const empLabel = emp
+      ? `${emp.firstName} ${emp.lastName}`
+      : shift.employeeId;
+    const serviceLabel = shift.service === "MIDI" ? "midi" : "soir";
+    alerts.push({
+      id: `absence_conflict_${shift.id}`,
+      severity: "ERROR",
+      employeeId: shift.employeeId,
+      date: shift.date,
+      service: shift.service,
+      message: `${empLabel} (${dObj.short} ${dObj.dayNum} ${serviceLabel}) : shift planifié pendant ${block.detail}.`,
+    });
+  }
+
+  // 6. Understaffed slots across period
   const understaffedSlots: UnderstaffedSlot[] = [];
   for (const dObj of periodDates) {
     for (const srv of activeServices) {

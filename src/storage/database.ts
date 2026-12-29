@@ -1,3 +1,4 @@
+import Dexie, { type Table } from "dexie";
 import {
   buildDefaultShifts,
   DEFAULT_EMPLOYEES,
@@ -5,11 +6,53 @@ import {
   DEFAULT_SETTINGS,
   STORAGE_KEY,
 } from "../data/defaults";
-import type { Database, Employee, Role, Settings, Shift } from "../types";
+import type {
+  Absence,
+  Database,
+  DatabaseSnapshot,
+  Employee,
+  RecurringUnavailability,
+  Role,
+  Settings,
+  Shift,
+} from "../types";
+import { generateId } from "../utils/time";
+import { validateDatabasePayload } from "./importExport";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+const MAX_SNAPSHOTS = 15;
+const DEXIE_DB_NAME = "restoplan_indexeddb";
+
+interface MetaEntry {
+  key: string;
+  value: string;
 }
+
+class RestoPlanDexie extends Dexie {
+  settings!: Table<Settings, string>;
+  roles!: Table<Role, string>;
+  employees!: Table<Employee, string>;
+  shifts!: Table<Shift, string>;
+  absences!: Table<Absence, string>;
+  unavailabilities!: Table<RecurringUnavailability, string>;
+  snapshots!: Table<DatabaseSnapshot, string>;
+  meta!: Table<MetaEntry, string>;
+
+  constructor() {
+    super(DEXIE_DB_NAME);
+    this.version(1).stores({
+      settings: "id",
+      roles: "id, department, sortOrder",
+      employees: "id, status, active",
+      shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
+      absences: "id, employeeId, startDate, endDate, type",
+      unavailabilities: "id, employeeId, dayOfWeek, service",
+      snapshots: "id, createdAt",
+      meta: "key",
+    });
+  }
+}
+
+export const restoPlanDexie = new RestoPlanDexie();
 
 export function createDefaultDatabase(): Database {
   return {
@@ -17,58 +60,135 @@ export function createDefaultDatabase(): Database {
     roles: DEFAULT_ROLES,
     employees: DEFAULT_EMPLOYEES,
     shifts: buildDefaultShifts(),
+    absences: [],
+    unavailabilities: [],
   };
 }
 
-/**
- * Persistence layer structured for future migration to Dexie.js / IndexedDB.
- */
-export function loadDatabase(): Database {
+function readLegacyLocalStorage(): Database | null {
   try {
+    if (typeof localStorage === "undefined") return null;
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return createDefaultDatabase();
-    }
-
+    if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) {
-      console.error(
-        "Invalid database payload in localStorage: expected an object.",
-      );
-      return createDefaultDatabase();
+    const result = validateDatabasePayload(parsed);
+    if (!result.ok) {
+      console.error("Legacy localStorage payload invalid:", result.error);
+      return null;
     }
-
-    const rawSettings = isRecord(parsed.settings)
-      ? (parsed.settings as Partial<Settings>)
-      : {};
-    const rawRoles =
-      Array.isArray(parsed.roles) && parsed.roles.length > 0
-        ? (parsed.roles as Role[])
-        : DEFAULT_ROLES;
-    const rawEmployees =
-      Array.isArray(parsed.employees) && parsed.employees.length > 0
-        ? (parsed.employees as Employee[])
-        : DEFAULT_EMPLOYEES;
-    const rawShifts = Array.isArray(parsed.shifts)
-      ? (parsed.shifts as Shift[])
-      : buildDefaultShifts();
-
-    return {
-      settings: { ...DEFAULT_SETTINGS, ...rawSettings },
-      roles: rawRoles,
-      employees: rawEmployees,
-      shifts: rawShifts,
-    };
+    return result.database;
   } catch (error) {
-    console.error("Failed to load database from localStorage:", error);
-    return createDefaultDatabase();
+    console.error("Failed to read legacy localStorage database:", error);
+    return null;
   }
 }
 
-export function saveDatabase(db: Database): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  } catch (error) {
-    console.error("Failed to save database to localStorage:", error);
+export async function loadDatabaseAsync(): Promise<Database> {
+  const [settingsArr, roles, employees, shifts, absences, unavailabilities] =
+    await Promise.all([
+      restoPlanDexie.settings.toArray(),
+      restoPlanDexie.roles.toArray(),
+      restoPlanDexie.employees.toArray(),
+      restoPlanDexie.shifts.toArray(),
+      restoPlanDexie.absences.toArray(),
+      restoPlanDexie.unavailabilities.toArray(),
+    ]);
+
+  if (settingsArr.length > 0 && employees.length > 0 && roles.length > 0) {
+    return {
+      settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
+      roles: roles.sort((a, b) => a.sortOrder - b.sortOrder),
+      employees,
+      shifts,
+      absences,
+      unavailabilities,
+    };
   }
+
+  // First boot on IndexedDB: migrate from localStorage if present
+  const migrated = readLegacyLocalStorage();
+  const initial = migrated ?? createDefaultDatabase();
+  await saveDatabaseAsync(initial);
+  if (migrated) {
+    await createSnapshot(initial, "Migration automatique depuis localStorage");
+  }
+  return initial;
+}
+
+export async function saveDatabaseAsync(db: Database): Promise<void> {
+  await restoPlanDexie.transaction(
+    "rw",
+    [
+      restoPlanDexie.settings,
+      restoPlanDexie.roles,
+      restoPlanDexie.employees,
+      restoPlanDexie.shifts,
+      restoPlanDexie.absences,
+      restoPlanDexie.unavailabilities,
+    ],
+    async () => {
+      await restoPlanDexie.settings.clear();
+      await restoPlanDexie.settings.put(db.settings);
+
+      await restoPlanDexie.roles.clear();
+      if (db.roles.length > 0) await restoPlanDexie.roles.bulkPut(db.roles);
+
+      await restoPlanDexie.employees.clear();
+      if (db.employees.length > 0) {
+        await restoPlanDexie.employees.bulkPut(db.employees);
+      }
+
+      await restoPlanDexie.shifts.clear();
+      if (db.shifts.length > 0) await restoPlanDexie.shifts.bulkPut(db.shifts);
+
+      await restoPlanDexie.absences.clear();
+      if (db.absences.length > 0) {
+        await restoPlanDexie.absences.bulkPut(db.absences);
+      }
+
+      await restoPlanDexie.unavailabilities.clear();
+      if (db.unavailabilities.length > 0) {
+        await restoPlanDexie.unavailabilities.bulkPut(db.unavailabilities);
+      }
+    },
+  );
+}
+
+export async function listSnapshots(): Promise<DatabaseSnapshot[]> {
+  const all = await restoPlanDexie.snapshots
+    .orderBy("createdAt")
+    .reverse()
+    .toArray();
+  return all;
+}
+
+export async function createSnapshot(
+  db: Database,
+  reason: string,
+): Promise<DatabaseSnapshot> {
+  const snapshot: DatabaseSnapshot = {
+    id: generateId("snap"),
+    createdAt: new Date().toISOString(),
+    reason,
+    data: JSON.parse(JSON.stringify(db)) as Database,
+  };
+  await restoPlanDexie.snapshots.put(snapshot);
+
+  const all = await listSnapshots();
+  if (all.length > MAX_SNAPSHOTS) {
+    const staleIds = all.slice(MAX_SNAPSHOTS).map((s) => s.id);
+    await restoPlanDexie.snapshots.bulkDelete(staleIds);
+  }
+  return snapshot;
+}
+
+export async function deleteSnapshot(snapshotId: string): Promise<void> {
+  await restoPlanDexie.snapshots.delete(snapshotId);
+}
+
+/**
+ * Synchronous helper retained for instant initial React render before Dexie hydrates.
+ */
+export function loadDatabase(): Database {
+  return readLegacyLocalStorage() ?? createDefaultDatabase();
 }
