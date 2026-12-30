@@ -2,6 +2,8 @@ import { Calendar, CalendarOff, Printer, Share2, UserCog } from "lucide-react";
 import { useState } from "react";
 import type {
   Absence,
+  CalendarWeek,
+  DateInfo,
   Employee,
   EmployeeDraft,
   EmployeeDrawerTab,
@@ -18,6 +20,7 @@ import { EmployeeAbsencesTab } from "./employee-drawer/EmployeeAbsencesTab";
 import { formatEmployeeScheduleText } from "./employee-drawer/employeeDrawerHelpers";
 import { EmployeeOverviewTab } from "./employee-drawer/EmployeeOverviewTab";
 import { EmployeeProfileForm } from "./employee-drawer/EmployeeProfileForm";
+import type { EmployeeScheduleViewMode } from "./employee-drawer/EmployeeScheduleView";
 
 interface EmployeeDetailDrawerProps {
   mode: "create" | "view";
@@ -28,6 +31,8 @@ interface EmployeeDetailDrawerProps {
   rolesMap: RolesMap;
   periodMode: PeriodMode;
   periodLabel: string;
+  weekDates: DateInfo[];
+  monthWeeks: CalendarWeek[];
   periodShifts: Shift[];
   absences: Absence[];
   closedDays: number[];
@@ -49,6 +54,8 @@ export function EmployeeDetailDrawer({
   rolesMap,
   periodMode,
   periodLabel,
+  weekDates,
+  monthWeeks,
   periodShifts,
   absences,
   closedDays,
@@ -64,6 +71,8 @@ export function EmployeeDetailDrawer({
   const [activeTab, setActiveTab] = useState<EmployeeDrawerTab>(
     isCreate ? "profile" : initialTab,
   );
+  const [scheduleViewMode, setScheduleViewMode] =
+    useState<EmployeeScheduleViewMode>("table");
 
   if (!isCreate && !employee) return null;
 
@@ -116,7 +125,15 @@ export function EmployeeDetailDrawer({
 
   return (
     <Modal onClose={onClose} titleId="employee-drawer-title" variant="drawer">
-      <div className="w-full max-w-lg bg-surface border-l border-border h-full flex flex-col shadow-2xl">
+      <div
+        className={`w-full bg-surface border-l border-border h-full flex flex-col shadow-2xl transition-[max-width] duration-200 ${
+          !isCreate && activeTab === "overview"
+            ? scheduleViewMode === "agenda"
+              ? "max-w-2xl"
+              : "max-w-xl"
+            : "max-w-lg"
+        }`}
+      >
         {/* Header */}
         <ModalHeader
           titleId="employee-drawer-title"
@@ -198,12 +215,18 @@ export function EmployeeDetailDrawer({
             <EmployeeOverviewTab
               employee={employee}
               shifts={empShifts}
+              absences={empAbsences}
               alerts={empAlerts}
               totalHours={totalH}
               contractHours={contractH}
               restDays={analytics.employeeRestDays[employee.id] ?? 0}
               rolesMap={rolesMap}
               operationMode={operationMode}
+              periodMode={periodMode}
+              weekDates={weekDates}
+              monthWeeks={monthWeeks}
+              scheduleViewMode={scheduleViewMode}
+              onScheduleViewModeChange={setScheduleViewMode}
             />
           )}
 

@@ -41,6 +41,12 @@
   /* Patterns */
   --rp-rest-hatch-a: #f1f5f9;
   --rp-rest-hatch-b: #e2e8f0;
+  --rp-cp-hatch-a: #fdf4ff;
+  --rp-cp-hatch-b: #f5d0fe;
+  --rp-am-hatch-a: #fff1f2;
+  --rp-am-hatch-b: #fecdd3;
+  --rp-re-hatch-a: #f5f3ff;
+  --rp-re-hatch-b: #ddd6fe;
 }
 
 .dark {
@@ -73,6 +79,12 @@
   /* Patterns */
   --rp-rest-hatch-a: rgba(51, 65, 85, 0.55);
   --rp-rest-hatch-b: rgba(15, 23, 42, 0.55);
+  --rp-cp-hatch-a: rgba(217, 70, 239, 0.24);
+  --rp-cp-hatch-b: rgba(112, 26, 117, 0.32);
+  --rp-am-hatch-a: rgba(244, 63, 94, 0.24);
+  --rp-am-hatch-b: rgba(136, 19, 55, 0.32);
+  --rp-re-hatch-a: rgba(139, 92, 246, 0.24);
+  --rp-re-hatch-b: rgba(76, 29, 149, 0.32);
 }
 
 /* Tailwind v4 theme bridge: exposes semantic utilities backed by CSS vars */

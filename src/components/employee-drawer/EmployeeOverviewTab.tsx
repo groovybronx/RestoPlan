@@ -1,39 +1,53 @@
 import { AlertTriangle } from "lucide-react";
-import { STATUS_META } from "../../data/defaults";
-import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type {
+  Absence,
+  CalendarWeek,
+  DateInfo,
   Employee,
   OperationMode,
+  PeriodMode,
   RolesMap,
   ScheduleAlert,
   Shift,
 } from "../../types";
+import { formatHours } from "../../utils/time";
 import {
-  formatHours,
-  formatServiceLabel,
-  parseISODate,
-} from "../../utils/time";
+  EmployeeScheduleView,
+  type EmployeeScheduleViewMode,
+} from "./EmployeeScheduleView";
 
 interface EmployeeOverviewTabProps {
   employee: Employee;
   shifts: Shift[];
+  absences: Absence[];
   alerts: ScheduleAlert[];
   totalHours: number;
   contractHours: number | null;
   restDays: number;
   rolesMap: RolesMap;
   operationMode: OperationMode;
+  periodMode: PeriodMode;
+  weekDates: DateInfo[];
+  monthWeeks: CalendarWeek[];
+  scheduleViewMode: EmployeeScheduleViewMode;
+  onScheduleViewModeChange: (mode: EmployeeScheduleViewMode) => void;
 }
 
 export function EmployeeOverviewTab({
   employee,
   shifts,
+  absences,
   alerts,
   totalHours,
   contractHours,
   restDays,
   rolesMap,
   operationMode,
+  periodMode,
+  weekDates,
+  monthWeeks,
+  scheduleViewMode,
+  onScheduleViewModeChange,
 }: EmployeeOverviewTabProps) {
   const sortedSkills = [...employee.skills].sort(
     (a, b) => a.priority - b.priority,
@@ -122,66 +136,19 @@ export function EmployeeOverviewTab({
         </div>
       )}
 
-      <div className="space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-          Mini-planning ({shifts.length} créneaux)
-        </div>
-        <div className="space-y-1.5">
-          {shifts.length === 0 ? (
-            <div className="p-4 rounded-xl bg-subtle border border-border text-xs text-slate-500 text-center">
-              Aucun créneau sur cette période.
-            </div>
-          ) : (
-            shifts.map((s) => {
-              const r = rolesMap[s.roleId];
-              const d = parseISODate(s.date).toLocaleDateString("fr-FR", {
-                weekday: "short",
-                day: "2-digit",
-                month: "2-digit",
-              });
-              const srv = formatServiceLabel(s.service, operationMode);
-              const isWorked = s.status === "WORKED";
-              return (
-                <div
-                  key={s.id}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-subtle border border-border text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-fg capitalize min-w-[78px]">
-                      {d}
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-fg-secondary">
-                      {srv}
-                    </span>
-                  </div>
-                  {isWorked ? (
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded"
-                        style={{
-                          backgroundColor: `${r?.color ?? FALLBACK_ROLE_COLOR}25`,
-                          color: r?.color ?? "#fff",
-                        }}
-                      >
-                        {r?.name}
-                      </span>
-                      <span className="text-fg-secondary font-medium">
-                        {s.startTime}–{s.endTime}
-                      </span>
-                    </div>
-                  ) : (
-                    <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${STATUS_META[s.status].badge}`}
-                    >
-                      {STATUS_META[s.status].label}
-                    </span>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+      <EmployeeScheduleView
+        employee={employee}
+        shifts={shifts}
+        absences={absences}
+        totalHours={totalHours}
+        rolesMap={rolesMap}
+        operationMode={operationMode}
+        periodMode={periodMode}
+        weekDates={weekDates}
+        monthWeeks={monthWeeks}
+        viewMode={scheduleViewMode}
+        onViewModeChange={onScheduleViewModeChange}
+      />
     </>
   );
 }

@@ -70,7 +70,7 @@ body {
     @apply px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors;
   }
 
-  /* Subtle diagonal stripe pattern for rest-day cells */
+  /* Diagonal stripe patterns for rest-day and absence cells */
   .rp-rest-hatch {
     background-image: repeating-linear-gradient(
       135deg,
@@ -78,6 +78,36 @@ body {
       var(--rp-rest-hatch-a) 7px,
       var(--rp-rest-hatch-b) 7px,
       var(--rp-rest-hatch-b) 14px
+    );
+  }
+
+  .rp-cp-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--rp-cp-hatch-a),
+      var(--rp-cp-hatch-a) 7px,
+      var(--rp-cp-hatch-b) 7px,
+      var(--rp-cp-hatch-b) 14px
+    );
+  }
+
+  .rp-am-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--rp-am-hatch-a),
+      var(--rp-am-hatch-a) 7px,
+      var(--rp-am-hatch-b) 7px,
+      var(--rp-am-hatch-b) 14px
+    );
+  }
+
+  .rp-re-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--rp-re-hatch-a),
+      var(--rp-re-hatch-a) 7px,
+      var(--rp-re-hatch-b) 7px,
+      var(--rp-re-hatch-b) 14px
     );
   }
 }

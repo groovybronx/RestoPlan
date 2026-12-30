@@ -120,10 +120,14 @@ export function EmployeeDayCell({
             }`}
           >
             <span
-              className={`inline-flex items-center gap-1.5 min-w-0 ${
+              className={`inline-flex items-center gap-1.5 min-w-0 px-2 py-0.5 rounded-full bg-white/95 dark:bg-slate-900/90 border shadow-sm ${
                 block.kind === "FIXED_REST"
-                  ? "px-2 py-0.5 rounded-full bg-white/95 dark:bg-slate-900/90 border border-slate-400/80 dark:border-slate-500/80 shadow-sm"
-                  : ""
+                  ? "border-slate-400/80 dark:border-slate-500/80"
+                  : block.absence?.type === "CONGE_PAYE"
+                    ? "border-fuchsia-300/90 dark:border-fuchsia-400/60"
+                    : block.absence?.type === "MALADIE"
+                      ? "border-rose-300/90 dark:border-rose-400/60"
+                      : "border-violet-300/90 dark:border-violet-400/60"
               }`}
             >
               {block.kind === "FIXED_REST" ? (

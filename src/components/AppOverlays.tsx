@@ -171,6 +171,8 @@ export function AppOverlays({
           rolesMap={derived.rolesMap}
           periodMode={periodMode}
           periodLabel={derived.periodLabel}
+          weekDates={derived.weekDates}
+          monthWeeks={derived.monthWeeks}
           periodShifts={derived.periodShifts}
           absences={db.absences}
           closedDays={derived.closedDays}
