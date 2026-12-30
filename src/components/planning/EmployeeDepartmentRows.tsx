@@ -1,4 +1,3 @@
-import { Utensils, Wine } from "lucide-react";
 import { Fragment } from "react";
 import { getEmployeeSlotBlockReason } from "../../domain/absences";
 import type { HalfDayConfigGetter } from "../../domain/analytics";
@@ -12,8 +11,9 @@ import type {
   Shift,
 } from "../../types";
 import { formatHoursHHMM } from "../../utils/time";
+import { DepartmentSectionLabel } from "./DepartmentSectionLabel";
 import { EmployeeDayCell } from "./EmployeeDayCell";
-import { getAvatarTone, getInitials } from "./employeeGridHelpers";
+import { EmployeeIdentityButton } from "./EmployeeIdentityButton";
 
 export interface EmployeeDepartmentRowsProps {
   label: string;
@@ -66,14 +66,11 @@ export function EmployeeDepartmentRows({
           colSpan={9}
           className="px-3 py-1.5 border-b border-border text-[10px] font-bold uppercase tracking-wider text-fg-muted"
         >
-          <span className="inline-flex items-center gap-1.5">
-            {department === "SALLE" ? (
-              <Wine className="w-3 h-3 text-sky-500" />
-            ) : (
-              <Utensils className="w-3 h-3 text-amber-500" />
-            )}
-            {label} · {employees.length}
-          </span>
+          <DepartmentSectionLabel
+            department={department}
+            label={label}
+            count={employees.length}
+          />
         </td>
       </tr>
       {employees.map((emp) => {
@@ -91,31 +88,11 @@ export function EmployeeDepartmentRows({
               scope="row"
               className="sticky left-0 z-10 bg-surface border-r border-b border-border p-0 text-left align-middle hover:bg-hover transition-colors min-w-[200px] max-w-[220px]"
             >
-              <button
-                type="button"
+              <EmployeeIdentityButton
+                employee={emp}
+                department={department}
                 onClick={() => onOpenEmployeeDetail(emp.id)}
-                className="w-full h-full px-3 py-2 text-left flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-              >
-                <div
-                  className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarTone(department)}`}
-                >
-                  {getInitials(emp)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[12px] font-semibold text-fg truncate leading-tight">
-                    {emp.firstName} {emp.lastName}
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[10px] font-medium text-fg-muted">
-                      {emp.status === "EXTRA"
-                        ? "Extra"
-                        : contract !== null
-                          ? `${contract}h`
-                          : "Contrat"}
-                    </span>
-                  </div>
-                </div>
-              </button>
+              />
             </th>
 
             {/* Day cells */}

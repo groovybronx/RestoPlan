@@ -1,5 +1,6 @@
 import { Lock, LockOpen } from "lucide-react";
 import type { DateInfo, PlanningMode } from "../../types";
+import { PlanningModeToggle } from "./PlanningModeToggle";
 
 export interface PlanningGridHeaderProps {
   weekDates: DateInfo[];
@@ -25,36 +26,10 @@ export function PlanningGridHeader({
       <tr>
         {/* Corner toggle: Employés | Postes */}
         <th className="sticky left-0 z-30 bg-surface border-r border-b border-border px-3 py-2 text-left align-bottom min-w-[200px]">
-          <div className="flex items-center gap-3 text-[12px]">
-            <button
-              type="button"
-              onClick={() => onPlanningModeChange("EMPLOYEE")}
-              className={`relative pb-1.5 font-semibold transition-colors ${
-                planningMode === "EMPLOYEE"
-                  ? "text-fg"
-                  : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              Employés
-              {planningMode === "EMPLOYEE" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onPlanningModeChange("ROLE")}
-              className={`relative pb-1.5 font-semibold transition-colors ${
-                planningMode === "ROLE"
-                  ? "text-fg"
-                  : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              Postes
-              {planningMode === "ROLE" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
-              )}
-            </button>
-          </div>
+          <PlanningModeToggle
+            planningMode={planningMode}
+            onPlanningModeChange={onPlanningModeChange}
+          />
         </th>
 
         {weekDates.map((d) => {

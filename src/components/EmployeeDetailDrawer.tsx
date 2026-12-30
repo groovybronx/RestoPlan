@@ -1,11 +1,4 @@
-import {
-  Calendar,
-  CalendarOff,
-  Printer,
-  Share2,
-  UserCog,
-  X,
-} from "lucide-react";
+import { Calendar, CalendarOff, Printer, Share2, UserCog } from "lucide-react";
 import { useState } from "react";
 import type {
   Absence,
@@ -19,7 +12,8 @@ import type {
   ScheduleAnalytics,
   Shift,
 } from "../types";
-import { Modal } from "./Modal";
+import { EmployeeStatusBadge } from "./EmployeeStatusBadge";
+import { Modal, ModalHeader } from "./Modal";
 import { EmployeeAbsencesTab } from "./employee-drawer/EmployeeAbsencesTab";
 import { formatEmployeeScheduleText } from "./employee-drawer/employeeDrawerHelpers";
 import { EmployeeOverviewTab } from "./employee-drawer/EmployeeOverviewTab";
@@ -124,38 +118,27 @@ export function EmployeeDetailDrawer({
     <Modal onClose={onClose} titleId="employee-drawer-title" variant="drawer">
       <div className="w-full max-w-lg bg-surface border-l border-border h-full flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3
-                id="employee-drawer-title"
-                className="text-base font-bold text-fg"
-              >
-                {isCreate
-                  ? "Nouvel équipier / Extra"
-                  : `${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`}
-              </h3>
-              {!isCreate && employee?.status === "EXTRA" && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                  EXTRA
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-fg-muted capitalize mt-0.5">
+        <ModalHeader
+          titleId="employee-drawer-title"
+          title={
+            <span className="flex items-center gap-2">
               {isCreate
-                ? "Créez la fiche, les postes et les plafonds horaires"
-                : `${periodMode === "WEEK" ? "Semaine" : "Mois"} : ${periodLabel}`}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+                ? "Nouvel équipier / Extra"
+                : `${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`}
+              {!isCreate && employee && (
+                <EmployeeStatusBadge employee={employee} extraOnly />
+              )}
+            </span>
+          }
+          titleClassName="text-base font-bold text-fg"
+          subtitle={
+            isCreate
+              ? "Créez la fiche, les postes et les plafonds horaires"
+              : `${periodMode === "WEEK" ? "Semaine" : "Mois"} : ${periodLabel}`
+          }
+          subtitleClassName="text-xs text-fg-muted capitalize mt-0.5"
+          onClose={onClose}
+        />
 
         {/* Tabs (view/edit mode only) */}
         {!isCreate && (

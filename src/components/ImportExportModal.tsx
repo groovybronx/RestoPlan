@@ -1,4 +1,4 @@
-import { Modal } from "./Modal";
+import { Modal, ModalHeader } from "./Modal";
 import {
   AlertTriangle,
   ArchiveRestore,
@@ -8,7 +8,6 @@ import {
   FileJson,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import type {
@@ -167,30 +166,16 @@ export function ImportExportModal({
   return (
     <Modal onClose={onClose} titleId="import-export-title" variant="center">
       <div className="w-full max-w-2xl rp-modal-panel max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <DatabaseBackup className="w-5 h-5 text-indigo-400" />
-            <div>
-              <h3
-                id="import-export-title"
-                className="text-sm font-bold text-fg"
-              >
-                Sauvegardes, Import & Export (IndexedDB)
-              </h3>
-              <p className="text-[11px] text-fg-muted">
-                Stockage local persistant avec snapshots automatiques rotatifs
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          titleId="import-export-title"
+          leading={
+            <DatabaseBackup className="w-5 h-5 text-indigo-400 shrink-0" />
+          }
+          title="Sauvegardes, Import & Export (IndexedDB)"
+          subtitle="Stockage local persistant avec snapshots automatiques rotatifs"
+          subtitleClassName="text-[11px] text-fg-muted"
+          onClose={onClose}
+        />
 
         <div className="p-5 space-y-5 overflow-y-auto">
           {/* Import / Export JSON */}

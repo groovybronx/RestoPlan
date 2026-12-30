@@ -1,5 +1,5 @@
-import { Modal } from "./Modal";
-import { AlertTriangle, Plus, X } from "lucide-react";
+import { Modal, ModalHeader } from "./Modal";
+import { AlertTriangle, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { rankCandidatesForSlot } from "../domain/assignment";
 import type {
@@ -12,7 +12,13 @@ import type {
   Settings,
   Shift,
 } from "../types";
-import { formatHours, getDayOfWeekIndex, parseISODate } from "../utils/time";
+import {
+  formatHours,
+  formatServiceLabel,
+  getDayOfWeekIndex,
+  parseISODate,
+} from "../utils/time";
+import { EmployeeStatusBadge } from "./EmployeeStatusBadge";
 
 interface QuickAssignModalProps {
   modal: QuickAssignModalState;
@@ -72,39 +78,21 @@ export function QuickAssignModal({
   return (
     <Modal onClose={onClose} titleId="quick-assign-title" variant="center">
       <div className="w-full max-w-md rp-modal-panel max-h-[85vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <div className="flex items-center gap-2">
+        <ModalHeader
+          titleId="quick-assign-title"
+          title={
+            <span className="flex items-center gap-2">
               <span
-                className="w-2.5 h-2.5 rounded-full"
+                className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: role?.color }}
               />
-              <h3
-                id="quick-assign-title"
-                className="text-sm font-bold text-fg"
-              >
-                Assigner — {role?.name}
-              </h3>
-            </div>
-            <p className="text-xs text-fg-muted capitalize mt-0.5">
-              {dLabel} ·{" "}
-              {modal.service === "MIDI"
-                ? operationMode === "CONTINU"
-                  ? "Continu"
-                  : "Midi"
-                : "Soir"}{" "}
-              ({config.startTime}–{config.endTime})
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+              Assigner — {role?.name}
+            </span>
+          }
+          subtitle={`${dLabel} · ${formatServiceLabel(modal.service, operationMode)} (${config.startTime}–${config.endTime})`}
+          subtitleClassName="text-xs text-fg-muted capitalize mt-0.5"
+          onClose={onClose}
+        />
 
         <div className="p-4 space-y-2 overflow-y-auto flex-1">
           {candidates.length === 0 ? (
@@ -135,18 +123,12 @@ export function QuickAssignModal({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`text-xs font-semibold ${
-                          blocked
-                            ? "text-fg-muted"
-                            : "text-fg"
+                          blocked ? "text-fg-muted" : "text-fg"
                         }`}
                       >
                         {emp.firstName} {emp.lastName}
                       </span>
-                      {emp.status === "EXTRA" && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
-                          EXTRA
-                        </span>
-                      )}
+                      <EmployeeStatusBadge employee={emp} extraOnly compact />
                       {!blocked &&
                         emp.status === "CONTRACT" &&
                         contractDeficit > 0 && (

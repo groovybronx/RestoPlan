@@ -2,6 +2,7 @@ import Dexie, { type Table } from "dexie";
 import {
   createEmptyDatabase,
   DEFAULT_SETTINGS,
+  DEFAULT_TEMPLATE_COLOR,
   STORAGE_KEY,
 } from "../data/defaults";
 import type {
@@ -93,81 +94,77 @@ const PUBLISHED_WEEKS_META_KEY = "published_weeks";
 const WEEK_TEMPLATE_ASSIGNMENTS_META_KEY = "week_template_assignments";
 const PUBLISHED_WEEK_TEMPLATES_META_KEY = "published_week_templates";
 
-interface MetaArrayResult {
-  values: string[];
-  corrupted: boolean;
-}
-
-function parseStringArrayMeta(raw: string | undefined): MetaArrayResult {
-  if (!raw) return { values: [], corrupted: false };
+function parseJsonMeta<T>(
+  raw: string | undefined,
+  fallback: T,
+  guard: (parsed: unknown) => parsed is T,
+  label: string,
+): { values: T; corrupted: boolean } {
+  if (!raw) return { values: fallback, corrupted: false };
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (
-      Array.isArray(parsed) &&
-      parsed.every((item): item is string => typeof item === "string")
-    ) {
+    if (guard(parsed)) {
       return { values: parsed, corrupted: false };
     }
-    return { values: [], corrupted: true };
+    return { values: fallback, corrupted: true };
   } catch (error) {
-    console.error("Invalid string array in IndexedDB meta table:", error);
-    return { values: [], corrupted: true };
+    console.error(`Invalid ${label} in IndexedDB meta table:`, error);
+    return { values: fallback, corrupted: true };
   }
+}
+
+function isStringArray(v: unknown): v is string[] {
+  return (
+    Array.isArray(v) &&
+    v.every((item): item is string => typeof item === "string")
+  );
+}
+
+function isStringRecord(v: unknown): v is Record<string, string> {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.values(v).every((item) => typeof item === "string")
+  );
+}
+
+function isPublishedTemplatesRecord(
+  v: unknown,
+): v is Record<string, WeekTemplate> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function parseStringArrayMeta(raw: string | undefined): {
+  values: string[];
+  corrupted: boolean;
+} {
+  return parseJsonMeta(raw, [], isStringArray, "string array");
 }
 
 function parseStringRecordMeta(raw: string | undefined): {
   values: Record<string, string>;
   corrupted: boolean;
 } {
-  if (!raw) return { values: {}, corrupted: false };
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed) &&
-      Object.values(parsed).every((v) => typeof v === "string")
-    ) {
-      return { values: parsed as Record<string, string>, corrupted: false };
-    }
-    return { values: {}, corrupted: true };
-  } catch (error) {
-    console.error("Invalid string record in IndexedDB meta table:", error);
-    return { values: {}, corrupted: true };
-  }
+  return parseJsonMeta(raw, {}, isStringRecord, "string record");
 }
 
 function parsePublishedTemplatesMeta(raw: string | undefined): {
   values: Record<string, WeekTemplate>;
   corrupted: boolean;
 } {
-  if (!raw) return { values: {}, corrupted: false };
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed)
-    ) {
-      return {
-        values: parsed as Record<string, WeekTemplate>,
-        corrupted: false,
-      };
-    }
-    return { values: {}, corrupted: true };
-  } catch (error) {
-    console.error(
-      "Invalid published templates in IndexedDB meta table:",
-      error,
-    );
-    return { values: {}, corrupted: true };
-  }
+  return parseJsonMeta(
+    raw,
+    {},
+    isPublishedTemplatesRecord,
+    "published templates",
+  );
 }
 
 function normalizeStoredWeekTemplate(tpl: WeekTemplate): WeekTemplate {
   return {
     ...tpl,
-    color: tpl.color || "#6366f1",
+    color: tpl.color || DEFAULT_TEMPLATE_COLOR,
     shifts: tpl.shifts.map((s) => ({
       ...s,
       id: s.id || generateId("wtsh"),
@@ -326,67 +323,58 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
   };
 }
 
+function getActiveTables() {
+  return [
+    restoPlanDexie.settings,
+    restoPlanDexie.roles,
+    restoPlanDexie.employees,
+    restoPlanDexie.shifts,
+    restoPlanDexie.absences,
+    restoPlanDexie.shiftTemplates,
+    restoPlanDexie.weekTemplates,
+    restoPlanDexie.meta,
+  ] as const;
+}
+
+async function replaceTable<T>(
+  table: Table<T, string>,
+  items: readonly T[] | undefined,
+): Promise<void> {
+  await table.clear();
+  if (items && items.length > 0) {
+    await table.bulkPut([...items]);
+  }
+}
+
 export async function saveDatabaseAsync(db: Database): Promise<void> {
-  await restoPlanDexie.transaction(
-    "rw",
-    [
-      restoPlanDexie.settings,
-      restoPlanDexie.roles,
-      restoPlanDexie.employees,
-      restoPlanDexie.shifts,
-      restoPlanDexie.absences,
-      restoPlanDexie.shiftTemplates,
-      restoPlanDexie.weekTemplates,
-      restoPlanDexie.meta,
-    ],
-    async () => {
-      await restoPlanDexie.settings.clear();
-      await restoPlanDexie.settings.put(db.settings);
+  await restoPlanDexie.transaction("rw", [...getActiveTables()], async () => {
+    await restoPlanDexie.settings.clear();
+    await restoPlanDexie.settings.put(db.settings);
 
-      await restoPlanDexie.roles.clear();
-      if (db.roles.length > 0) await restoPlanDexie.roles.bulkPut(db.roles);
+    await replaceTable(restoPlanDexie.roles, db.roles);
+    await replaceTable(restoPlanDexie.employees, db.employees);
+    await replaceTable(restoPlanDexie.shifts, db.shifts);
+    await replaceTable(restoPlanDexie.absences, db.absences);
+    await replaceTable(restoPlanDexie.shiftTemplates, db.shiftTemplates);
+    await replaceTable(restoPlanDexie.weekTemplates, db.weekTemplates);
 
-      await restoPlanDexie.employees.clear();
-      if (db.employees.length > 0) {
-        await restoPlanDexie.employees.bulkPut(db.employees);
-      }
-
-      await restoPlanDexie.shifts.clear();
-      if (db.shifts.length > 0) await restoPlanDexie.shifts.bulkPut(db.shifts);
-
-      await restoPlanDexie.absences.clear();
-      if (db.absences.length > 0) {
-        await restoPlanDexie.absences.bulkPut(db.absences);
-      }
-
-      await restoPlanDexie.shiftTemplates.clear();
-      if (db.shiftTemplates && db.shiftTemplates.length > 0) {
-        await restoPlanDexie.shiftTemplates.bulkPut(db.shiftTemplates);
-      }
-
-      await restoPlanDexie.weekTemplates.clear();
-      if (db.weekTemplates && db.weekTemplates.length > 0) {
-        await restoPlanDexie.weekTemplates.bulkPut(db.weekTemplates);
-      }
-
-      await restoPlanDexie.meta.put({
-        key: LOCKED_DATES_META_KEY,
-        value: JSON.stringify(db.lockedDates ?? []),
-      });
-      await restoPlanDexie.meta.put({
-        key: PUBLISHED_WEEKS_META_KEY,
-        value: JSON.stringify(db.publishedWeeks ?? []),
-      });
-      await restoPlanDexie.meta.put({
-        key: WEEK_TEMPLATE_ASSIGNMENTS_META_KEY,
-        value: JSON.stringify(db.weekTemplateAssignments ?? {}),
-      });
-      await restoPlanDexie.meta.put({
-        key: PUBLISHED_WEEK_TEMPLATES_META_KEY,
-        value: JSON.stringify(db.publishedWeekTemplates ?? {}),
-      });
-    },
-  );
+    await restoPlanDexie.meta.put({
+      key: LOCKED_DATES_META_KEY,
+      value: JSON.stringify(db.lockedDates ?? []),
+    });
+    await restoPlanDexie.meta.put({
+      key: PUBLISHED_WEEKS_META_KEY,
+      value: JSON.stringify(db.publishedWeeks ?? []),
+    });
+    await restoPlanDexie.meta.put({
+      key: WEEK_TEMPLATE_ASSIGNMENTS_META_KEY,
+      value: JSON.stringify(db.weekTemplateAssignments ?? {}),
+    });
+    await restoPlanDexie.meta.put({
+      key: PUBLISHED_WEEK_TEMPLATES_META_KEY,
+      value: JSON.stringify(db.publishedWeekTemplates ?? {}),
+    });
+  });
 }
 
 export async function listSnapshots(): Promise<DatabaseSnapshot[]> {
@@ -430,33 +418,20 @@ export async function deleteSnapshot(snapshotId: string): Promise<void> {
  * local snapshots so the user can still recover after restarting onboarding.
  */
 export async function clearDatabaseAsync(): Promise<void> {
-  await restoPlanDexie.transaction(
-    "rw",
-    [
-      restoPlanDexie.settings,
-      restoPlanDexie.roles,
-      restoPlanDexie.employees,
-      restoPlanDexie.shifts,
-      restoPlanDexie.absences,
-      restoPlanDexie.shiftTemplates,
-      restoPlanDexie.weekTemplates,
-      restoPlanDexie.meta,
-    ],
-    async () => {
-      await Promise.all([
-        restoPlanDexie.settings.clear(),
-        restoPlanDexie.roles.clear(),
-        restoPlanDexie.employees.clear(),
-        restoPlanDexie.shifts.clear(),
-        restoPlanDexie.absences.clear(),
-        restoPlanDexie.shiftTemplates.clear(),
-        restoPlanDexie.weekTemplates.clear(),
-        restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
-        restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
-        restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),
-        restoPlanDexie.meta.delete(WEEK_TEMPLATE_ASSIGNMENTS_META_KEY),
-        restoPlanDexie.meta.delete(PUBLISHED_WEEK_TEMPLATES_META_KEY),
-      ]);
-    },
-  );
+  await restoPlanDexie.transaction("rw", [...getActiveTables()], async () => {
+    await Promise.all([
+      restoPlanDexie.settings.clear(),
+      restoPlanDexie.roles.clear(),
+      restoPlanDexie.employees.clear(),
+      restoPlanDexie.shifts.clear(),
+      restoPlanDexie.absences.clear(),
+      restoPlanDexie.shiftTemplates.clear(),
+      restoPlanDexie.weekTemplates.clear(),
+      restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
+      restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
+      restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),
+      restoPlanDexie.meta.delete(WEEK_TEMPLATE_ASSIGNMENTS_META_KEY),
+      restoPlanDexie.meta.delete(PUBLISHED_WEEK_TEMPLATES_META_KEY),
+    ]);
+  });
 }

@@ -342,7 +342,7 @@ export function AnnualSeasonsCalendar({
                   return (
                     <span
                       key={roleId}
-                      className="px-2 py-0.5 rounded-md border border-border bg-surface-2 text-[11px] text-fg"
+                      className="px-2 py-0.5 rounded-md border border-border bg-subtle text-[11px] text-fg"
                     >
                       <strong>{role?.name ?? roleId}</strong> :{" "}
                       {formatHours(hours)}

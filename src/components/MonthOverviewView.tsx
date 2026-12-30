@@ -5,7 +5,7 @@ import type {
   ServiceType,
   WeekTemplate,
 } from "../types";
-import { DAYS, formatDateISO } from "../utils/time";
+import { DAYS, formatDateISO, formatServiceLabel } from "../utils/time";
 
 interface MonthOverviewViewProps {
   monthWeeks: CalendarWeek[];
@@ -117,12 +117,11 @@ export function MonthOverviewView({
                           dObj.dayOfWeek,
                           srv,
                         );
-                        const lbl =
-                          srv === "MIDI"
-                            ? db.settings.operationMode === "CONTINU"
-                              ? "C"
-                              : "M"
-                            : "S";
+                        const lbl = formatServiceLabel(
+                          srv,
+                          db.settings.operationMode,
+                          "short",
+                        );
                         if (st.closed) {
                           return (
                             <div

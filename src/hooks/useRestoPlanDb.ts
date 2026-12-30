@@ -150,18 +150,31 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     [refreshSnapshots],
   );
 
-  const restoreSnapshot = useCallback(
-    async (snapshot: DatabaseSnapshot): Promise<void> => {
-      await createSnapshot(dbRef.current, "Sauvegarde auto avant restauration");
-      await enqueuePersist(snapshot.data);
+  const commitDatabaseState = useCallback(
+    async (
+      nextDb: Database,
+      options?: { ensureDefaultTemplate?: boolean },
+    ): Promise<void> => {
+      const prepared = options?.ensureDefaultTemplate
+        ? ensureDefaultWeekTemplate(nextDb).db
+        : nextDb;
+      await enqueuePersist(prepared);
       await setOnboardingCompleted(true);
       skipNextPersistRef.current = true;
-      dbRef.current = snapshot.data;
-      setDb(snapshot.data);
+      dbRef.current = prepared;
+      setDb(prepared);
       setNeedsOnboarding(false);
       await refreshSnapshots();
     },
     [enqueuePersist, refreshSnapshots],
+  );
+
+  const restoreSnapshot = useCallback(
+    async (snapshot: DatabaseSnapshot): Promise<void> => {
+      await createSnapshot(dbRef.current, "Sauvegarde auto avant restauration");
+      await commitDatabaseState(snapshot.data);
+    },
+    [commitDatabaseState],
   );
 
   const removeSnapshot = useCallback(
@@ -190,30 +203,16 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       const rawNext = needsOnboarding
         ? incoming
         : applyDatabaseImport(currentDb, incoming, mode, mergeHints);
-      const next = ensureDefaultWeekTemplate(rawNext).db;
-      await enqueuePersist(next);
-      await setOnboardingCompleted(true);
-      skipNextPersistRef.current = true;
-      dbRef.current = next;
-      setDb(next);
-      setNeedsOnboarding(false);
-      await refreshSnapshots();
+      await commitDatabaseState(rawNext, { ensureDefaultTemplate: true });
     },
-    [enqueuePersist, needsOnboarding, refreshSnapshots],
+    [commitDatabaseState, needsOnboarding],
   );
 
   const completeOnboarding = useCallback(
     async (initialDb: Database): Promise<void> => {
-      const prepared = ensureDefaultWeekTemplate(initialDb).db;
-      await enqueuePersist(prepared);
-      await setOnboardingCompleted(true);
-      skipNextPersistRef.current = true;
-      dbRef.current = prepared;
-      setDb(prepared);
-      setNeedsOnboarding(false);
-      await refreshSnapshots();
+      await commitDatabaseState(initialDb, { ensureDefaultTemplate: true });
     },
-    [enqueuePersist, refreshSnapshots],
+    [commitDatabaseState],
   );
 
   const loadDemoDatabase = useCallback(async (): Promise<void> => {
@@ -223,15 +222,10 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         "Sauvegarde auto avant chargement démo",
       );
     }
-    const demo = ensureDefaultWeekTemplate(createDefaultDatabase()).db;
-    await enqueuePersist(demo);
-    await setOnboardingCompleted(true);
-    skipNextPersistRef.current = true;
-    dbRef.current = demo;
-    setDb(demo);
-    setNeedsOnboarding(false);
-    await refreshSnapshots();
-  }, [enqueuePersist, needsOnboarding, refreshSnapshots]);
+    await commitDatabaseState(createDefaultDatabase(), {
+      ensureDefaultTemplate: true,
+    });
+  }, [commitDatabaseState, needsOnboarding]);
 
   const resetToOnboarding = useCallback(async (): Promise<void> => {
     const currentDb = dbRef.current;

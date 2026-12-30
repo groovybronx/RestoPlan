@@ -1,8 +1,18 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertCircle, Moon, Sun } from "lucide-react";
+import {
+  AlertCircle,
+  Coffee,
+  HeartPulse,
+  Moon,
+  Sun,
+  Umbrella,
+} from "lucide-react";
 import { STATUS_META } from "../../data/defaults";
-import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
+import {
+  FALLBACK_ROLE_COLOR,
+  getRoleCardTintStyle,
+} from "../../styles/palette";
 import type { Role, Shift } from "../../types";
 import { calculateDurationHours, formatHours } from "../../utils/time";
 import type { DragPayload } from "./employeeGridHelpers";
@@ -40,9 +50,7 @@ export function DraggableShiftCard({
     ? {
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.35 : 1,
-        backgroundColor: `${color}22`,
-        boxShadow: `inset 3.5px 0 0 ${hasConflict ? "var(--rp-danger)" : color}`,
-        borderColor: hasConflict ? "var(--rp-danger)" : `${color}55`,
+        ...getRoleCardTintStyle(color, { hasConflict, borderAlpha: "55" }),
       }
     : {
         transform: CSS.Translate.toString(transform),
@@ -114,8 +122,17 @@ export function DraggableShiftCard({
         </>
       ) : (
         <>
-          <span>{meta.label}</span>
-          <span className="opacity-70 text-[9px]">
+          <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+            {shift.status === "CP" ? (
+              <Umbrella className="w-3 h-3 shrink-0" />
+            ) : shift.status === "AM" ? (
+              <HeartPulse className="w-3 h-3 shrink-0" />
+            ) : (
+              <Coffee className="w-3 h-3 shrink-0" />
+            )}
+            <span className="truncate">{meta.label}</span>
+          </span>
+          <span className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/15 text-[9px] font-bold leading-none shrink-0">
             {shift.service === "MIDI" ? "M" : "S"}
           </span>
         </>

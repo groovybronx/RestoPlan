@@ -1,4 +1,8 @@
-import { DEFAULT_ROLES, DEFAULT_SETTINGS } from "../data/defaults";
+import {
+  DEFAULT_ROLES,
+  DEFAULT_SETTINGS,
+  DEFAULT_TEMPLATE_COLOR,
+} from "../data/defaults";
 import type {
   Absence,
   AbsenceType,
@@ -94,6 +98,29 @@ function validateHalfDayConfig(value: unknown): value is HalfDayConfig {
   return true;
 }
 
+const OPTIONAL_STRING_SETTINGS_KEYS = [
+  "id",
+  "restaurantName",
+  "defaultMidiStart",
+  "defaultMidiEnd",
+  "defaultSoirStart",
+  "defaultSoirEnd",
+] as const satisfies ReadonlyArray<keyof Settings>;
+
+const OPTIONAL_BOOLEAN_SETTINGS_KEYS = [
+  "enableDailyRestRule",
+  "enableDailyAmplitudeRule",
+  "enableMealBreak",
+  "requireConsecutiveRestDays",
+] as const satisfies ReadonlyArray<keyof Settings>;
+
+const OPTIONAL_NON_NEGATIVE_NUMBER_SETTINGS_KEYS = [
+  { key: "minDailyRestHours", round: false },
+  { key: "maxDailyAmplitudeHours", round: false },
+  { key: "defaultBreakMinutes", round: true },
+  { key: "minWeeklyRestDays", round: false },
+] as const satisfies ReadonlyArray<{ key: keyof Settings; round: boolean }>;
+
 function validateSettingsPatch(
   raw: unknown,
 ): { ok: true; patch: Partial<Settings> } | ParseImportError {
@@ -106,21 +133,16 @@ function validateSettingsPatch(
 
   const patch: Partial<Settings> = {};
 
-  if (raw.id !== undefined) {
-    if (!isString(raw.id)) {
-      return { ok: false, error: "settings.id doit être une chaîne." };
+  for (const key of OPTIONAL_STRING_SETTINGS_KEYS) {
+    const val = raw[key];
+    if (val !== undefined) {
+      if (!isString(val)) {
+        return { ok: false, error: `settings.${key} doit être une chaîne.` };
+      }
+      patch[key] = val;
     }
-    patch.id = raw.id;
   }
-  if (raw.restaurantName !== undefined) {
-    if (!isString(raw.restaurantName)) {
-      return {
-        ok: false,
-        error: "settings.restaurantName doit être une chaîne.",
-      };
-    }
-    patch.restaurantName = raw.restaurantName;
-  }
+
   if (raw.operationMode !== undefined) {
     if (
       !isString(raw.operationMode) ||
@@ -133,120 +155,30 @@ function validateSettingsPatch(
     }
     patch.operationMode = raw.operationMode as OperationMode;
   }
-  if (raw.enableDailyRestRule !== undefined) {
-    if (!isBoolean(raw.enableDailyRestRule)) {
-      return {
-        ok: false,
-        error: "settings.enableDailyRestRule doit être un booléen.",
-      };
+
+  for (const key of OPTIONAL_BOOLEAN_SETTINGS_KEYS) {
+    const val = raw[key];
+    if (val !== undefined) {
+      if (!isBoolean(val)) {
+        return { ok: false, error: `settings.${key} doit être un booléen.` };
+      }
+      patch[key] = val;
     }
-    patch.enableDailyRestRule = raw.enableDailyRestRule;
   }
-  if (raw.minDailyRestHours !== undefined) {
-    if (!isFiniteNumber(raw.minDailyRestHours) || raw.minDailyRestHours < 0) {
-      return {
-        ok: false,
-        error: "settings.minDailyRestHours doit être un nombre positif.",
-      };
+
+  for (const { key, round } of OPTIONAL_NON_NEGATIVE_NUMBER_SETTINGS_KEYS) {
+    const val = raw[key];
+    if (val !== undefined) {
+      if (!isFiniteNumber(val) || val < 0) {
+        return {
+          ok: false,
+          error: `settings.${key} doit être un nombre positif.`,
+        };
+      }
+      patch[key] = round ? Math.round(val) : val;
     }
-    patch.minDailyRestHours = raw.minDailyRestHours;
   }
-  if (raw.enableDailyAmplitudeRule !== undefined) {
-    if (!isBoolean(raw.enableDailyAmplitudeRule)) {
-      return {
-        ok: false,
-        error: "settings.enableDailyAmplitudeRule doit être un booléen.",
-      };
-    }
-    patch.enableDailyAmplitudeRule = raw.enableDailyAmplitudeRule;
-  }
-  if (raw.maxDailyAmplitudeHours !== undefined) {
-    if (
-      !isFiniteNumber(raw.maxDailyAmplitudeHours) ||
-      raw.maxDailyAmplitudeHours < 0
-    ) {
-      return {
-        ok: false,
-        error: "settings.maxDailyAmplitudeHours doit être un nombre positif.",
-      };
-    }
-    patch.maxDailyAmplitudeHours = raw.maxDailyAmplitudeHours;
-  }
-  if (raw.enableMealBreak !== undefined) {
-    if (!isBoolean(raw.enableMealBreak)) {
-      return {
-        ok: false,
-        error: "settings.enableMealBreak doit être un booléen.",
-      };
-    }
-    patch.enableMealBreak = raw.enableMealBreak;
-  }
-  if (raw.defaultBreakMinutes !== undefined) {
-    if (
-      !isFiniteNumber(raw.defaultBreakMinutes) ||
-      raw.defaultBreakMinutes < 0
-    ) {
-      return {
-        ok: false,
-        error: "settings.defaultBreakMinutes doit être un nombre positif.",
-      };
-    }
-    patch.defaultBreakMinutes = Math.round(raw.defaultBreakMinutes);
-  }
-  if (raw.minWeeklyRestDays !== undefined) {
-    if (!isFiniteNumber(raw.minWeeklyRestDays) || raw.minWeeklyRestDays < 0) {
-      return {
-        ok: false,
-        error: "settings.minWeeklyRestDays doit être un nombre positif.",
-      };
-    }
-    patch.minWeeklyRestDays = raw.minWeeklyRestDays;
-  }
-  if (raw.requireConsecutiveRestDays !== undefined) {
-    if (!isBoolean(raw.requireConsecutiveRestDays)) {
-      return {
-        ok: false,
-        error: "settings.requireConsecutiveRestDays doit être un booléen.",
-      };
-    }
-    patch.requireConsecutiveRestDays = raw.requireConsecutiveRestDays;
-  }
-  if (raw.defaultMidiStart !== undefined) {
-    if (!isString(raw.defaultMidiStart)) {
-      return {
-        ok: false,
-        error: "settings.defaultMidiStart doit être une chaîne.",
-      };
-    }
-    patch.defaultMidiStart = raw.defaultMidiStart;
-  }
-  if (raw.defaultMidiEnd !== undefined) {
-    if (!isString(raw.defaultMidiEnd)) {
-      return {
-        ok: false,
-        error: "settings.defaultMidiEnd doit être une chaîne.",
-      };
-    }
-    patch.defaultMidiEnd = raw.defaultMidiEnd;
-  }
-  if (raw.defaultSoirStart !== undefined) {
-    if (!isString(raw.defaultSoirStart)) {
-      return {
-        ok: false,
-        error: "settings.defaultSoirStart doit être une chaîne.",
-      };
-    }
-    patch.defaultSoirStart = raw.defaultSoirStart;
-  }
-  if (raw.defaultSoirEnd !== undefined) {
-    if (!isString(raw.defaultSoirEnd)) {
-      return {
-        ok: false,
-        error: "settings.defaultSoirEnd doit être une chaîne.",
-      };
-    }
-    patch.defaultSoirEnd = raw.defaultSoirEnd;
-  }
+
   if (raw.scheduleConfig !== undefined) {
     if (
       !Array.isArray(raw.scheduleConfig) ||
@@ -508,7 +440,7 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     rawWeekTemplates as WeekTemplate[]
   ).map((t) => ({
     ...t,
-    color: t.color || "#6366f1",
+    color: t.color || DEFAULT_TEMPLATE_COLOR,
     shifts: t.shifts.map((s, idx) => ({
       ...s,
       id: s.id || `${t.id}_sh_${idx}`,

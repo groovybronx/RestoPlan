@@ -1,4 +1,5 @@
 import type { HalfDayConfigGetter } from "../../domain/analytics";
+import { formatServiceLabel } from "../../utils/time";
 import type {
   DayInfo,
   HalfDayConfig,
@@ -49,11 +50,7 @@ export function OpeningHoursSection({
                 <div key={srv} className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-fg-secondary">
-                      {srv === "MIDI"
-                        ? operationMode === "CONTINU"
-                          ? "Continu"
-                          : "Midi"
-                        : "Soir"}
+                      {formatServiceLabel(srv, operationMode)}
                     </span>
                     <button
                       onClick={() =>

@@ -8,7 +8,11 @@ import type {
   ScheduleAlert,
   Shift,
 } from "../../types";
-import { formatHours, parseISODate } from "../../utils/time";
+import {
+  formatHours,
+  formatServiceLabel,
+  parseISODate,
+} from "../../utils/time";
 
 interface EmployeeOverviewTabProps {
   employee: Employee;
@@ -135,12 +139,7 @@ export function EmployeeOverviewTab({
                 day: "2-digit",
                 month: "2-digit",
               });
-              const srv =
-                s.service === "MIDI"
-                  ? operationMode === "CONTINU"
-                    ? "Continu"
-                    : "Midi"
-                  : "Soir";
+              const srv = formatServiceLabel(s.service, operationMode);
               const isWorked = s.status === "WORKED";
               return (
                 <div

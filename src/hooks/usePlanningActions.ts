@@ -137,13 +137,52 @@ export function usePlanningActions({
     return true;
   };
 
-  const handleCopyPreviousWeek = (): void => {
-    if (!ensureWeekUnlocked()) return;
+  const ensureWeekEditable = (lockedDateMessage: string): boolean => {
+    if (!ensureWeekUnlocked()) return false;
     if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
-      showToast(
+      showToast(lockedDateMessage, "error");
+      return false;
+    }
+    return true;
+  };
+
+  const saveSafetySnapshot = async (
+    reason: string,
+    errorMessage: string,
+    logContext: string,
+  ): Promise<boolean> => {
+    try {
+      await saveSnapshotNow(reason);
+      return true;
+    } catch (error) {
+      console.error(logContext, error);
+      showToast(errorMessage, "error");
+      return false;
+    }
+  };
+
+  const applyTemplateAssignments = (
+    assignments: Record<string, string> | undefined,
+    weekKeys: readonly string[],
+    template: Pick<WeekTemplate, "id" | "isDefault"> | null,
+  ): Record<string, string> => {
+    const next = { ...(assignments ?? {}) };
+    for (const wk of weekKeys) {
+      if (!template || template.isDefault) {
+        delete next[wk];
+      } else {
+        next[wk] = template.id;
+      }
+    }
+    return next;
+  };
+
+  const handleCopyPreviousWeek = (): void => {
+    if (
+      !ensureWeekEditable(
         "Une ou plusieurs journées de cette semaine sont verrouillées.",
-        "error",
-      );
+      )
+    ) {
       return;
     }
     const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
@@ -222,12 +261,11 @@ export function usePlanningActions({
   };
 
   const handleFillGapsWithExtras = (): void => {
-    if (!ensureWeekUnlocked()) return;
-    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
-      showToast(
+    if (
+      !ensureWeekEditable(
         "Déverrouillez les journées avant de combler avec les Extras.",
-        "error",
-      );
+      )
+    ) {
       return;
     }
     const result = fillGapsWithExtras(
@@ -256,16 +294,12 @@ export function usePlanningActions({
   };
 
   const runAutoPlanWeek = async (): Promise<void> => {
-    try {
-      await saveSnapshotNow("Sauvegarde auto avant auto-planification");
-    } catch (error) {
-      console.error("Snapshot before auto-plan failed:", error);
-      showToast(
-        "Sauvegarde de sécurité impossible : auto-planification annulée.",
-        "error",
-      );
-      return;
-    }
+    const saved = await saveSafetySnapshot(
+      "Sauvegarde auto avant auto-planification",
+      "Sauvegarde de sécurité impossible : auto-planification annulée.",
+      "Snapshot before auto-plan failed:",
+    );
+    if (!saved) return;
     pushUndo();
     setDb((prev) => ({
       ...prev,
@@ -286,12 +320,11 @@ export function usePlanningActions({
   };
 
   const handleAutoPlanWeek = (): void => {
-    if (!ensureWeekUnlocked()) return;
-    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
-      showToast(
+    if (
+      !ensureWeekEditable(
         "Déverrouillez les journées avant de lancer l'auto-planification.",
-        "error",
-      );
+      )
+    ) {
       return;
     }
     if (weekShifts.length > 0) {
@@ -451,17 +484,14 @@ export function usePlanningActions({
       : null;
 
     pushUndo();
-    setDb((prev) => {
-      const nextAssignments = { ...(prev.weekTemplateAssignments ?? {}) };
-      for (const wk of editableWeeks) {
-        if (!templateId || targetTpl?.isDefault) {
-          delete nextAssignments[wk];
-        } else {
-          nextAssignments[wk] = templateId;
-        }
-      }
-      return { ...prev, weekTemplateAssignments: nextAssignments };
-    });
+    setDb((prev) => ({
+      ...prev,
+      weekTemplateAssignments: applyTemplateAssignments(
+        prev.weekTemplateAssignments,
+        editableWeeks,
+        targetTpl ?? null,
+      ),
+    }));
 
     const skippedPublished = weekKeys.length - editableWeeks.length;
     const label = targetTpl ? `« ${targetTpl.name} »` : "Modèle par défaut";
@@ -511,25 +541,20 @@ export function usePlanningActions({
   const handleApplyWeekTemplate = async (
     template: WeekTemplate,
   ): Promise<boolean> => {
-    if (!ensureWeekUnlocked()) return false;
-    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
-      showToast(
+    if (
+      !ensureWeekEditable(
         "Déverrouillez les journées de la semaine avant d'appliquer un modèle.",
-        "error",
-      );
+      )
+    ) {
       return false;
     }
 
-    try {
-      await saveSnapshotNow(`Sauvegarde auto avant modèle "${template.name}"`);
-    } catch (error) {
-      console.error("Snapshot before applying week template failed:", error);
-      showToast(
-        "Sauvegarde de sécurité impossible : application du modèle annulée.",
-        "error",
-      );
-      return false;
-    }
+    const saved = await saveSafetySnapshot(
+      `Sauvegarde auto avant modèle "${template.name}"`,
+      "Sauvegarde de sécurité impossible : application du modèle annulée.",
+      "Snapshot before applying week template failed:",
+    );
+    if (!saved) return false;
 
     const result = applyWeekTemplateToWeek({
       template,
@@ -540,19 +565,15 @@ export function usePlanningActions({
     });
 
     pushUndo();
-    setDb((prev) => {
-      const nextAssignments = { ...(prev.weekTemplateAssignments ?? {}) };
-      if (template.isDefault) {
-        delete nextAssignments[activeWeekKey];
-      } else {
-        nextAssignments[activeWeekKey] = template.id;
-      }
-      return {
-        ...prev,
-        shifts: result.shifts,
-        weekTemplateAssignments: nextAssignments,
-      };
-    });
+    setDb((prev) => ({
+      ...prev,
+      shifts: result.shifts,
+      weekTemplateAssignments: applyTemplateAssignments(
+        prev.weekTemplateAssignments,
+        [activeWeekKey],
+        template,
+      ),
+    }));
 
     const parts: string[] = [
       `Modèle « ${template.name} » appliqué (${result.preview.plannedShifts.length} créneau${result.preview.plannedShifts.length > 1 ? "x" : ""})`,

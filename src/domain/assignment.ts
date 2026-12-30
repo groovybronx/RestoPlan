@@ -2,11 +2,11 @@ import type { Absence, Employee, ServiceType, Settings, Shift } from "../types";
 import {
   addDays,
   calculateDailyAmplitudeHours,
-  calculateEffectiveDurationHours,
+  calculateNetShiftHours,
+  calculateRestMinutesBetweenShifts,
   formatDateISO,
+  getWeekDateIsoSet,
   parseISODate,
-  parseTimeToMinutes,
-  resolveShiftBreakMinutes,
 } from "../utils/time";
 import { getEmployeeSlotBlockReason } from "./absences";
 
@@ -34,44 +34,6 @@ export interface RankCandidatesParams {
   endTime: string;
 }
 
-function getEffectiveHours(
-  startTime: string,
-  endTime: string,
-  shiftBreakMinutes: number | undefined,
-  settings: Settings,
-): number {
-  const breakMinutes = resolveShiftBreakMinutes(
-    shiftBreakMinutes,
-    settings.enableMealBreak,
-    settings.defaultBreakMinutes,
-  );
-  return calculateEffectiveDurationHours(startTime, endTime, breakMinutes);
-}
-
-function getWeekDateSet(dateIso: string): Set<string> {
-  const d = parseISODate(dateIso);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const monday = addDays(d, diff);
-  const set = new Set<string>();
-  for (let i = 0; i < 7; i++) {
-    set.add(formatDateISO(addDays(monday, i)));
-  }
-  return set;
-}
-
-function getRestMinutesBetweenSoirAndMidi(
-  soirStart: string,
-  soirEnd: string,
-  nextMidiStart: string,
-): number {
-  const startMin = parseTimeToMinutes(soirStart);
-  const endMin = parseTimeToMinutes(soirEnd);
-  const normalizedEnd = endMin <= startMin ? endMin + 1440 : endMin;
-  const nextStart = parseTimeToMinutes(nextMidiStart) + 1440;
-  return nextStart - normalizedEnd;
-}
-
 /**
  * Ranks available and blocked employees for an empty slot using configured settings.
  * Never hardcodes legal thresholds: reads minDailyRestHours, maxDailyAmplitudeHours,
@@ -89,11 +51,11 @@ export function rankCandidatesForSlot({
   startTime,
   endTime,
 }: RankCandidatesParams): RankedCandidate[] {
-  const weekDateSet = getWeekDateSet(dateIso);
   const targetDate = parseISODate(dateIso);
+  const weekDateSet = getWeekDateIsoSet(targetDate);
   const prevDateIso = formatDateISO(addDays(targetDate, -1));
   const nextDateIso = formatDateISO(addDays(targetDate, 1));
-  const slotDur = getEffectiveHours(startTime, endTime, undefined, settings);
+  const slotDur = calculateNetShiftHours({ startTime, endTime }, settings);
   const minRestMinutes = settings.minDailyRestHours * 60;
 
   const candidates: RankedCandidate[] = [];
@@ -132,20 +94,10 @@ export function rankCandidatesForSlot({
     for (const s of allShifts) {
       if (s.employeeId !== emp.id || s.status !== "WORKED") continue;
       if (weekDateSet.has(s.date)) {
-        weeklyHours += getEffectiveHours(
-          s.startTime,
-          s.endTime,
-          s.breakMinutes,
-          settings,
-        );
+        weeklyHours += calculateNetShiftHours(s, settings);
       }
       if (s.date === dateIso) {
-        dailyHours += getEffectiveHours(
-          s.startTime,
-          s.endTime,
-          s.breakMinutes,
-          settings,
-        );
+        dailyHours += calculateNetShiftHours(s, settings);
         dayWorkedShifts.push(s);
       }
       if (s.date === prevDateIso && s.service === "SOIR") {
@@ -170,7 +122,7 @@ export function rankCandidatesForSlot({
       if (
         service === "MIDI" &&
         prevSoir &&
-        getRestMinutesBetweenSoirAndMidi(
+        calculateRestMinutesBetweenShifts(
           prevSoir.startTime,
           prevSoir.endTime,
           startTime,
@@ -181,7 +133,7 @@ export function rankCandidatesForSlot({
       if (
         service === "SOIR" &&
         nextMidi &&
-        getRestMinutesBetweenSoirAndMidi(
+        calculateRestMinutesBetweenShifts(
           startTime,
           endTime,
           nextMidi.startTime,

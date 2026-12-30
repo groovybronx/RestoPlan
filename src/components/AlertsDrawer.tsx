@@ -1,5 +1,5 @@
-import { Modal } from "./Modal";
-import { AlertTriangle, Check, X, Zap } from "lucide-react";
+import { Modal, ModalHeader } from "./Modal";
+import { AlertTriangle, Check, Zap } from "lucide-react";
 import type { ScheduleAlert } from "../types";
 
 interface AlertsDrawerProps {
@@ -24,24 +24,14 @@ export function AlertsDrawer({
   return (
     <Modal onClose={onClose} titleId="alerts-drawer-title" variant="drawer">
       <div className="w-full max-w-md bg-surface border-l border-border h-full flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <h3
-              id="alerts-drawer-title"
-              className="text-sm font-bold text-fg"
-            >
-              Alertes métier ({alerts.length})
-            </h3>
-          </div>
-          <button
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-hover dark:hover:text-fg"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          titleId="alerts-drawer-title"
+          leading={
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          }
+          title={`Alertes métier (${alerts.length})`}
+          onClose={onClose}
+        />
 
         <div className="px-5 py-3 bg-subtle border-b border-border text-[11px] text-fg-muted flex flex-wrap items-center justify-between gap-2">
           <span>
@@ -58,9 +48,7 @@ export function AlertsDrawer({
           </span>
           <span>
             Repos hebdo min. :{" "}
-            <strong className="text-fg">
-              {minWeeklyRestDays}j
-            </strong>
+            <strong className="text-fg">{minWeeklyRestDays}j</strong>
           </span>
         </div>
 

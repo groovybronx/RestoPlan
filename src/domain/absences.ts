@@ -17,20 +17,26 @@ export const ABSENCE_TYPE_META: Record<AbsenceType, AbsenceMetaItem> = {
   CONGE_PAYE: {
     label: "Congés payés",
     short: "CP",
-    badge: "bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-500/35",
-    cellBg: "bg-sky-950/30 border-sky-500/30",
+    badge:
+      "bg-fuchsia-100 text-fuchsia-950 border-fuchsia-400 dark:bg-fuchsia-500/25 dark:text-fuchsia-100 dark:border-fuchsia-400/50",
+    cellBg:
+      "bg-fuchsia-100 dark:bg-fuchsia-500/25 border-fuchsia-400 dark:border-fuchsia-400/50 border-l-fuchsia-600 dark:border-l-fuchsia-400 text-fuchsia-950 dark:text-fuchsia-100",
   },
   MALADIE: {
     label: "Arrêt maladie",
     short: "AM",
-    badge: "bg-rose-500/20 text-rose-800 dark:text-rose-300 border-rose-500/35",
-    cellBg: "bg-rose-950/30 border-rose-500/30",
+    badge:
+      "bg-rose-100 text-rose-950 border-rose-400 dark:bg-rose-500/25 dark:text-rose-100 dark:border-rose-400/50",
+    cellBg:
+      "bg-rose-100 dark:bg-rose-500/25 border-rose-400 dark:border-rose-400/50 border-l-rose-600 dark:border-l-rose-400 text-rose-950 dark:text-rose-100",
   },
   REPOS_EXC: {
     label: "Repos exceptionnel",
     short: "RE",
-    badge: "bg-violet-500/20 text-violet-300 border-violet-500/35",
-    cellBg: "bg-violet-950/30 border-violet-500/30",
+    badge:
+      "bg-violet-100 text-violet-950 border-violet-400 dark:bg-violet-500/25 dark:text-violet-100 dark:border-violet-400/50",
+    cellBg:
+      "bg-violet-100 dark:bg-violet-500/25 border-violet-400 dark:border-violet-400/50 border-l-violet-600 dark:border-l-violet-400 text-violet-950 dark:text-violet-100",
   },
 };
 

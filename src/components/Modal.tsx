@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 
 interface ModalProps {
@@ -49,5 +50,60 @@ export function Modal({
     >
       {children}
     </dialog>
+  );
+}
+
+export interface ModalHeaderProps {
+  titleId: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  leading?: ReactNode;
+  actions?: ReactNode;
+  onClose: () => void;
+  closeLabel?: string;
+  titleClassName?: string;
+  subtitleClassName?: string;
+  className?: string;
+}
+
+export function ModalHeader({
+  titleId,
+  title,
+  subtitle,
+  leading,
+  actions,
+  onClose,
+  closeLabel = "Fermer",
+  titleClassName = "text-sm font-bold text-fg",
+  subtitleClassName = "text-xs text-fg-muted",
+  className = "px-5 py-4",
+}: ModalHeaderProps) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-4 border-b border-border shrink-0 ${className}`}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        {leading}
+        <div className="min-w-0">
+          <h3 id={titleId} className={titleClassName}>
+            {title}
+          </h3>
+          {subtitle !== undefined && (
+            <p className={subtitleClassName}>{subtitle}</p>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {actions}
+        <button
+          type="button"
+          aria-label={closeLabel}
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
   );
 }

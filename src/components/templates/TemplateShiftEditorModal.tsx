@@ -1,13 +1,19 @@
-import { Check, Copy, Trash2, User, X } from "lucide-react";
+import { Check, Copy, Trash2, User } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import type { Employee, Role, WeekTemplateShift } from "../../types";
-import { DAYS } from "../../utils/time";
-import { Modal } from "../Modal";
+import type {
+  Employee,
+  OperationMode,
+  Role,
+  WeekTemplateShift,
+} from "../../types";
+import { DAYS, formatServiceLabel } from "../../utils/time";
+import { Modal, ModalHeader } from "../Modal";
 
 interface TemplateShiftEditorModalProps {
   shift: WeekTemplateShift;
   roles: Role[];
   employees: Employee[];
+  operationMode?: OperationMode;
   enableMealBreak: boolean;
   defaultBreakMinutes: number;
   onSave: (updated: WeekTemplateShift) => void;
@@ -20,6 +26,7 @@ export function TemplateShiftEditorModal({
   shift,
   roles,
   employees,
+  operationMode,
   enableMealBreak,
   defaultBreakMinutes,
   onSave,
@@ -45,7 +52,7 @@ export function TemplateShiftEditorModal({
     );
 
   const dayLabel = DAYS[shift.dayOfWeek]?.label ?? "Jour";
-  const serviceLabel = shift.service === "MIDI" ? "Midi" : "Soir";
+  const serviceLabel = formatServiceLabel(shift.service, operationMode);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
@@ -81,29 +88,17 @@ export function TemplateShiftEditorModal({
     <Modal onClose={onClose} titleId="tpl-shift-editor-title">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-md rp-modal-panel overflow-hidden"
       >
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-          <div>
-            <h3
-              id="tpl-shift-editor-title"
-              className="text-sm font-bold text-fg"
-            >
-              Modifier le créneau type
-            </h3>
-            <p className="text-[11px] text-fg-muted capitalize">
-              {dayLabel} · {serviceLabel}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer l'éditeur de créneau"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-fg-muted hover:text-fg hover:bg-hover"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          titleId="tpl-shift-editor-title"
+          title="Modifier le créneau type"
+          subtitle={`${dayLabel} · ${serviceLabel}`}
+          subtitleClassName="text-[11px] text-fg-muted capitalize"
+          closeLabel="Fermer l'éditeur de créneau"
+          className="px-5 py-3.5"
+          onClose={onClose}
+        />
 
         <div className="p-5 space-y-4">
           <div>
@@ -211,7 +206,7 @@ export function TemplateShiftEditorModal({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-border bg-surface-2/40 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 border-t border-border bg-subtle/40 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
               type="button"

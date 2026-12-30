@@ -1,4 +1,4 @@
-import { Modal } from "./Modal";
+import { Modal, ModalHeader } from "./Modal";
 import { BookmarkPlus, Trash2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { STATUS_META } from "../data/defaults";
@@ -17,6 +17,7 @@ import type {
 import {
   calculateEffectiveDurationHours,
   formatHours,
+  formatServiceLabel,
   parseISODate,
   resolveShiftBreakMinutes,
 } from "../utils/time";
@@ -122,31 +123,13 @@ export function ShiftModal({
   return (
     <Modal onClose={onClose} titleId="shift-modal-title" variant="center">
       <div className="w-full max-w-md rp-modal-panel">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <h3
-              id="shift-modal-title"
-              className="text-sm font-bold text-fg"
-            >
-              {employee?.firstName} {employee?.lastName}
-            </h3>
-            <p className="text-xs text-fg-muted capitalize">
-              {dLabel} ·{" "}
-              {modal.service === "MIDI"
-                ? operationMode === "CONTINU"
-                  ? "Continu"
-                  : "Midi"
-                : "Soir"}
-            </p>
-          </div>
-          <button
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-hover dark:hover:text-fg"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          titleId="shift-modal-title"
+          title={`${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`.trim()}
+          subtitle={`${dLabel} · ${formatServiceLabel(modal.service, operationMode)}`}
+          subtitleClassName="text-xs text-fg-muted capitalize"
+          onClose={onClose}
+        />
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div className="grid grid-cols-2 gap-2">

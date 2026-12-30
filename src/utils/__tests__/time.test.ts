@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   calculateDurationHours,
+  calculateNetShiftHours,
+  calculateRestMinutesBetweenShifts,
   formatDateISO,
   formatHours,
+  formatServiceLabel,
   getMondayOfWeek,
+  getWeekDateIsoSet,
   getWeekDates,
   parseISODate,
   parseTimeToMinutes,
   shiftMonth,
+  toDateInfo,
 } from "../time";
 
 describe("time utils", () => {
@@ -50,5 +55,50 @@ describe("time utils", () => {
     expect(next.getFullYear()).toBe(2027);
     const prev = shiftMonth(parseISODate("2027-03-31"), -1);
     expect(prev.getMonth()).toBe(1);
+  });
+
+  it("computes daily rest minutes between SOIR and next-day MIDI shifts", () => {
+    expect(calculateRestMinutesBetweenShifts("18:00", "23:00", "11:00")).toBe(
+      720,
+    );
+    expect(calculateRestMinutesBetweenShifts("18:00", "01:00", "11:00")).toBe(
+      600,
+    );
+  });
+
+  it("computes net shift hours with global or overridden meal break", () => {
+    expect(
+      calculateNetShiftHours(
+        { startTime: "11:00", endTime: "15:00" },
+        { enableMealBreak: true, defaultBreakMinutes: 30 },
+      ),
+    ).toBe(3.5);
+    expect(
+      calculateNetShiftHours(
+        { startTime: "11:00", endTime: "15:00", breakMinutes: 0 },
+        { enableMealBreak: true, defaultBreakMinutes: 30 },
+      ),
+    ).toBe(4);
+  });
+
+  it("builds DateInfo and ISO week sets consistently", () => {
+    const d = parseISODate("2026-12-31");
+    const info = toDateInfo(d);
+    expect(info.iso).toBe("2026-12-31");
+    expect(info.dayOfWeek).toBe(3);
+    expect(info.label).toBe("Jeudi");
+    const weekSet = getWeekDateIsoSet(d);
+    expect(weekSet.size).toBe(7);
+    expect(weekSet.has("2026-12-28")).toBe(true);
+    expect(weekSet.has("2027-01-03")).toBe(true);
+  });
+
+  it("formats service labels for COUPURE and CONTINU modes", () => {
+    expect(formatServiceLabel("MIDI", "COUPURE")).toBe("Midi");
+    expect(formatServiceLabel("MIDI", "CONTINU")).toBe("Continu");
+    expect(formatServiceLabel("SOIR", "CONTINU")).toBe("Soir");
+    expect(formatServiceLabel("MIDI", "CONTINU", "short")).toBe("C");
+    expect(formatServiceLabel("MIDI", "COUPURE", "short")).toBe("M");
+    expect(formatServiceLabel("SOIR", "COUPURE", "short")).toBe("S");
   });
 });

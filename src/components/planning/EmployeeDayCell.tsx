@@ -1,6 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
-import { Ban, Coffee, Plus } from "lucide-react";
-import type { SlotBlockReason } from "../../domain/absences";
+import { Ban, Coffee, HeartPulse, Plus, Umbrella } from "lucide-react";
+import { ABSENCE_TYPE_META, type SlotBlockReason } from "../../domain/absences";
 import type {
   DateInfo,
   Employee,
@@ -113,23 +113,25 @@ export function EmployeeDayCell({
             title={block.detail}
             className={`flex-1 flex items-center justify-center rounded-md border border-l-[3.5px] px-2 py-2 text-[11px] font-semibold select-none ${
               block.kind === "FIXED_REST"
-                ? "rp-rest-hatch border-slate-300 dark:border-slate-600 border-l-slate-500 dark:border-l-slate-400 text-fg"
-                : block.absence?.type === "MALADIE"
-                  ? "bg-rose-50/90 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/35 border-l-rose-500 text-rose-800 dark:text-rose-200"
-                  : block.absence?.type === "REPOS_EXC"
-                    ? "bg-violet-50/90 dark:bg-violet-500/15 border-violet-200 dark:border-violet-500/35 border-l-violet-500 text-violet-800 dark:text-violet-200"
-                    : "bg-fuchsia-50/90 dark:bg-fuchsia-500/15 border-fuchsia-200 dark:border-fuchsia-500/35 border-l-fuchsia-500 text-fuchsia-800 dark:text-fuchsia-200"
+                ? "rp-rest-hatch border-slate-400 dark:border-slate-500 border-l-slate-600 dark:border-l-slate-300 text-fg"
+                : block.absence
+                  ? ABSENCE_TYPE_META[block.absence.type].cellBg
+                  : ABSENCE_TYPE_META.CONGE_PAYE.cellBg
             }`}
           >
             <span
               className={`inline-flex items-center gap-1.5 min-w-0 ${
                 block.kind === "FIXED_REST"
-                  ? "px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-900/85 border border-slate-300/80 dark:border-slate-600/80 shadow-sm"
+                  ? "px-2 py-0.5 rounded-full bg-white/95 dark:bg-slate-900/90 border border-slate-400/80 dark:border-slate-500/80 shadow-sm"
                   : ""
               }`}
             >
               {block.kind === "FIXED_REST" ? (
                 <Coffee className="w-3.5 h-3.5 shrink-0" />
+              ) : block.absence?.type === "CONGE_PAYE" ? (
+                <Umbrella className="w-3.5 h-3.5 shrink-0" />
+              ) : block.absence?.type === "MALADIE" ? (
+                <HeartPulse className="w-3.5 h-3.5 shrink-0" />
               ) : (
                 <Ban className="w-3.5 h-3.5 shrink-0" />
               )}

@@ -9,7 +9,6 @@ import {
   Pencil,
   Trash2,
   UserX,
-  X,
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
@@ -28,8 +27,8 @@ import type {
   WeekTemplate,
   WeekTemplateShift,
 } from "../types";
-import { formatHours } from "../utils/time";
-import { Modal } from "./Modal";
+import { formatHours, formatServiceLabel } from "../utils/time";
+import { Modal, ModalHeader } from "./Modal";
 
 interface WeekTemplatesModalProps {
   db: Database;
@@ -59,11 +58,6 @@ interface PreviewEmployeeRow {
   status: "active" | "inactive" | "missing";
   shiftsByDay: Map<number, WeekTemplateShift[]>;
 }
-
-const SERVICE_SHORT: Record<ServiceType, string> = {
-  MIDI: "Midi",
-  SOIR: "Soir",
-};
 
 function formatCreatedDate(iso: string): string {
   const parsed = new Date(iso);
@@ -236,27 +230,22 @@ export function WeekTemplatesModal({
 
   return (
     <Modal onClose={onClose} titleId="week-templates-title">
-      <div className="w-full max-w-6xl max-h-[90vh] bg-surface border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl max-h-[90vh] rp-modal-panel flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <ModalHeader
+          titleId="week-templates-title"
+          leading={
             <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
               <CalendarRange className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <h2
-                id="week-templates-title"
-                className="text-base font-bold text-fg truncate"
-              >
-                Emplois du temps types
-              </h2>
-              <p className="text-xs text-fg-muted truncate">
-                Semaine cible : {periodLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+          }
+          title="Emplois du temps types"
+          titleClassName="text-base font-bold text-fg truncate"
+          subtitle={`Semaine cible : ${periodLabel}`}
+          subtitleClassName="text-xs text-fg-muted truncate"
+          closeLabel="Fermer la fenêtre des emplois du temps types"
+          onClose={onClose}
+          actions={
             <button
               type="button"
               onClick={() => setShowCreateForm((prev) => !prev)}
@@ -271,22 +260,14 @@ export function WeekTemplatesModal({
               <BookmarkPlus className="w-3.5 h-3.5" />
               Enregistrer cette semaine
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fermer la fenêtre des emplois du temps types"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-fg-muted hover:text-fg hover:bg-hover transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* Save current week form */}
         {showCreateForm && (
           <form
             onSubmit={handleCreateSubmit}
-            className="px-5 py-3.5 bg-surface-2/60 border-b border-border flex flex-wrap items-end gap-3 shrink-0"
+            className="px-5 py-3.5 bg-subtle/60 border-b border-border flex flex-wrap items-end gap-3 shrink-0"
           >
             <div className="flex-1 min-w-[200px]">
               <label
@@ -347,7 +328,7 @@ export function WeekTemplatesModal({
         {/* Main 2-column body */}
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[280px_1fr] overflow-hidden">
           {/* Left column: template list */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-border overflow-y-auto p-3 space-y-2 bg-surface-2/30">
+          <aside className="border-b lg:border-b-0 lg:border-r border-border overflow-y-auto p-3 space-y-2 bg-subtle/30">
             {templates.length === 0 ? (
               <div className="p-4 rounded-xl border border-dashed border-border text-center space-y-1.5">
                 <p className="text-xs font-semibold text-fg">
@@ -380,7 +361,7 @@ export function WeekTemplatesModal({
                         aria-label="Nouveau nom du modèle"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="w-full h-8 px-2.5 rounded-lg bg-surface-2 border border-border text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/40"
+                        className="w-full h-8 px-2.5 rounded-lg bg-subtle border border-border text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
                       <input
                         type="text"
@@ -388,7 +369,7 @@ export function WeekTemplatesModal({
                         value={editDescription}
                         onChange={(e) => setEditDescription(e.target.value)}
                         placeholder="Description (optionnel)"
-                        className="w-full h-8 px-2.5 rounded-lg bg-surface-2 border border-border text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
+                        className="w-full h-8 px-2.5 rounded-lg bg-subtle border border-border text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
                       <div className="flex items-center justify-end gap-1.5">
                         <button
@@ -430,7 +411,7 @@ export function WeekTemplatesModal({
                         <span className="text-xs font-bold text-fg leading-snug">
                           {tpl.name}
                         </span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-2 text-fg-secondary shrink-0">
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-subtle text-fg-secondary shrink-0">
                           {tpl.shifts.length} cr.
                         </span>
                       </div>
@@ -518,7 +499,7 @@ export function WeekTemplatesModal({
               <>
                 {/* Summary KPIs */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="p-3 rounded-xl border border-border bg-surface-2/40">
+                  <div className="p-3 rounded-xl border border-border bg-subtle/40">
                     <div className="text-[11px] text-fg-muted">
                       Créneaux appliqués
                     </div>
@@ -529,7 +510,7 @@ export function WeekTemplatesModal({
                       </span>
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl border border-border bg-surface-2/40">
+                  <div className="p-3 rounded-xl border border-border bg-subtle/40">
                     <div className="text-[11px] text-fg-muted">
                       Couverture prévue
                     </div>
@@ -562,7 +543,7 @@ export function WeekTemplatesModal({
                       {preview.totalMissingPositions}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl border border-border bg-surface-2/40">
+                  <div className="p-3 rounded-xl border border-border bg-subtle/40">
                     <div className="text-[11px] text-fg-muted">
                       Créneaux remplacés
                     </div>
@@ -641,7 +622,7 @@ export function WeekTemplatesModal({
                 <div className="rounded-xl border border-border overflow-x-auto">
                   <table className="w-full border-collapse text-xs min-w-[680px]">
                     <thead>
-                      <tr className="bg-surface-2/60 border-b border-border">
+                      <tr className="bg-subtle/60 border-b border-border">
                         <th className="text-left px-3 py-2 font-semibold text-fg-secondary w-36">
                           Équipier
                         </th>
@@ -716,7 +697,7 @@ export function WeekTemplatesModal({
                                         key={`${shift.service}-${idx}`}
                                         className={`px-1.5 py-1 rounded-md border text-[10px] leading-tight ${
                                           isSkipped
-                                            ? "bg-surface-2/60 border-dashed border-border text-fg-muted opacity-75"
+                                            ? "bg-subtle/60 border-dashed border-border text-fg-muted opacity-75"
                                             : "bg-surface border-border"
                                         }`}
                                         style={
@@ -742,7 +723,10 @@ export function WeekTemplatesModal({
                                             </span>
                                           ) : (
                                             <span className="text-[9px] text-fg-muted shrink-0">
-                                              {SERVICE_SHORT[shift.service]}
+                                              {formatServiceLabel(
+                                                shift.service,
+                                                db.settings.operationMode,
+                                              )}
                                             </span>
                                           )}
                                         </div>
@@ -791,7 +775,10 @@ export function WeekTemplatesModal({
                                           {slot.missing}
                                         </div>
                                         <div className="text-[9px] text-amber-800/80 dark:text-amber-200/80">
-                                          {SERVICE_SHORT[slot.service]}
+                                          {formatServiceLabel(
+                                            slot.service,
+                                            db.settings.operationMode,
+                                          )}
                                         </div>
                                       </div>
                                     );
@@ -811,7 +798,7 @@ export function WeekTemplatesModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-border bg-surface-2/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-t border-border bg-subtle/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-fg-muted">
             {selectedTemplate && preview ? (
               preview.replacedShiftCount > 0 ? (

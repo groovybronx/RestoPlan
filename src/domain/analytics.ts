@@ -15,10 +15,10 @@ import { getEmployeeSlotBlockReason } from "./absences";
 import {
   calculateDailyAmplitudeHours,
   calculateEffectiveDurationHours,
+  calculateNetShiftHours,
+  calculateRestMinutesBetweenShifts,
   formatHours,
   parseISODate,
-  parseTimeToMinutes,
-  resolveShiftBreakMinutes,
 } from "../utils/time";
 
 export type HalfDayConfigGetter = (
@@ -220,20 +220,7 @@ export function computeAnalytics({
             let slotHours = 0;
             for (let i = 0; i < needed; i++) {
               const ex = exactSlots[i];
-              if (ex) {
-                const brk = resolveShiftBreakMinutes(
-                  ex.breakMinutes,
-                  db.settings.enableMealBreak,
-                  db.settings.defaultBreakMinutes,
-                );
-                slotHours += calculateEffectiveDurationHours(
-                  ex.startTime,
-                  ex.endTime,
-                  brk,
-                );
-              } else {
-                slotHours += dur;
-              }
+              slotHours += ex ? calculateNetShiftHours(ex, db.settings) : dur;
             }
             roleStats[role.id].neededHours += slotHours;
             totalNeededHours += slotHours;
@@ -254,16 +241,7 @@ export function computeAnalytics({
     const cfg = getHalfDayConfig(dObj.dayOfWeek, shift.service);
     if (!cfg.isOpen) continue;
 
-    const breakMinutes = resolveShiftBreakMinutes(
-      shift.breakMinutes,
-      db.settings.enableMealBreak,
-      db.settings.defaultBreakMinutes,
-    );
-    const dur = calculateEffectiveDurationHours(
-      shift.startTime,
-      shift.endTime,
-      breakMinutes,
-    );
+    const dur = calculateNetShiftHours(shift, db.settings);
     const emp = employeeById.get(shift.employeeId);
     const isExtra = emp?.status === "EXTRA";
 
@@ -377,13 +355,12 @@ export function computeAnalytics({
         const soirShift = workedBySlot.get(`${emp.id}|${cur.iso}|SOIR`);
         const nextMidiShift = workedBySlot.get(`${emp.id}|${next.iso}|MIDI`);
         if (soirShift && nextMidiShift) {
-          const endMin = parseTimeToMinutes(soirShift.endTime);
-          const normalizedEnd =
-            endMin <= parseTimeToMinutes(soirShift.startTime)
-              ? endMin + 1440
-              : endMin;
-          const nextStart = parseTimeToMinutes(nextMidiShift.startTime) + 1440;
-          const restHours = (nextStart - normalizedEnd) / 60;
+          const restHours =
+            calculateRestMinutesBetweenShifts(
+              soirShift.startTime,
+              soirShift.endTime,
+              nextMidiShift.startTime,
+            ) / 60;
           if (restHours < db.settings.minDailyRestHours) {
             alerts.push({
               id: `rest_d_${emp.id}_${cur.iso}`,
