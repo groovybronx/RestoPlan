@@ -219,15 +219,20 @@ export const DayTimelineView = memo(function DayTimelineView({
 
               {/* Timeline track */}
               <div
-                onClick={() => {
-                  if (!isLocked) {
-                    onCellClick(emp.id, dateInfo.iso, defaultService, null);
-                  }
-                }}
                 className={`relative min-h-[56px] ${
                   isLocked ? "cursor-not-allowed opacity-85" : "cursor-pointer"
                 }`}
               >
+                {!isLocked && (
+                  <button
+                    type="button"
+                    aria-label={`Ajouter un shift pour ${emp.firstName} ${emp.lastName} le ${dateInfo.label}`}
+                    onClick={() =>
+                      onCellClick(emp.id, dateInfo.iso, defaultService, null)
+                    }
+                    className="absolute inset-0 w-full h-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                  />
+                )}
                 {/* Vertical hour grid lines */}
                 <div className="absolute inset-0 grid grid-cols-18 pointer-events-none">
                   {HOURS_AXIS.map((h) => (
@@ -257,6 +262,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                       <button
                         key={shift.id}
                         type="button"
+                        disabled={isLocked}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!isLocked) {

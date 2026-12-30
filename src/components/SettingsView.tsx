@@ -131,16 +131,20 @@ export function SettingsView({
               </div>
             </div>
             <button
+              type="button"
               onClick={() =>
                 updateSettings({
                   enableDailyRestRule: !settings.enableDailyRestRule,
                 })
               }
               className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
-                settings.enableDailyRestRule ? "bg-indigo-600" : "bg-slate-700"
+                settings.enableDailyRestRule
+                  ? "bg-indigo-600"
+                  : "bg-slate-300 dark:bg-slate-700"
               }`}
               role="switch"
               aria-checked={settings.enableDailyRestRule}
+              aria-label="Activer la règle de repos quotidien de 11h"
             >
               <div
                 className={`w-5 h-5 rounded-full bg-white transition-transform ${
@@ -186,7 +190,7 @@ export function SettingsView({
               <span>2.5j</span>
               <span>3j</span>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
               <div>
                 <div className="text-xs font-semibold text-slate-900 dark:text-white">
                   Imposer des jours de repos consécutifs
@@ -197,6 +201,7 @@ export function SettingsView({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() =>
                   updateSettings({
                     requireConsecutiveRestDays:
@@ -206,10 +211,11 @@ export function SettingsView({
                 className={`w-12 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
                   settings.requireConsecutiveRestDays
                     ? "bg-indigo-600"
-                    : "bg-slate-700"
+                    : "bg-slate-300 dark:bg-slate-700"
                 }`}
                 role="switch"
                 aria-checked={settings.requireConsecutiveRestDays}
+                aria-label="Imposer des jours de repos consécutifs"
               >
                 <div
                   className={`w-5 h-5 rounded-full bg-white transition-transform ${
@@ -343,7 +349,10 @@ export function SettingsView({
             </thead>
             <tbody>
               {allRoles.map((role) => (
-                <tr key={role.id} className="border-b border-slate-800/60">
+                <tr
+                  key={role.id}
+                  className="border-b border-slate-200 dark:border-slate-800/60"
+                >
                   <td className="py-2 pr-3">
                     <div className="flex items-center gap-2">
                       <span
@@ -381,10 +390,11 @@ export function SettingsView({
                                 e.target.value,
                               )
                             }
+                            aria-label={`Effectif ${role.name} ${d.short} ${srv}`}
                             className={`w-11 text-center py-1 rounded-lg border text-xs ${
                               cfg.isOpen
                                 ? "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
-                                : "bg-slate-950/60 border-slate-900 text-slate-700 cursor-not-allowed"
+                                : "bg-slate-100 dark:bg-slate-950/60 border-slate-200 dark:border-slate-900 text-slate-400 dark:text-slate-700 cursor-not-allowed"
                             }`}
                           />
                         </td>

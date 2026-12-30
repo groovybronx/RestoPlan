@@ -58,17 +58,25 @@ export const ONBOARDING_META_KEY = "onboarding_completed";
 const LOCKED_DATES_META_KEY = "locked_dates";
 const PUBLISHED_WEEKS_META_KEY = "published_weeks";
 
-function parseStringArrayMeta(raw: string | undefined): string[] {
-  if (!raw) return [];
+interface MetaArrayResult {
+  values: string[];
+  corrupted: boolean;
+}
+
+function parseStringArrayMeta(raw: string | undefined): MetaArrayResult {
+  if (!raw) return { values: [], corrupted: false };
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === "string");
+    if (
+      Array.isArray(parsed) &&
+      parsed.every((item): item is string => typeof item === "string")
+    ) {
+      return { values: parsed, corrupted: false };
     }
-    return [];
+    return { values: [], corrupted: true };
   } catch (error) {
     console.error("Invalid string array in IndexedDB meta table:", error);
-    return [];
+    return { values: [], corrupted: true };
   }
 }
 
@@ -178,6 +186,11 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     if (!onboardingDone) {
       await setOnboardingCompleted(true);
     }
+    const lockedMeta = parseStringArrayMeta(lockedDatesMeta?.value);
+    const publishedMeta = parseStringArrayMeta(publishedWeeksMeta?.value);
+    const corruptedFields: string[] = [];
+    if (lockedMeta.corrupted) corruptedFields.push("jours verrouillés");
+    if (publishedMeta.corrupted) corruptedFields.push("semaines publiées");
     return {
       database: {
         settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
@@ -186,10 +199,14 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         shifts,
         absences,
         unavailabilities,
-        lockedDates: parseStringArrayMeta(lockedDatesMeta?.value),
-        publishedWeeks: parseStringArrayMeta(publishedWeeksMeta?.value),
+        lockedDates: lockedMeta.values,
+        publishedWeeks: publishedMeta.values,
       },
       needsOnboarding: false,
+      warning:
+        corruptedFields.length > 0
+          ? `Métadonnées locales illisibles (${corruptedFields.join(", ")}). Valeurs réinitialisées par sécurité.`
+          : undefined,
     };
   }
 
@@ -280,18 +297,54 @@ export async function createSnapshot(
     id: generateId("snap"),
     createdAt: new Date().toISOString(),
     reason,
-    data: JSON.parse(JSON.stringify(db)) as Database,
+    data: structuredClone(db),
   };
-  await restoPlanDexie.snapshots.put(snapshot);
-
-  const all = await listSnapshots();
-  if (all.length > MAX_SNAPSHOTS) {
-    const staleIds = all.slice(MAX_SNAPSHOTS).map((s) => s.id);
-    await restoPlanDexie.snapshots.bulkDelete(staleIds);
-  }
+  await restoPlanDexie.transaction("rw", restoPlanDexie.snapshots, async () => {
+    await restoPlanDexie.snapshots.put(snapshot);
+    const all = await restoPlanDexie.snapshots
+      .orderBy("createdAt")
+      .reverse()
+      .toArray();
+    if (all.length > MAX_SNAPSHOTS) {
+      const staleIds = all.slice(MAX_SNAPSHOTS).map((s) => s.id);
+      await restoPlanDexie.snapshots.bulkDelete(staleIds);
+    }
+  });
   return snapshot;
 }
 
 export async function deleteSnapshot(snapshotId: string): Promise<void> {
   await restoPlanDexie.snapshots.delete(snapshotId);
+}
+
+/**
+ * Clears all active planning tables and scheduling metadata while preserving
+ * local snapshots so the user can still recover after restarting onboarding.
+ */
+export async function clearDatabaseAsync(): Promise<void> {
+  await restoPlanDexie.transaction(
+    "rw",
+    [
+      restoPlanDexie.settings,
+      restoPlanDexie.roles,
+      restoPlanDexie.employees,
+      restoPlanDexie.shifts,
+      restoPlanDexie.absences,
+      restoPlanDexie.unavailabilities,
+      restoPlanDexie.meta,
+    ],
+    async () => {
+      await Promise.all([
+        restoPlanDexie.settings.clear(),
+        restoPlanDexie.roles.clear(),
+        restoPlanDexie.employees.clear(),
+        restoPlanDexie.shifts.clear(),
+        restoPlanDexie.absences.clear(),
+        restoPlanDexie.unavailabilities.clear(),
+        restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
+        restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
+        restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),
+      ]);
+    },
+  );
 }

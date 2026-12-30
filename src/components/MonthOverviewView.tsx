@@ -73,7 +73,7 @@ export function MonthOverviewView({
               <button
                 key={dObj.iso}
                 onClick={() => onSelectDate(dObj.date)}
-                className={`text-left p-2 min-h-[104px] flex flex-col justify-between transition-colors hover:bg-indigo-950/25 ${
+                className={`text-left p-2 min-h-[104px] flex flex-col justify-between transition-colors hover:bg-indigo-50/70 dark:hover:bg-indigo-950/25 ${
                   dObj.inCurrentMonth
                     ? "bg-white dark:bg-[#111827]"
                     : "bg-slate-50 dark:bg-[#0B0F19]/60 opacity-45"
@@ -105,7 +105,7 @@ export function MonthOverviewView({
                       return (
                         <div
                           key={srv}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-600 border border-slate-800/80"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800/80"
                         >
                           {lbl} : Fermé
                         </div>

@@ -643,9 +643,7 @@ export function autoPlanWeek(
       }
     }
 
-    if (
-      book.dailyHours(emp.id, req.dObj.iso) + req.dur > emp.maxHoursPerDay
-    ) {
+    if (book.dailyHours(emp.id, req.dObj.iso) + req.dur > emp.maxHoursPerDay) {
       return false;
     }
 
@@ -791,7 +789,7 @@ export function autoPlanWeek(
         worked: book.weeklyHours(emp.id),
         target: getContractTarget(emp),
       }))
-      .filter((x) => x.worked < x.target)
+      .filter((x) => x.target > 0 && x.worked < x.target)
       .sort((a, b) => a.worked / a.target - b.worked / b.target);
 
     for (const candidate of underTarget) {
@@ -808,6 +806,7 @@ export function autoPlanWeek(
         const dur = calculateDurationHours(s.startTime, s.endTime);
         const donorWorked = book.weeklyHours(donor.id);
         const donorTarget = getContractTarget(donor);
+        if (donorTarget <= 0) return false;
 
         // Only transfer if emp gets strictly closer to target and donor won't end up worse off
         const newEmpDist = Math.abs(worked + dur - target);
@@ -846,9 +845,7 @@ export function autoPlanWeek(
         ) {
           return false;
         }
-        if (
-          book.dailyHours(emp.id, s.date) + dur > emp.maxHoursPerDay
-        ) {
+        if (book.dailyHours(emp.id, s.date) + dur > emp.maxHoursPerDay) {
           return false;
         }
         if (

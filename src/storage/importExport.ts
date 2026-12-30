@@ -221,6 +221,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isIsoDateString(value: unknown): value is string {
+  return typeof value === "string" && ISO_DATE_RE.test(value);
+}
+
+function isTimeString(value: unknown): value is string {
+  return typeof value === "string" && HHMM_RE.test(value);
+}
+
 function isString(value: unknown): value is string {
   return typeof value === "string";
 }
@@ -327,10 +338,20 @@ export function validateDatabasePayload(
   }
 
   const rawShifts = Array.isArray(raw.shifts) ? raw.shifts : [];
-  if (rawShifts.some((s) => !hasId(s) || !isRecord(s) || !isString(s.date))) {
+  if (
+    rawShifts.some(
+      (s) =>
+        !hasId(s) ||
+        !isRecord(s) ||
+        !isIsoDateString(s.date) ||
+        (s.startTime !== undefined && !isTimeString(s.startTime)) ||
+        (s.endTime !== undefined && !isTimeString(s.endTime)),
+    )
+  ) {
     return {
       ok: false,
-      error: "Chaque shift importé doit posséder 'id' et 'date'.",
+      error:
+        "Chaque shift importé doit posséder 'id', une 'date' ISO (AAAA-MM-JJ) et des horaires valides (HH:MM).",
     };
   }
 
@@ -341,8 +362,8 @@ export function validateDatabasePayload(
         !hasId(a) ||
         !isRecord(a) ||
         !isString(a.employeeId) ||
-        !isString(a.startDate) ||
-        !isString(a.endDate) ||
+        !isIsoDateString(a.startDate) ||
+        !isIsoDateString(a.endDate) ||
         !isString(a.type) ||
         !VALID_ABSENCE_TYPES.has(a.type),
     )
@@ -377,10 +398,10 @@ export function validateDatabasePayload(
   const hasRoles = raw.roles !== undefined;
 
   const rawLockedDates = Array.isArray(raw.lockedDates) ? raw.lockedDates : [];
-  if (rawLockedDates.some((d) => !isString(d))) {
+  if (rawLockedDates.some((d) => !isIsoDateString(d))) {
     return {
       ok: false,
-      error: "lockedDates doit être une liste de dates ISO.",
+      error: "lockedDates doit être une liste de dates ISO (AAAA-MM-JJ).",
     };
   }
 

@@ -163,6 +163,7 @@ export const PlanningByRoleView = memo(function PlanningByRoleView({
                                 <button
                                   key={shift.id}
                                   type="button"
+                                  disabled={isLocked}
                                   onClick={() => {
                                     if (!isLocked) {
                                       onEditShift(

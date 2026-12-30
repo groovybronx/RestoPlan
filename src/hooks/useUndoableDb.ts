@@ -43,7 +43,8 @@ export function useUndoableDb(
 
   const pushUndo = useCallback(
     (snapshot?: Database): void => {
-      undoStackRef.current.push(snapshot ?? dbRef.current);
+      const captured = snapshot ?? dbRef.current;
+      undoStackRef.current.push(captured);
       if (undoStackRef.current.length > MAX_UNDO_LEVELS) {
         undoStackRef.current.shift();
       }
@@ -57,6 +58,7 @@ export function useUndoableDb(
     const previous = undoStackRef.current.pop();
     if (!previous) return false;
     redoStackRef.current.push(dbRef.current);
+    dbRef.current = previous;
     setDb(previous);
     syncCounts();
     return true;
@@ -66,6 +68,7 @@ export function useUndoableDb(
     const next = redoStackRef.current.pop();
     if (!next) return false;
     undoStackRef.current.push(dbRef.current);
+    dbRef.current = next;
     setDb(next);
     syncCounts();
     return true;

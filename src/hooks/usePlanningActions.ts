@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { validateShiftDrop } from "../domain/absences";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import {
   autoPlanWeek,
@@ -63,8 +64,6 @@ export function usePlanningActions({
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
-  const dropIdRef = useRef<number>(0);
-  const handledDropIdRef = useRef<number>(0);
 
   const toggleLockDate = (dateIso: string): void => {
     const isCurrentlyLocked = (db.lockedDates ?? []).includes(dateIso);
@@ -288,13 +287,15 @@ export function usePlanningActions({
     isCopy: boolean,
   ): void => {
     const targetDate = parseISODate(targetDateIso);
+    const targetDayOfWeek = getDayOfWeekIndex(targetDate);
     const weekKey = getISOWeekKey(targetDate);
     const serviceChanged = shift.service !== targetService;
-    const targetConfig = serviceChanged
-      ? getHalfDayConfig(getDayOfWeekIndex(targetDate), targetService)
-      : null;
-    const updatedHours = targetConfig
-      ? { startTime: targetConfig.startTime, endTime: targetConfig.endTime }
+    const targetSlotConfig = getHalfDayConfig(targetDayOfWeek, targetService);
+    const updatedHours = serviceChanged
+      ? {
+          startTime: targetSlotConfig.startTime,
+          endTime: targetSlotConfig.endTime,
+        }
       : {};
 
     const isSameCell =
@@ -318,68 +319,64 @@ export function usePlanningActions({
       return;
     }
 
-    const dropId = ++dropIdRef.current;
-    setDb((prev) => {
-      const hasConflict = prev.shifts.some(
-        (s) =>
-          s.employeeId === targetEmployeeId &&
-          s.date === targetDateIso &&
-          s.service === targetService &&
-          (isCopy || s.id !== shift.id),
-      );
-      if (hasConflict) {
-        if (handledDropIdRef.current !== dropId) {
-          handledDropIdRef.current = dropId;
-          queueMicrotask(() => {
-            showToast(
-              "Cet équipier a déjà un créneau sur ce service.",
-              "error",
-            );
-          });
-        }
-        return prev;
-      }
+    const targetEmployee = db.employees.find((e) => e.id === targetEmployeeId);
+    if (!targetEmployee) {
+      showToast("Équipier cible introuvable.", "error");
+      return;
+    }
 
-      if (handledDropIdRef.current !== dropId) {
-        handledDropIdRef.current = dropId;
-        pushUndo(prev);
-        queueMicrotask(() => {
-          showToast(
-            isCopy ? "Créneau copié." : "Créneau déplacé.",
-            "success",
-            undoAction,
-          );
-        });
-      }
-
-      if (isCopy) {
-        const clone: Shift = {
-          ...shift,
-          id: generateId("sh_cpy"),
-          weekKey,
-          employeeId: targetEmployeeId,
-          date: targetDateIso,
-          service: targetService,
-          ...updatedHours,
-        };
-        return { ...prev, shifts: [...prev.shifts, clone] };
-      }
-      return {
-        ...prev,
-        shifts: prev.shifts.map((s) =>
-          s.id === shift.id
-            ? {
-                ...s,
-                weekKey,
-                employeeId: targetEmployeeId,
-                date: targetDateIso,
-                service: targetService,
-                ...updatedHours,
-              }
-            : s,
-        ),
-      };
+    const validation = validateShiftDrop({
+      shift,
+      targetEmployee,
+      targetDateIso,
+      targetDayOfWeek,
+      targetService,
+      isSlotOpen: targetSlotConfig.isOpen,
+      isCopy,
+      allShifts: db.shifts,
+      absences: db.absences,
+      unavailabilities: db.unavailabilities,
     });
+    if (!validation.allowed) {
+      showToast(
+        validation.reason ?? "Déplacement impossible sur ce créneau.",
+        "error",
+      );
+      return;
+    }
+
+    pushUndo(db);
+    if (isCopy) {
+      const clone: Shift = {
+        ...shift,
+        id: generateId("sh_cpy"),
+        weekKey,
+        employeeId: targetEmployeeId,
+        date: targetDateIso,
+        service: targetService,
+        ...updatedHours,
+      };
+      setDb((prev) => ({ ...prev, shifts: [...prev.shifts, clone] }));
+      showToast("Créneau copié.", "success", undoAction);
+      return;
+    }
+
+    setDb((prev) => ({
+      ...prev,
+      shifts: prev.shifts.map((s) =>
+        s.id === shift.id
+          ? {
+              ...s,
+              weekKey,
+              employeeId: targetEmployeeId,
+              date: targetDateIso,
+              service: targetService,
+              ...updatedHours,
+            }
+          : s,
+      ),
+    }));
+    showToast("Créneau déplacé.", "success", undoAction);
   };
 
   return {

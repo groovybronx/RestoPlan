@@ -112,19 +112,49 @@ export function ImportExportModal({
   };
 
   const handleManualSnapshot = async (): Promise<void> => {
+    setErrorMsg(null);
     setIsBusy(true);
     try {
       await onCreateSnapshot("Sauvegarde manuelle");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "Impossible de créer le snapshot local.",
+      );
     } finally {
       setIsBusy(false);
     }
   };
 
   const handleRestore = async (snap: DatabaseSnapshot): Promise<void> => {
+    setErrorMsg(null);
     setIsBusy(true);
     try {
       await onRestoreSnapshot(snap);
       onClose();
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "Échec de la restauration du snapshot.",
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDeleteSnapshot = async (snapshotId: string): Promise<void> => {
+    setErrorMsg(null);
+    setIsBusy(true);
+    try {
+      await onDeleteSnapshot(snapshotId);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? error.message
+          : "Échec de la suppression du snapshot.",
+      );
     } finally {
       setIsBusy(false);
     }
@@ -149,9 +179,10 @@ export function ImportExportModal({
             </div>
           </div>
           <button
+            type="button"
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-white"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -168,7 +199,7 @@ export function ImportExportModal({
               <button
                 type="button"
                 onClick={onExportJson}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200"
               >
                 <Download className="w-3.5 h-3.5" />
                 Exporter la base JSON
@@ -261,7 +292,7 @@ export function ImportExportModal({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleApplyImport()}
-                  className={`w-full py-2 rounded-xl text-xs font-bold text-slate-900 dark:text-white disabled:opacity-50 ${
+                  className={`w-full py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 ${
                     importMode === "replace"
                       ? "bg-rose-600 hover:bg-rose-500"
                       : "bg-emerald-600 hover:bg-emerald-500"
@@ -325,7 +356,8 @@ export function ImportExportModal({
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => void onDeleteSnapshot(snap.id)}
+                        aria-label="Supprimer ce snapshot"
+                        onClick={() => void handleDeleteSnapshot(snap.id)}
                         className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"
                         title="Supprimer ce snapshot"
                       >

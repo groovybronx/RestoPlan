@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  clearDatabaseAsync,
   createDefaultDatabase,
   createEmptyDatabase,
   createSnapshot,
@@ -44,6 +45,22 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
   const [storageError, setStorageError] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>([]);
   const skipNextPersistRef = useRef<boolean>(true);
+  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const dbRef = useRef<Database>(db);
+
+  useEffect(() => {
+    dbRef.current = db;
+  }, [db]);
+
+  const enqueuePersist = useCallback((nextDb: Database): Promise<void> => {
+    const nextTask = persistQueueRef.current
+      .catch(() => {
+        // Keep queue alive after a prior failed write (error already surfaced).
+      })
+      .then(() => saveDatabaseAsync(nextDb));
+    persistQueueRef.current = nextTask;
+    return nextTask;
+  }, []);
 
   const refreshSnapshots = useCallback(async (): Promise<void> => {
     try {
@@ -93,31 +110,32 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       skipNextPersistRef.current = false;
       return;
     }
-    void saveDatabaseAsync(db).catch((error) => {
+    void enqueuePersist(db).catch((error) => {
       console.error("Failed to persist database to IndexedDB:", error);
       setStorageError("Impossible d'enregistrer les données dans IndexedDB.");
     });
-  }, [db, isHydrated, needsOnboarding]);
+  }, [db, enqueuePersist, isHydrated, needsOnboarding]);
 
   const saveSnapshotNow = useCallback(
     async (reason: string): Promise<void> => {
-      await createSnapshot(db, reason);
+      await createSnapshot(dbRef.current, reason);
       await refreshSnapshots();
     },
-    [db, refreshSnapshots],
+    [refreshSnapshots],
   );
 
   const restoreSnapshot = useCallback(
     async (snapshot: DatabaseSnapshot): Promise<void> => {
-      await createSnapshot(db, "Sauvegarde auto avant restauration");
-      skipNextPersistRef.current = false;
+      await createSnapshot(dbRef.current, "Sauvegarde auto avant restauration");
+      await enqueuePersist(snapshot.data);
+      await setOnboardingCompleted(true);
+      skipNextPersistRef.current = true;
+      dbRef.current = snapshot.data;
       setDb(snapshot.data);
       setNeedsOnboarding(false);
-      await saveDatabaseAsync(snapshot.data);
-      await setOnboardingCompleted(true);
       await refreshSnapshots();
     },
-    [db, refreshSnapshots],
+    [enqueuePersist, refreshSnapshots],
   );
 
   const removeSnapshot = useCallback(
@@ -134,9 +152,10 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       mode: ImportMode,
       mergeHints?: ImportMergeHints,
     ): Promise<void> => {
+      const currentDb = dbRef.current;
       if (!needsOnboarding) {
         await createSnapshot(
-          db,
+          currentDb,
           mode === "replace"
             ? "Sauvegarde auto avant import (remplacement)"
             : "Sauvegarde auto avant import (fusion)",
@@ -144,51 +163,67 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
       }
       const next = needsOnboarding
         ? incoming
-        : applyDatabaseImport(db, incoming, mode, mergeHints);
+        : applyDatabaseImport(currentDb, incoming, mode, mergeHints);
+      await enqueuePersist(next);
+      await setOnboardingCompleted(true);
+      skipNextPersistRef.current = true;
+      dbRef.current = next;
       setDb(next);
       setNeedsOnboarding(false);
-      await saveDatabaseAsync(next);
-      await setOnboardingCompleted(true);
       await refreshSnapshots();
     },
-    [db, needsOnboarding, refreshSnapshots],
+    [enqueuePersist, needsOnboarding, refreshSnapshots],
   );
 
   const completeOnboarding = useCallback(
     async (initialDb: Database): Promise<void> => {
-      skipNextPersistRef.current = false;
+      await enqueuePersist(initialDb);
+      await setOnboardingCompleted(true);
+      skipNextPersistRef.current = true;
+      dbRef.current = initialDb;
       setDb(initialDb);
       setNeedsOnboarding(false);
-      await saveDatabaseAsync(initialDb);
-      await setOnboardingCompleted(true);
       await refreshSnapshots();
     },
-    [refreshSnapshots],
+    [enqueuePersist, refreshSnapshots],
   );
 
   const loadDemoDatabase = useCallback(async (): Promise<void> => {
     if (!needsOnboarding) {
-      await createSnapshot(db, "Sauvegarde auto avant chargement démo");
+      await createSnapshot(
+        dbRef.current,
+        "Sauvegarde auto avant chargement démo",
+      );
     }
     const demo = createDefaultDatabase();
-    skipNextPersistRef.current = false;
+    await enqueuePersist(demo);
+    await setOnboardingCompleted(true);
+    skipNextPersistRef.current = true;
+    dbRef.current = demo;
     setDb(demo);
     setNeedsOnboarding(false);
-    await saveDatabaseAsync(demo);
-    await setOnboardingCompleted(true);
     await refreshSnapshots();
-  }, [db, needsOnboarding, refreshSnapshots]);
+  }, [enqueuePersist, needsOnboarding, refreshSnapshots]);
 
   const resetToOnboarding = useCallback(async (): Promise<void> => {
-    if (db.employees.length > 0 || db.shifts.length > 0) {
-      await createSnapshot(db, "Sauvegarde auto avant nouvel onboarding");
+    const currentDb = dbRef.current;
+    if (currentDb.employees.length > 0 || currentDb.shifts.length > 0) {
+      await createSnapshot(
+        currentDb,
+        "Sauvegarde auto avant nouvel onboarding",
+      );
     }
+    await persistQueueRef.current.catch(() => {
+      // Wait for any in-flight write to settle before clearing tables.
+    });
+    await clearDatabaseAsync();
+    const empty = createEmptyDatabase();
     skipNextPersistRef.current = true;
-    await setOnboardingCompleted(false);
-    setDb(createEmptyDatabase());
+    dbRef.current = empty;
+    setDb(empty);
     setNeedsOnboarding(true);
     await refreshSnapshots();
-  }, [db, refreshSnapshots]);
+  }, [refreshSnapshots]);
 
   const dismissStorageError = useCallback((): void => {
     setStorageError(null);
