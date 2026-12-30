@@ -10,16 +10,19 @@ import {
   Wine,
 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useState } from "react";
-import { DEFAULT_ROLES, DEFAULT_SETTINGS } from "../data/defaults";
+import {
+  createEmptyDatabase,
+  DEFAULT_ROLES,
+  DEFAULT_SETTINGS,
+} from "../data/defaults";
 import { ROLE_COLOR_PALETTE } from "../styles/palette";
-import { createEmptyDatabase } from "../storage/database";
-import { parseImportJsonText } from "../storage/importExport";
 import type {
   Database,
   Department,
   Employee,
   EmployeeStatus,
   OperationMode,
+  ParseImportOutcome,
   Role,
 } from "../types";
 import { generateId } from "../utils/time";
@@ -27,12 +30,14 @@ import { generateId } from "../utils/time";
 interface OnboardingWizardProps {
   onComplete: (initialDb: Database) => Promise<void>;
   onLoadDemo: () => Promise<void>;
+  onParseImportJson: (text: string) => ParseImportOutcome;
   onImportJson: (incoming: Database) => Promise<void>;
 }
 
 export function OnboardingWizard({
   onComplete,
   onLoadDemo,
+  onParseImportJson,
   onImportJson,
 }: OnboardingWizardProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -202,7 +207,7 @@ export function OnboardingWizard({
     const reader = new FileReader();
     reader.onload = () => {
       const text = typeof reader.result === "string" ? reader.result : "";
-      const parsed = parseImportJsonText(text);
+      const parsed = onParseImportJson(text);
       if (!parsed.ok) {
         setImportError(parsed.error);
         return;

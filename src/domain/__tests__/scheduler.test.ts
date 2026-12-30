@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAnalytics } from "../analytics";
 import { autoPlanWeek, fillGapsWithExtras } from "../scheduler";
-import { createDefaultDatabase } from "../../storage/database";
+import { createDefaultDatabase } from "../../data/defaults";
 import type { Database, HalfDayConfig, ServiceType } from "../../types";
 import { getWeekDates, parseISODate } from "../../utils/time";
 

@@ -161,6 +161,34 @@ export interface DatabaseSnapshot {
   data: Database;
 }
 
+/**
+ * Tracks which optional sections were actually provided by an imported file,
+ * so merge mode does not overwrite customized settings or roles with defaults.
+ */
+export interface ImportMergeHints {
+  settingsPatch: Partial<Settings>;
+  hasRoles: boolean;
+}
+
+export interface ParseImportResult {
+  ok: true;
+  database: Database;
+  mergeHints: ImportMergeHints;
+  counts: {
+    roles: number;
+    employees: number;
+    shifts: number;
+    absences: number;
+  };
+}
+
+export interface ParseImportError {
+  ok: false;
+  error: string;
+}
+
+export type ParseImportOutcome = ParseImportResult | ParseImportError;
+
 export interface ScheduleAlert {
   id: string;
   severity: AlertSeverity;

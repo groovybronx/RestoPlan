@@ -5,8 +5,12 @@ import type {
   Database,
   Employee,
   HalfDayConfig,
+  ImportMergeHints,
   ImportMode,
   OperationMode,
+  ParseImportError,
+  ParseImportOutcome,
+  ParseImportResult,
   Role,
   ServiceType,
   Settings,
@@ -284,35 +288,7 @@ function hasId(
   return isRecord(value) && isString(value.id) && value.id.trim().length > 0;
 }
 
-/**
- * Tracks which optional sections were actually provided by the imported file,
- * so merge mode does not overwrite customized settings or roles with defaults.
- */
-export interface ImportMergeHints {
-  settingsPatch: Partial<Settings>;
-  hasRoles: boolean;
-}
-
-export interface ParseImportResult {
-  ok: true;
-  database: Database;
-  mergeHints: ImportMergeHints;
-  counts: {
-    roles: number;
-    employees: number;
-    shifts: number;
-    absences: number;
-  };
-}
-
-export interface ParseImportError {
-  ok: false;
-  error: string;
-}
-
-export function validateDatabasePayload(
-  raw: unknown,
-): ParseImportResult | ParseImportError {
+export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
   if (!isRecord(raw)) {
     return {
       ok: false,

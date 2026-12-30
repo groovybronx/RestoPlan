@@ -8,31 +8,50 @@ Pure business logic lives inside `src/domain/` with zero React or IndexedDB impo
 - `CONTINU`: single continuous service (`MIDI` slot key).
 - `MIXTE`: supports both `MIDI` and `SOIR` configurations per day.
 
+## Configurable HCR Labour Rules (`Settings`)
+
+Rules are stored in `Settings` (editable live in `SettingsView` and during `OnboardingWizard`) rather than hardcoded:
+
+- **Daily rest** (`enableDailyRestRule`, `minDailyRestHours`): minimum rest duration between a `SOIR` shift and the following day's `MIDI` shift (default `11h`).
+- **Daily amplitude** (`enableDailyAmplitudeRule`, `maxDailyAmplitudeHours`): maximum total span between first shift start and last shift end on a given day, breaks/splits included (`calculateDailyAmplitudeHours()`).
+- **Meal break deduction** (`enableMealBreak`, `defaultBreakMinutes`): automatically deducts break minutes from effective shift duration (`calculateEffectiveDurationHours()`), with optional per-shift override via `Shift.breakMinutes` (`resolveShiftBreakMinutes()`).
+- **Weekly rest** (`minWeeklyRestDays`, `requireConsecutiveRestDays`): minimum rest days per week for `CONTRACT` staff, with optional consecutive-days enforcement.
+
 ## Auto-Scheduling (`src/domain/scheduler.ts`)
 
-- `autoPlanWeek()`: generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, recurring unavailabilities, and configured rest rules.
+- `autoPlanWeek()`: generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, fixed rest days, meal breaks, and configured rest/amplitude rules. Uses `ShiftBook` (`src/domain/shiftBook.ts`) as an indexed in-memory shift ledger (`add`, `reassign`, `weeklyHours`, `dailyHours`, `isBooked`, `findWorked`, `assignedCount`).
 - `fillGapsWithExtras()`: fills remaining `understaffedSlots` using available `EXTRA` staff without replacing existing worked shifts.
 - `copyPreviousWeekShifts()`: duplicates shifts from the previous Monday week into the active week.
 
-## Absences & Unavailabilities (`src/domain/absences.ts`)
+## Absences & Fixed Rest Days (`src/domain/absences.ts`)
 
 - **Date-range absences**: inclusive range (`startDate <= dateIso && dateIso <= endDate`) for `CONGE_PAYE` (`CP`), `MALADIE` (`AM`), and `REPOS_EXC` (`RE`).
-- **Recurring unavailabilities**: matched by `(employeeId, dayOfWeek, service)`.
-- `getEmployeeSlotBlockReason()` returns a `SlotBlockReason` (`ABSENCE` or `UNAVAILABLE`) with display labels (`short`, `label`, `detail`).
+- **Fixed rest days**: per-employee recurring weekly days off (`Employee.fixedRestDays`, `0` = Monday .. `6` = Sunday), checked via `isFixedRestDay()`.
+- `getEmployeeSlotBlockReason()` returns a `SlotBlockReason` (`kind: "ABSENCE" | "FIXED_REST"`) with display labels (`short`, `label`, `detail` — e.g. `RF` / `Repos fixe` for fixed rest days).
 - `validateShiftDrop()` strictly validates drag-and-drop moves and copies across:
   1. Open service check (`isSlotOpen`)
   2. Source-equals-target guard (in move mode)
-  3. Absence / unavailability check (for `WORKED` shifts)
+  3. Absence / fixed rest day check (for `WORKED` shifts)
   4. Required skill check (for `WORKED` shifts)
   5. Duplicate shift check on target `(employeeId, dateIso, service)`
+
+## Smart Candidate Ranking (`src/domain/assignment.ts`)
+
+- `rankCandidatesForSlot()` ranks employees for an unassigned slot (powering `QuickAssignModal`) while reading all legal thresholds directly from `settings`:
+  1. Available candidates before blocked ones (blocked reasons include absences, fixed rest days, daily/weekly hour caps, daily rest, and daily amplitude).
+  2. Employees with the matching role skill before fallback employees.
+  3. `CONTRACT` employees with a positive weekly contract deficit first (largest deficit first).
+  4. Higher skill priority (`#1` before `#2`).
+  5. `CONTRACT` before `EXTRA`.
+  6. Fewer weekly hours first (equity), then alphabetical by first name.
 
 ## Analytics & Alerts (`src/domain/analytics.ts`)
 
 - `computeAnalytics()` computes:
-  - `employeeHours`, `employeeDailyHours`, `employeeRestDays`
+  - `employeeHours`, `employeeDailyHours` (net of resolved meal breaks), and `employeeRestDays`
   - `roleStats` (needed vs planned hours/slots, extra hours)
   - `understaffedSlots` (feeds both `PlanningByRoleView` and the `Non assignés` row in `PlanningByEmployeeView`)
-  - `alerts` (`WARNING` / `ERROR`): understaffed slots, daily/weekly caps, rest rules, and absence conflicts
+  - `alerts` (`WARNING` / `ERROR`): understaffed slots, weekly/daily hour caps, contract overtime, weekly/consecutive rest rules, daily rest (`ERROR`), daily amplitude (`ERROR`), and absence or fixed-rest-day conflicts (`ERROR`)
   - `weekFactor` scales contract/needed targets for `DAY` (`1/7`), `WEEK` (`1`), and `MONTH` (`daysInMonth / 7`).
 
 ## Lock & Publish Enforcement (`src/hooks/usePlanningActions.ts`)
@@ -43,11 +62,13 @@ Pure business logic lives inside `src/domain/` with zero React or IndexedDB impo
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `107` tests across `6` test files:
+Run `npm test` (Vitest) to execute `117` tests across `8` test files:
 
 - `src/utils/__tests__/time.test.ts`
 - `src/domain/__tests__/absences.test.ts`
 - `src/domain/__tests__/analytics.test.ts`
+- `src/domain/__tests__/assignment.test.ts`
 - `src/domain/__tests__/scheduler.test.ts`
 - `src/domain/__tests__/schedulerInvariants.test.ts` (property-based invariants)
+- `src/domain/__tests__/shiftBook.test.ts`
 - `src/storage/__tests__/importExport.test.ts`

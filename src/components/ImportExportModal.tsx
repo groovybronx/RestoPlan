@@ -11,17 +11,20 @@ import {
   X,
 } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import {
-  type ImportMergeHints,
-  parseImportJsonText,
-  type ParseImportResult,
-} from "../storage/importExport";
-import type { Database, DatabaseSnapshot, ImportMode } from "../types";
+import type {
+  Database,
+  DatabaseSnapshot,
+  ImportMergeHints,
+  ImportMode,
+  ParseImportOutcome,
+  ParseImportResult,
+} from "../types";
 
 interface ImportExportModalProps {
   snapshots: DatabaseSnapshot[];
   onClose: () => void;
   onExportJson: () => void;
+  onParseImportJson: (text: string) => ParseImportOutcome;
   onImportDatabase: (
     incoming: Database,
     mode: ImportMode,
@@ -36,6 +39,7 @@ export function ImportExportModal({
   snapshots,
   onClose,
   onExportJson,
+  onParseImportJson,
   onImportDatabase,
   onCreateSnapshot,
   onRestoreSnapshot,
@@ -74,7 +78,7 @@ export function ImportExportModal({
       if (readRequestIdRef.current !== requestId) return;
       activeReaderRef.current = null;
       const content = typeof reader.result === "string" ? reader.result : "";
-      const result = parseImportJsonText(content);
+      const result = onParseImportJson(content);
       if (!result.ok) {
         setErrorMsg(result.error);
         return;

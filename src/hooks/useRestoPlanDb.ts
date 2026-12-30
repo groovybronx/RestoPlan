@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createDefaultDatabase, createEmptyDatabase } from "../data/defaults";
 import {
   clearDatabaseAsync,
-  createDefaultDatabase,
-  createEmptyDatabase,
   createSnapshot,
   deleteSnapshot,
   listSnapshots,
@@ -10,11 +9,13 @@ import {
   saveDatabaseAsync,
   setOnboardingCompleted,
 } from "../storage/database";
-import {
-  applyDatabaseImport,
-  type ImportMergeHints,
-} from "../storage/importExport";
-import type { Database, DatabaseSnapshot, ImportMode } from "../types";
+import { applyDatabaseImport } from "../storage/importExport";
+import type {
+  Database,
+  DatabaseSnapshot,
+  ImportMergeHints,
+  ImportMode,
+} from "../types";
 
 export interface UseRestoPlanDbResult {
   db: Database;

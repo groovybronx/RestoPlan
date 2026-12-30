@@ -1,4 +1,5 @@
 import type {
+  Database,
   Employee,
   HalfDayConfig,
   Role,
@@ -765,4 +766,28 @@ export function buildDefaultShifts(): Shift[] {
       status: "WORKED",
     },
   ];
+}
+
+export function createEmptyDatabase(
+  settingsOverride?: Partial<Settings>,
+  rolesOverride?: Role[],
+  employeesOverride?: Employee[],
+): Database {
+  return {
+    settings: { ...DEFAULT_SETTINGS, ...settingsOverride },
+    roles: rolesOverride ?? DEFAULT_ROLES,
+    employees: employeesOverride ?? [],
+    shifts: [],
+    absences: [],
+  };
+}
+
+export function createDefaultDatabase(): Database {
+  return {
+    settings: DEFAULT_SETTINGS,
+    roles: DEFAULT_ROLES,
+    employees: DEFAULT_EMPLOYEES,
+    shifts: buildDefaultShifts(),
+    absences: [],
+  };
 }

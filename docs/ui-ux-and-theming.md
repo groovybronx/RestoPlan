@@ -1,6 +1,6 @@
 # UI/UX, Views & Theming
 
-RestoPlan uses a light-first scheduling workspace inspired by modern restaurant ops tools, with full dark-mode parity.
+RestoPlan uses a light-first scheduling workspace inspired by modern restaurant ops tools, with full dark-mode parity and centralized design tokens.
 
 ## Navigation Shell
 
@@ -10,12 +10,13 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
   - Center: `Jour | Semaine | Mois` segmented tabs.
   - Right: `Undo`, `Redo`, `Auto-planifier`, `Alertes` counter pill, overflow menu (`⋮`: `Combler Extras`, `Copier semaine précédente`, `Sauvegardes & Import/Export`, `Exporter JSON`, `Imprimer`, `Assistant de configuration`), and primary `Publier le planning` / `Publié · Brouillon` CTA.
 
-## Planning Views
+## Planning Views & Modals
 
 - **`src/components/PlanningByEmployeeView.tsx`** (`WEEK` / `EMPLOYEE`):
   - Corner `Employés | Postes` toggle.
   - `Non assignés` row at the top displaying `understaffedSlots`; chips are clickable (`QuickAssignModal`) and draggable onto employees.
-  - One cell per day per employee with stacked pastel shift cards (left role accent bar, start–end time, duration, `Sun`/`Moon` Midi/Soir icon, conflict `!` badge, hover `+` action on empty unlocked cells).
+  - One cell per day per employee with stacked pastel shift cards (left role accent bar, start–end time, effective duration, `Sun`/`Moon` Midi/Soir icon, conflict `!` badge, hover `+` action on empty unlocked cells).
+  - Blocked slots (absences and fixed rest days) render distinct badges, icons, and `.rp-rest-hatch` styling.
   - Department-tinted initials avatars (`SALLE` sky / `CUISINE` amber).
   - Per-day lock/unlock toggle (`Lock` / `LockOpen`).
   - Sticky right `Total` column showing worked hours (`HHhMM`) and delta vs weekly contract (`+`/`-`/`OK`/`Extra`).
@@ -23,17 +24,26 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 - **`src/components/PlanningByRoleView.tsx`** (`WEEK` / `ROLE`): role-centric matrix with quick-assign buttons for understaffed slots and per-day locks.
 - **`src/components/DayTimelineView.tsx`** (`DAY`): hourly timeline (`08h → 02h`) with proportionally positioned shift bars, click-to-create/edit, per-day lock toggle, and hourly headcount footer.
 - **`src/components/MonthOverviewView.tsx`** (`MONTH`): monthly calendar overview jumping straight into any week.
+- **`src/components/ShiftModal.tsx`**: create/edit shifts with status selection, per-shift meal break override (`breakMinutes`), and reusable **Shift Templates** (apply matching service template, save current shift as template, delete template).
+- **`src/components/QuickAssignModal.tsx`**: smart candidate picker powered by `rankCandidatesForSlot()`, displaying contract deficits, weekly hours, skill match, and explicit block reasons.
 
-## Theming & Contrast (`src/index.css`, `src/hooks/useTheme.ts`)
+## Team, Settings & Onboarding Views
 
-- Tailwind CSS v4 with `@custom-variant dark (&:where(.dark, .dark *));`.
-- Theme preference (`"light"` default or `"dark"`) is persisted in `localStorage["restoplan_theme"]` and toggles the `.dark` class on `<html>`.
-- Semantic CSS custom properties (`--rp-bg-app`, `--rp-bg-surface`, `--rp-bg-subtle`, `--rp-bg-muted`, `--rp-bg-hover`, `--rp-border`, `--rp-text-primary`, `--rp-text-secondary`, `--rp-text-muted`, `--rp-today-bg`) drive core surfaces.
-- `STATUS_META` (`src/data/defaults.ts`) and alert/modal surfaces use high-contrast text in light mode (`*-800`/`*-900`) paired with `dark:*` variants.
+- **`src/components/TeamView.tsx`**: redesigned roster workspace with `cards` / `table` view toggle, status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`).
+- **`src/components/EmployeeDetailDrawer.tsx`**: 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, `fixedRestDays` configuration, absence management, and shift-book sharing/printing.
+- **`src/components/SettingsView.tsx`**: live-saved establishment settings, operation mode, configurable HCR vigilance rules (daily rest, daily amplitude, meal break deduction, weekly/consecutive rest), role management (including `isManager`), and per-half-day opening/headcount matrix.
+- **`src/components/OnboardingWizard.tsx`**: 3-step initial setup (restaurant & HCR rules, default/custom roles, optional first employees) plus JSON backup import or demo dataset loader.
+
+## Design Tokens, Recipes & Theming
+
+- **`src/styles/tokens.css`**: centralized semantic CSS custom properties (`--rp-*` for surfaces, borders, typography, brand accent, toast/banner feedback, and rest-hatch patterns) across `:root` (light), `.dark`, and `@media print`, bridged to Tailwind CSS v4 via `@theme inline` (`bg-app`, `bg-surface`, `bg-subtle`, `bg-muted`, `bg-hover`, `border-border`, `border-border-strong`, `text-fg`, `text-fg-secondary`, `text-fg-muted`, `bg-accent`, `bg-today`, etc.).
+- **`src/styles/palette.ts`**: pure JS color tokens (`FALLBACK_ROLE_COLOR`, `FALLBACK_ROLE_TEXT_COLOR`, `FALLBACK_ACCENT_COLOR`, `CONFLICT_COLOR`, `ROLE_COLOR_PALETTE`) used for dynamic role styling and fallbacks.
+- **`src/index.css`**: imports Tailwind v4 and `tokens.css`, enables `@custom-variant dark (&:where(.dark, .dark *));`, styles thin scrollbars, and provides reusable `@layer components` recipes (`.rp-card`, `.rp-card-subtle`, `.rp-modal-panel`, `.rp-grid-frame`, `.rp-input`, `.rp-input-sm`, `.rp-btn-primary`, `.rp-btn-secondary`, `.rp-btn-danger`, `.rp-rest-hatch`).
+- **`src/hooks/useTheme.ts`**: persists `"light"` (default) or `"dark"` in `localStorage["restoplan_theme"]` and toggles the `.dark` class on `<html>`.
 
 ## Accessibility & Print
 
 - All modals and drawers use `src/components/Modal.tsx` (`<dialog>`).
 - Icon-only controls carry descriptive `aria-label` attributes.
 - Drag & drop supports both `PointerSensor` (6px activation distance) and `KeyboardSensor`.
-- `@media print` forces light mode, hides `.no-print` chrome (sidebar, toolbar, lock icons), and renders `.print-clean` tables.
+- `@media print` forces light-mode tokens, hides `.no-print` chrome (sidebar, toolbar, lock icons), and renders `.print-clean` tables.
