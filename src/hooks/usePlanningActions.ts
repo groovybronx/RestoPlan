@@ -335,7 +335,6 @@ export function usePlanningActions({
       isCopy,
       allShifts: db.shifts,
       absences: db.absences,
-      unavailabilities: db.unavailabilities,
     });
     if (!validation.allowed) {
       showToast(

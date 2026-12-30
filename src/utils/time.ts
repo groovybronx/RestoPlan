@@ -128,6 +128,61 @@ export function calculateDurationHours(
   return Math.round(((end - start) / 60) * 100) / 100;
 }
 
+/** Resolves effective break minutes for a worked shift (per-shift override wins). */
+export function resolveShiftBreakMinutes(
+  shiftBreakMinutes: number | undefined,
+  enableMealBreak: boolean,
+  defaultBreakMinutes: number,
+): number {
+  if (shiftBreakMinutes !== undefined && Number.isFinite(shiftBreakMinutes)) {
+    return Math.max(0, Math.round(shiftBreakMinutes));
+  }
+  if (!enableMealBreak || !Number.isFinite(defaultBreakMinutes)) {
+    return 0;
+  }
+  return Math.max(0, Math.round(defaultBreakMinutes));
+}
+
+/** Calculates net worked hours after subtracting meal break minutes (clamped to >= 0). */
+export function calculateEffectiveDurationHours(
+  startTime: string,
+  endTime: string,
+  breakMinutes: number,
+): number {
+  const start = parseTimeToMinutes(startTime);
+  let end = parseTimeToMinutes(endTime);
+  if (end <= start) {
+    end += 24 * 60;
+  }
+  const safeBreak = Number.isFinite(breakMinutes)
+    ? Math.max(0, breakMinutes)
+    : 0;
+  const netMinutes = Math.max(0, end - start - safeBreak);
+  return Math.round((netMinutes / 60) * 100) / 100;
+}
+
+/** Calculates total daily amplitude in hours (first start to last end, breaks/splits included). */
+export function calculateDailyAmplitudeHours(
+  shifts: Array<{ startTime: string; endTime: string }>,
+): number {
+  if (shifts.length === 0) return 0;
+  let earliestStart = Infinity;
+  let latestEnd = -Infinity;
+  for (const s of shifts) {
+    const start = parseTimeToMinutes(s.startTime);
+    let end = parseTimeToMinutes(s.endTime);
+    if (end <= start) {
+      end += 24 * 60;
+    }
+    if (start < earliestStart) earliestStart = start;
+    if (end > latestEnd) latestEnd = end;
+  }
+  if (!Number.isFinite(earliestStart) || !Number.isFinite(latestEnd)) {
+    return 0;
+  }
+  return Math.round(((latestEnd - earliestStart) / 60) * 100) / 100;
+}
+
 export function formatHours(hours: number): string {
   const rounded = Math.round(hours * 10) / 10;
   return Number.isInteger(rounded)

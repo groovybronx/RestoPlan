@@ -7,11 +7,11 @@ import type {
   HalfDayConfig,
   ImportMode,
   OperationMode,
-  RecurringUnavailability,
   Role,
   ServiceType,
   Settings,
   Shift,
+  ShiftTemplate,
 } from "../types";
 
 const VALID_ABSENCE_TYPES: ReadonlySet<string> = new Set<AbsenceType>([
@@ -131,6 +131,48 @@ function validateSettingsPatch(
       };
     }
     patch.minDailyRestHours = raw.minDailyRestHours;
+  }
+  if (raw.enableDailyAmplitudeRule !== undefined) {
+    if (!isBoolean(raw.enableDailyAmplitudeRule)) {
+      return {
+        ok: false,
+        error: "settings.enableDailyAmplitudeRule doit être un booléen.",
+      };
+    }
+    patch.enableDailyAmplitudeRule = raw.enableDailyAmplitudeRule;
+  }
+  if (raw.maxDailyAmplitudeHours !== undefined) {
+    if (
+      !isFiniteNumber(raw.maxDailyAmplitudeHours) ||
+      raw.maxDailyAmplitudeHours < 0
+    ) {
+      return {
+        ok: false,
+        error: "settings.maxDailyAmplitudeHours doit être un nombre positif.",
+      };
+    }
+    patch.maxDailyAmplitudeHours = raw.maxDailyAmplitudeHours;
+  }
+  if (raw.enableMealBreak !== undefined) {
+    if (!isBoolean(raw.enableMealBreak)) {
+      return {
+        ok: false,
+        error: "settings.enableMealBreak doit être un booléen.",
+      };
+    }
+    patch.enableMealBreak = raw.enableMealBreak;
+  }
+  if (raw.defaultBreakMinutes !== undefined) {
+    if (
+      !isFiniteNumber(raw.defaultBreakMinutes) ||
+      raw.defaultBreakMinutes < 0
+    ) {
+      return {
+        ok: false,
+        error: "settings.defaultBreakMinutes doit être un nombre positif.",
+      };
+    }
+    patch.defaultBreakMinutes = Math.round(raw.defaultBreakMinutes);
   }
   if (raw.minWeeklyRestDays !== undefined) {
     if (!isFiniteNumber(raw.minWeeklyRestDays) || raw.minWeeklyRestDays < 0) {
@@ -260,7 +302,6 @@ export interface ParseImportResult {
     employees: number;
     shifts: number;
     absences: number;
-    unavailabilities: number;
   };
 }
 
@@ -311,29 +352,38 @@ export function validateDatabasePayload(
   if (raw.absences !== undefined && !Array.isArray(raw.absences)) {
     return { ok: false, error: "Le champ 'absences' doit être un tableau." };
   }
+
+  const rawRoles = Array.isArray(raw.roles) ? raw.roles : [];
   if (
-    raw.unavailabilities !== undefined &&
-    !Array.isArray(raw.unavailabilities)
+    rawRoles.some(
+      (r) =>
+        !hasId(r) || (r.isManager !== undefined && !isBoolean(r.isManager)),
+    )
   ) {
     return {
       ok: false,
-      error: "Le champ 'unavailabilities' doit être un tableau.",
-    };
-  }
-
-  const rawRoles = Array.isArray(raw.roles) ? raw.roles : [];
-  if (rawRoles.some((r) => !hasId(r))) {
-    return {
-      ok: false,
-      error: "Chaque rôle importé doit posséder un identifiant 'id'.",
+      error:
+        "Chaque rôle importé doit posséder un identifiant 'id' (et 'isManager' booléen si présent).",
     };
   }
 
   const rawEmployees = Array.isArray(raw.employees) ? raw.employees : [];
-  if (rawEmployees.some((e) => !hasId(e))) {
+  if (
+    rawEmployees.some(
+      (e) =>
+        !hasId(e) ||
+        (e.fixedRestDays !== undefined &&
+          (!Array.isArray(e.fixedRestDays) ||
+            e.fixedRestDays.some(
+              (d) =>
+                !isFiniteNumber(d) || !Number.isInteger(d) || d < 0 || d > 6,
+            ))),
+    )
+  ) {
     return {
       ok: false,
-      error: "Chaque employé importé doit posséder un identifiant 'id'.",
+      error:
+        "Chaque employé importé doit posséder un identifiant 'id' (et 'fixedRestDays' entre 0 et 6 si présent).",
     };
   }
 
@@ -345,13 +395,15 @@ export function validateDatabasePayload(
         !isRecord(s) ||
         !isIsoDateString(s.date) ||
         (s.startTime !== undefined && !isTimeString(s.startTime)) ||
-        (s.endTime !== undefined && !isTimeString(s.endTime)),
+        (s.endTime !== undefined && !isTimeString(s.endTime)) ||
+        (s.breakMinutes !== undefined &&
+          (!isFiniteNumber(s.breakMinutes) || s.breakMinutes < 0)),
     )
   ) {
     return {
       ok: false,
       error:
-        "Chaque shift importé doit posséder 'id', une 'date' ISO (AAAA-MM-JJ) et des horaires valides (HH:MM).",
+        "Chaque shift importé doit posséder 'id', une 'date' ISO (AAAA-MM-JJ), des horaires valides (HH:MM) et une pause valide si présente.",
     };
   }
 
@@ -375,18 +427,34 @@ export function validateDatabasePayload(
     };
   }
 
-  const rawUnavailabilities = Array.isArray(raw.unavailabilities)
-    ? raw.unavailabilities
+  if (raw.shiftTemplates !== undefined && !Array.isArray(raw.shiftTemplates)) {
+    return {
+      ok: false,
+      error: "Le champ 'shiftTemplates' doit être un tableau.",
+    };
+  }
+  const rawShiftTemplates = Array.isArray(raw.shiftTemplates)
+    ? raw.shiftTemplates
     : [];
   if (
-    rawUnavailabilities.some(
-      (u) => !hasId(u) || !isRecord(u) || !isString(u.employeeId),
+    rawShiftTemplates.some(
+      (t) =>
+        !hasId(t) ||
+        !isRecord(t) ||
+        !isString(t.name) ||
+        t.name.trim().length === 0 ||
+        !isString(t.service) ||
+        !VALID_SERVICES.has(t.service) ||
+        !isTimeString(t.startTime) ||
+        !isTimeString(t.endTime) ||
+        (t.breakMinutes !== undefined &&
+          (!isFiniteNumber(t.breakMinutes) || t.breakMinutes < 0)),
     )
   ) {
     return {
       ok: false,
       error:
-        "Chaque indisponibilité importée doit posséder 'id' et 'employeeId'.",
+        "Chaque modèle de shift doit posséder 'id', 'name', 'service' (MIDI/SOIR) et des horaires valides (HH:MM).",
     };
   }
 
@@ -423,7 +491,7 @@ export function validateDatabasePayload(
     employees: rawEmployees as Employee[],
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
-    unavailabilities: rawUnavailabilities as RecurringUnavailability[],
+    shiftTemplates: rawShiftTemplates as ShiftTemplate[],
     lockedDates: Array.from(new Set(rawLockedDates as string[])),
     publishedWeeks: Array.from(new Set(rawPublishedWeeks as string[])),
   };
@@ -440,7 +508,6 @@ export function validateDatabasePayload(
       employees: database.employees.length,
       shifts: database.shifts.length,
       absences: database.absences.length,
-      unavailabilities: database.unavailabilities.length,
     },
   };
 }
@@ -495,9 +562,9 @@ export function applyDatabaseImport(
     employees: mergeById(current.employees, incoming.employees),
     shifts: mergeById(current.shifts, incoming.shifts),
     absences: mergeById(current.absences, incoming.absences),
-    unavailabilities: mergeById(
-      current.unavailabilities,
-      incoming.unavailabilities,
+    shiftTemplates: mergeById(
+      current.shiftTemplates ?? [],
+      incoming.shiftTemplates ?? [],
     ),
     lockedDates: Array.from(
       new Set([

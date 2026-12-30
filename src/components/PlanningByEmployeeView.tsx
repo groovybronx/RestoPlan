@@ -570,7 +570,6 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
       isCopy,
       allShifts: db.shifts,
       absences: db.absences,
-      unavailabilities: db.unavailabilities,
     });
     if (!validation.allowed) {
       onShiftDropRejected(validation.reason ?? "Déplacement non autorisé.");
@@ -659,21 +658,17 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 const isOpen = openServices.length > 0;
                 const isLocked = isWeekPublished || lockedDateSet.has(d.iso);
                 const shifts = shiftsByEmpDate.get(`${emp.id}_${d.iso}`) ?? [];
-                const serviceBlocks = openServices.map((svc) =>
-                  getEmployeeSlotBlockReason(
-                    db.absences,
-                    db.unavailabilities,
-                    emp.id,
-                    d.iso,
-                    d.dayOfWeek,
-                    svc,
-                  ),
-                );
-                const allOpenServicesBlocked =
-                  openServices.length > 0 && serviceBlocks.every(Boolean);
-                const blockLabel = allOpenServicesBlocked
-                  ? (serviceBlocks[0]?.short ?? null)
-                  : null;
+                const block =
+                  openServices.length > 0
+                    ? getEmployeeSlotBlockReason(
+                        db.absences,
+                        emp.id,
+                        d.iso,
+                        d.dayOfWeek,
+                        emp.fixedRestDays,
+                      )
+                    : null;
+                const blockLabel = block?.short ?? null;
 
                 return (
                   <DayCell

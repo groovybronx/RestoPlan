@@ -5,7 +5,6 @@ import {
   ArrowUp,
   Calendar,
   CalendarOff,
-  Clock,
   Plus,
   Printer,
   Share2,
@@ -24,11 +23,9 @@ import type {
   EmployeeDrawerTab,
   OperationMode,
   PeriodMode,
-  RecurringUnavailability,
   Role,
   RolesMap,
   ScheduleAnalytics,
-  ServiceType,
   Shift,
 } from "../types";
 import { DAYS, formatDateISO, formatHours, parseISODate } from "../utils/time";
@@ -44,15 +41,12 @@ interface EmployeeDetailDrawerProps {
   periodLabel: string;
   periodShifts: Shift[];
   absences: Absence[];
-  unavailabilities: RecurringUnavailability[];
-  activeServices: ServiceType[];
+  closedDays: number[];
   analytics: ScheduleAnalytics;
   operationMode: OperationMode;
   onSaveEmployee: (employee: EmployeeDraft) => void;
   onAddAbsence: (absence: Omit<Absence, "id">) => void;
   onDeleteAbsence: (absenceId: string) => void;
-  onAddUnavailability: (item: Omit<RecurringUnavailability, "id">) => void;
-  onDeleteUnavailability: (id: string) => void;
   onClose: () => void;
   onCopySuccess: () => void;
 }
@@ -66,12 +60,16 @@ function buildDraftFromEmployee(
     return {
       ...initialDraft,
       skills: initialDraft.skills.map((s) => ({ ...s })),
+      fixedRestDays: initialDraft.fixedRestDays
+        ? [...initialDraft.fixedRestDays]
+        : [],
     };
   }
   if (employee) {
     return {
       ...employee,
       skills: employee.skills.map((s) => ({ ...s })),
+      fixedRestDays: employee.fixedRestDays ? [...employee.fixedRestDays] : [],
     };
   }
   return {
@@ -82,6 +80,7 @@ function buildDraftFromEmployee(
     maxHoursPerDay: 10,
     maxHoursPerWeek: 48,
     skills: roles[0] ? [{ roleId: roles[0].id, priority: 1 }] : [],
+    fixedRestDays: [],
   };
 }
 
@@ -96,15 +95,12 @@ export function EmployeeDetailDrawer({
   periodLabel,
   periodShifts,
   absences,
-  unavailabilities,
-  activeServices,
+  closedDays,
   analytics,
   operationMode,
   onSaveEmployee,
   onAddAbsence,
   onDeleteAbsence,
-  onAddUnavailability,
-  onDeleteUnavailability,
   onClose,
   onCopySuccess,
 }: EmployeeDetailDrawerProps) {
@@ -131,11 +127,6 @@ export function EmployeeDetailDrawer({
   const [absStart, setAbsStart] = useState<string>(todayIso);
   const [absEnd, setAbsEnd] = useState<string>(todayIso);
   const [absNote, setAbsNote] = useState<string>("");
-
-  // Recurring unavailability form state
-  const [unavDay, setUnavDay] = useState<number>(0);
-  const [unavService, setUnavService] = useState<ServiceType>("SOIR");
-  const [unavNote, setUnavNote] = useState<string>("");
 
   if (!isCreate && !employee) return null;
 
@@ -184,6 +175,7 @@ export function EmployeeDetailDrawer({
         form.status === "EXTRA" ? null : Number(form.weeklyContractHours) || 35,
       maxHoursPerDay: Number(form.maxHoursPerDay) || 10,
       maxHoursPerWeek: Number(form.maxHoursPerWeek) || 48,
+      fixedRestDays: [...(form.fixedRestDays ?? [])].sort((a, b) => a - b),
       skills: sortedFormSkills,
     });
   };
@@ -201,15 +193,6 @@ export function EmployeeDetailDrawer({
     ? absences
         .filter((a) => a.employeeId === employee.id)
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    : [];
-
-  const empUnavailabilities = employee
-    ? unavailabilities
-        .filter((u) => u.employeeId === employee.id)
-        .sort(
-          (a, b) =>
-            a.dayOfWeek - b.dayOfWeek || a.service.localeCompare(b.service),
-        )
     : [];
 
   const totalH = employee ? (analytics.employeeHours[employee.id] ?? 0) : 0;
@@ -239,22 +222,6 @@ export function EmployeeDetailDrawer({
       note: absNote.trim() || undefined,
     });
     setAbsNote("");
-  };
-
-  const handleUnavailabilitySubmit = (e: FormEvent<HTMLFormElement>): void => {
-    e.preventDefault();
-    if (!employee) return;
-    const exists = empUnavailabilities.some(
-      (u) => u.dayOfWeek === unavDay && u.service === unavService,
-    );
-    if (exists) return;
-    onAddUnavailability({
-      employeeId: employee.id,
-      dayOfWeek: unavDay,
-      service: unavService,
-      note: unavNote.trim() || undefined,
-    });
-    setUnavNote("");
   };
 
   const handleCopyText = (): void => {
@@ -295,7 +262,7 @@ export function EmployeeDetailDrawer({
       });
   };
 
-  const absenceBadgeCount = empAbsences.length + empUnavailabilities.length;
+  const absenceBadgeCount = empAbsences.length;
 
   return (
     <Modal onClose={onClose} titleId="employee-drawer-title" variant="drawer">
@@ -376,7 +343,7 @@ export function EmployeeDetailDrawer({
               }`}
             >
               <CalendarOff className="w-3.5 h-3.5" />
-              Absences & Indispos
+              Absences & Congés
               {absenceBadgeCount > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-sky-500/20 text-sky-800 dark:text-sky-300">
                   {absenceBadgeCount}
@@ -697,6 +664,57 @@ export function EmployeeDetailDrawer({
 
               <div>
                 <label className="block text-xs text-slate-600 dark:text-slate-400 mb-2">
+                  Jours de repos fixes (journée entière figée)
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {DAYS.map((d) => {
+                    const isClosed = closedDays.includes(d.index);
+                    const isSelected = (form.fixedRestDays ?? []).includes(
+                      d.index,
+                    );
+                    const shortTwo = d.short.slice(0, 2);
+                    return (
+                      <button
+                        type="button"
+                        key={d.index}
+                        disabled={isClosed}
+                        aria-pressed={isSelected}
+                        aria-label={`${d.label}${isClosed ? " (fermé)" : isSelected ? " (repos fixe)" : ""}`}
+                        title={
+                          isClosed
+                            ? `${d.label} : établissement fermé`
+                            : isSelected
+                              ? `${d.label} : repos fixe (cliquer pour retirer)`
+                              : `Figer ${d.label} en repos fixe`
+                        }
+                        onClick={() => {
+                          const current = form.fixedRestDays ?? [];
+                          const next = isSelected
+                            ? current.filter((i) => i !== d.index)
+                            : [...current, d.index].sort((a, b) => a - b);
+                          setForm({ ...form, fixedRestDays: next });
+                        }}
+                        className={`w-10 h-10 rounded-full text-xs font-semibold border transition-all ${
+                          isClosed
+                            ? "bg-slate-100 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700/60 text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                            : isSelected
+                              ? "bg-blue-100 dark:bg-blue-500/20 border-blue-200 dark:border-blue-500/40 text-blue-700 dark:text-blue-300"
+                              : "bg-white dark:bg-[#0B0F19] border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-500"
+                        }`}
+                      >
+                        {shortTwo}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5">
+                  Les jours sélectionnés sont bloqués en auto-planning et
+                  signalés lors du drag &amp; drop ou de l'assignation rapide.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-600 dark:text-slate-400 mb-2">
                   Postes maîtrisés (cliquez pour ajouter/retirer)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -812,7 +830,7 @@ export function EmployeeDetailDrawer({
             </form>
           )}
 
-          {/* Tab 3: Absences & Recurring Unavailabilities */}
+          {/* Tab 3: Absences & Leave */}
           {!isCreate && activeTab === "absences" && employee && (
             <>
               <div className="space-y-2.5 bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
@@ -899,106 +917,6 @@ export function EmployeeDetailDrawer({
                     <button
                       type="submit"
                       className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Ajouter
-                    </button>
-                  </div>
-                </form>
-              </div>
-
-              <div className="space-y-2.5 bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                  <Clock className="w-3.5 h-3.5" />
-                  Indisponibilités récurrentes ({empUnavailabilities.length})
-                </div>
-
-                {empUnavailabilities.length > 0 && (
-                  <div className="space-y-1.5">
-                    {empUnavailabilities.map((u) => {
-                      const dayLabel =
-                        DAYS[u.dayOfWeek]?.label ?? `J${u.dayOfWeek}`;
-                      const srvLabel =
-                        u.service === "MIDI"
-                          ? operationMode === "CONTINU"
-                            ? "Continu"
-                            : "Midi"
-                          : "Soir";
-                      return (
-                        <div
-                          key={u.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <span className="text-slate-800 dark:text-slate-200 font-medium">
-                              {dayLabel} · {srvLabel}
-                            </span>
-                            {u.note && (
-                              <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1.5">
-                                — {u.note}
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteUnavailability(u.id)}
-                            aria-label="Supprimer l'indisponibilité"
-                            className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
-                            title="Supprimer l'indisponibilité"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <form
-                  onSubmit={handleUnavailabilitySubmit}
-                  className="space-y-2 pt-1"
-                >
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={unavDay}
-                      onChange={(e) => setUnavDay(Number(e.target.value))}
-                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
-                    >
-                      {DAYS.map((d) => (
-                        <option key={d.index} value={d.index}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={unavService}
-                      onChange={(e) =>
-                        setUnavService(e.target.value as ServiceType)
-                      }
-                      className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
-                    >
-                      {activeServices.map((srv) => (
-                        <option key={srv} value={srv}>
-                          {srv === "MIDI"
-                            ? operationMode === "CONTINU"
-                              ? "Continu"
-                              : "Midi"
-                            : "Soir"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Motif optionnel (ex: cours)"
-                      value={unavNote}
-                      onChange={(e) => setUnavNote(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white placeholder:text-slate-500"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Ajouter

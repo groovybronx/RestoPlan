@@ -9,12 +9,14 @@ import type {
 } from "../types";
 import {
   addDays,
-  calculateDurationHours,
+  calculateDailyAmplitudeHours,
+  calculateEffectiveDurationHours,
   formatDateISO,
   generateId,
   getWeekDates,
   parseISODate,
   parseTimeToMinutes,
+  resolveShiftBreakMinutes,
 } from "../utils/time";
 import { isEmployeeBlockedOnSlot } from "./absences";
 import {
@@ -67,6 +69,51 @@ function getRestMinutesBetweenSoirAndMidi(
   const normalizedEnd = endMin <= startMin ? endMin + 1440 : endMin;
   const nextStart = parseTimeToMinutes(nextMidiStart) + 1440;
   return nextStart - normalizedEnd;
+}
+
+function getEffectiveShiftHours(db: Database, shift: Shift): number {
+  const breakMinutes = resolveShiftBreakMinutes(
+    shift.breakMinutes,
+    db.settings.enableMealBreak,
+    db.settings.defaultBreakMinutes,
+  );
+  return calculateEffectiveDurationHours(
+    shift.startTime,
+    shift.endTime,
+    breakMinutes,
+  );
+}
+
+function getEffectiveSlotHours(db: Database, cfg: HalfDayConfig): number {
+  const breakMinutes = db.settings.enableMealBreak
+    ? db.settings.defaultBreakMinutes
+    : 0;
+  return calculateEffectiveDurationHours(
+    cfg.startTime,
+    cfg.endTime,
+    breakMinutes,
+  );
+}
+
+function violatesDailyAmplitudeRule(
+  db: Database,
+  book: ShiftBook,
+  employeeId: string,
+  dateIso: string,
+  startTime: string,
+  endTime: string,
+): boolean {
+  if (!db.settings.enableDailyAmplitudeRule) return false;
+  const dayShifts: Array<{ startTime: string; endTime: string }> = [
+    { startTime, endTime },
+  ];
+  const otherMidi = book.findWorked(employeeId, dateIso, "MIDI");
+  const otherSoir = book.findWorked(employeeId, dateIso, "SOIR");
+  if (otherMidi) dayShifts.push(otherMidi);
+  if (otherSoir) dayShifts.push(otherSoir);
+  return (
+    calculateDailyAmplitudeHours(dayShifts) > db.settings.maxDailyAmplitudeHours
+  );
 }
 
 function violatesDailyRestRule(
@@ -173,7 +220,7 @@ function canSatisfyRestConstraint(
 
 /**
  * Selects one contiguous rest window of length `requiredRestUnits` per CONTRACT employee.
- * Closed slots (`!cfg.isOpen`), existing non-WORKED shifts (REST/CP/AM), and absences/unavailabilities
+ * Closed slots (`!cfg.isOpen`), existing non-WORKED shifts (REST/CP/AM), absences, and fixed rest days
  * are treated as rest and actively integrated into the consecutive rest block.
  * Windows are spread across the week to avoid putting everyone off on the same peak service.
  */
@@ -231,11 +278,10 @@ function planConsecutiveRestBlocks(
       );
       const isBlocked = isEmployeeBlockedOnSlot(
         db.absences,
-        db.unavailabilities,
         emp.id,
         meta.dObj.iso,
         meta.dObj.dayOfWeek,
-        meta.srv,
+        emp.fixedRestDays,
       );
       manualBlocked.push(hasNonWorkedShift || isBlocked);
       unavail.push(meta.isClosed || hasNonWorkedShift || isBlocked);
@@ -266,7 +312,7 @@ function planConsecutiveRestBlocks(
   // Average duration of open slots is independent of the employee
   const openDurs = slotMeta
     .filter((m) => !m.isClosed)
-    .map((m) => calculateDurationHours(m.cfg.startTime, m.cfg.endTime));
+    .map((m) => getEffectiveSlotHours(db, m.cfg));
   const avgOpenDur =
     openDurs.length === 0
       ? 5
@@ -426,14 +472,16 @@ export function fillGapsWithExtras(
 
   let addedCount = 0;
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
-  const book = new ShiftBook([...db.shifts], weekDateSet);
+  const book = new ShiftBook([...db.shifts], weekDateSet, (s) =>
+    getEffectiveShiftHours(db, s),
+  );
   const wk = formatDateISO(activeMonday);
 
   for (const dObj of weekDates) {
     for (const srv of activeServices) {
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
       if (!cfg.isOpen) continue;
-      const dur = calculateDurationHours(cfg.startTime, cfg.endTime);
+      const dur = getEffectiveSlotHours(db, cfg);
 
       for (const role of db.roles) {
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
@@ -448,11 +496,10 @@ export function fillGapsWithExtras(
               if (
                 isEmployeeBlockedOnSlot(
                   db.absences,
-                  db.unavailabilities,
                   emp.id,
                   dObj.iso,
                   dObj.dayOfWeek,
-                  srv,
+                  emp.fixedRestDays,
                 )
               ) {
                 return false;
@@ -474,6 +521,18 @@ export function fillGapsWithExtras(
                   emp.id,
                   dObj,
                   srv,
+                  cfg.startTime,
+                  cfg.endTime,
+                )
+              ) {
+                return false;
+              }
+              if (
+                violatesDailyAmplitudeRule(
+                  db,
+                  book,
+                  emp.id,
+                  dObj.iso,
                   cfg.startTime,
                   cfg.endTime,
                 )
@@ -552,7 +611,9 @@ export function autoPlanWeek(
     requiredRestUnits,
   );
 
-  const book = new ShiftBook(keptShifts, weekDateSet);
+  const book = new ShiftBook(keptShifts, weekDateSet, (s) =>
+    getEffectiveShiftHours(db, s),
+  );
   const contractedById = new Map(contracted.map((e) => [e.id, e]));
 
   // Build flat list of open slot-role requirements
@@ -564,7 +625,7 @@ export function autoPlanWeek(
       const slotIndex = dayIdx * activeServices.length + srvIdx;
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
       if (!cfg.isOpen) continue;
-      const dur = calculateDurationHours(cfg.startTime, cfg.endTime);
+      const dur = getEffectiveSlotHours(db, cfg);
 
       for (const role of db.roles) {
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
@@ -612,11 +673,10 @@ export function autoPlanWeek(
     if (
       isEmployeeBlockedOnSlot(
         db.absences,
-        db.unavailabilities,
         emp.id,
         req.dObj.iso,
         req.dObj.dayOfWeek,
-        req.srv,
+        emp.fixedRestDays,
       )
     ) {
       return false;
@@ -654,6 +714,19 @@ export function autoPlanWeek(
         emp.id,
         req.dObj,
         req.srv,
+        req.cfg.startTime,
+        req.cfg.endTime,
+      )
+    ) {
+      return false;
+    }
+
+    if (
+      violatesDailyAmplitudeRule(
+        db,
+        book,
+        emp.id,
+        req.dObj.iso,
         req.cfg.startTime,
         req.cfg.endTime,
       )
@@ -803,7 +876,7 @@ export function autoPlanWeek(
         if (!donor) return false;
         if (!emp.skills.some((sk) => sk.roleId === s.roleId)) return false;
 
-        const dur = calculateDurationHours(s.startTime, s.endTime);
+        const dur = getEffectiveShiftHours(db, s);
         const donorWorked = book.weeklyHours(donor.id);
         const donorTarget = getContractTarget(donor);
         if (donorTarget <= 0) return false;
@@ -836,11 +909,10 @@ export function autoPlanWeek(
         if (
           isEmployeeBlockedOnSlot(
             db.absences,
-            db.unavailabilities,
             emp.id,
             s.date,
             dObj.dayOfWeek,
-            s.service,
+            emp.fixedRestDays,
           )
         ) {
           return false;
@@ -855,6 +927,18 @@ export function autoPlanWeek(
             emp.id,
             dObj,
             s.service,
+            s.startTime,
+            s.endTime,
+          )
+        ) {
+          return false;
+        }
+        if (
+          violatesDailyAmplitudeRule(
+            db,
+            book,
+            emp.id,
+            s.date,
             s.startTime,
             s.endTime,
           )

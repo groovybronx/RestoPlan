@@ -28,6 +28,7 @@ interface SettingsViewProps {
     roleId: string,
     value: string,
   ) => void;
+  updateRole: (roleId: string, patch: Partial<Role>) => void;
 }
 
 const OPERATION_MODES: Array<{
@@ -50,6 +51,7 @@ export function SettingsView({
   updateSettings,
   updateHalfDayConfig,
   updateHeadcount,
+  updateRole,
 }: SettingsViewProps) {
   const allRoles = [...salleRoles, ...cuisineRoles];
 
@@ -121,39 +123,188 @@ export function SettingsView({
             </h3>
           </div>
 
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800">
-            <div>
-              <div className="text-xs font-semibold text-slate-900 dark:text-white">
-                Repos quotidien minimum (11h)
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Repos quotidien minimum ({settings.minDailyRestHours}h)
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Alerte si moins de {settings.minDailyRestHours}h entre la fin
+                  du soir et le midi suivant (pauses incluses).
+                </div>
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400">
-                Alerte si moins de 11h entre la fin du soir et le midi suivant.
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                updateSettings({
-                  enableDailyRestRule: !settings.enableDailyRestRule,
-                })
-              }
-              className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
-                settings.enableDailyRestRule
-                  ? "bg-indigo-600"
-                  : "bg-slate-300 dark:bg-slate-700"
-              }`}
-              role="switch"
-              aria-checked={settings.enableDailyRestRule}
-              aria-label="Activer la règle de repos quotidien de 11h"
-            >
-              <div
-                className={`w-5 h-5 rounded-full bg-white transition-transform ${
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    enableDailyRestRule: !settings.enableDailyRestRule,
+                  })
+                }
+                className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
                   settings.enableDailyRestRule
-                    ? "translate-x-6"
-                    : "translate-x-0"
+                    ? "bg-indigo-600"
+                    : "bg-slate-300 dark:bg-slate-700"
                 }`}
+                role="switch"
+                aria-checked={settings.enableDailyRestRule}
+                aria-label={`Activer la règle de repos quotidien de ${settings.minDailyRestHours}h`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                    settings.enableDailyRestRule
+                      ? "translate-x-6"
+                      : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs">
+              <label
+                htmlFor="min-daily-rest-hours"
+                className="text-slate-600 dark:text-slate-400"
+              >
+                Durée minimale (h)
+              </label>
+              <input
+                id="min-daily-rest-hours"
+                type="number"
+                min="0"
+                max="24"
+                step="0.5"
+                value={settings.minDailyRestHours}
+                onChange={(e) =>
+                  updateSettings({
+                    minDailyRestHours: Math.max(0, Number(e.target.value)),
+                  })
+                }
+                className="w-20 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white text-right"
               />
-            </button>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Amplitude journalière maximale (
+                  {settings.maxDailyAmplitudeHours}h)
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Écart max entre la 1re entrée et la dernière sortie du jour
+                  (pauses et coupures incluses).
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    enableDailyAmplitudeRule:
+                      !settings.enableDailyAmplitudeRule,
+                  })
+                }
+                className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
+                  settings.enableDailyAmplitudeRule
+                    ? "bg-indigo-600"
+                    : "bg-slate-300 dark:bg-slate-700"
+                }`}
+                role="switch"
+                aria-checked={settings.enableDailyAmplitudeRule}
+                aria-label={`Activer la règle d'amplitude journalière maximale de ${settings.maxDailyAmplitudeHours}h`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                    settings.enableDailyAmplitudeRule
+                      ? "translate-x-6"
+                      : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs">
+              <label
+                htmlFor="max-daily-amplitude-hours"
+                className="text-slate-600 dark:text-slate-400"
+              >
+                Amplitude maximale (h)
+              </label>
+              <input
+                id="max-daily-amplitude-hours"
+                type="number"
+                min="1"
+                max="24"
+                step="0.5"
+                value={settings.maxDailyAmplitudeHours}
+                onChange={(e) =>
+                  updateSettings({
+                    maxDailyAmplitudeHours: Math.max(1, Number(e.target.value)),
+                  })
+                }
+                className="w-20 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white text-right"
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Pause repas déduite par shift ({settings.defaultBreakMinutes}{" "}
+                  min)
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Appliquée 1 fois par shift travaillé (modifiable au cas par
+                  cas dans la modale de shift).
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    enableMealBreak: !settings.enableMealBreak,
+                  })
+                }
+                className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
+                  settings.enableMealBreak
+                    ? "bg-indigo-600"
+                    : "bg-slate-300 dark:bg-slate-700"
+                }`}
+                role="switch"
+                aria-checked={settings.enableMealBreak}
+                aria-label="Activer la déduction automatique de la pause repas"
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                    settings.enableMealBreak ? "translate-x-6" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs">
+              <label
+                htmlFor="default-break-minutes"
+                className="text-slate-600 dark:text-slate-400"
+              >
+                Durée par défaut (min)
+              </label>
+              <input
+                id="default-break-minutes"
+                type="number"
+                min="0"
+                max="180"
+                step="5"
+                value={settings.defaultBreakMinutes}
+                onChange={(e) =>
+                  updateSettings({
+                    defaultBreakMinutes: Math.max(
+                      0,
+                      Math.round(Number(e.target.value)),
+                    ),
+                  })
+                }
+                className="w-20 px-2.5 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white text-right"
+              />
+            </div>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -405,6 +556,51 @@ export function SettingsView({
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Block 4: Manager role flags */}
+      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Postes de responsable
+          </h3>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+            Activez le badge « Responsable » sur les postes d'encadrement pour
+            les filtrer facilement dans l'onglet Équipe.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[...salleRoles, ...cuisineRoles].map((role) => {
+            const active = Boolean(role.isManager);
+            return (
+              <label
+                key={role.id}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                  active
+                    ? "bg-indigo-50 dark:bg-indigo-500/15 border-indigo-300 dark:border-indigo-500/40 text-indigo-800 dark:text-indigo-200"
+                    : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) =>
+                    updateRole(role.id, { isManager: e.target.checked })
+                  }
+                  className="rounded border-slate-400 accent-indigo-600"
+                />
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: role.color }}
+                />
+                <span>{role.name}</span>
+                <span className="text-[10px] opacity-70">
+                  ({role.department === "CUISINE" ? "Cuisine" : "Salle"})
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
     </div>

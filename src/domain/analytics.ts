@@ -12,10 +12,12 @@ import type {
 } from "../types";
 import { getEmployeeSlotBlockReason } from "./absences";
 import {
-  calculateDurationHours,
+  calculateDailyAmplitudeHours,
+  calculateEffectiveDurationHours,
   formatHours,
   parseISODate,
   parseTimeToMinutes,
+  resolveShiftBreakMinutes,
 } from "../utils/time";
 
 export type HalfDayConfigGetter = (
@@ -183,12 +185,19 @@ export function computeAnalytics({
     employeeRestDays[emp.id] = 0;
   }
 
-  // 1. Target hours across active period
+  // 1. Target hours across active period (net of default break when enabled)
+  const defaultBreakMinutes = db.settings.enableMealBreak
+    ? db.settings.defaultBreakMinutes
+    : 0;
   for (const dObj of periodDates) {
     for (const srv of activeServices) {
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
       if (!cfg.isOpen) continue;
-      const dur = calculateDurationHours(cfg.startTime, cfg.endTime);
+      const dur = calculateEffectiveDurationHours(
+        cfg.startTime,
+        cfg.endTime,
+        defaultBreakMinutes,
+      );
 
       for (const role of db.roles) {
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
@@ -201,7 +210,7 @@ export function computeAnalytics({
     }
   }
 
-  // 2. Planned hours across active period
+  // 2. Planned hours across active period (net of per-shift or global meal break)
   for (const shift of periodShifts) {
     if (shift.status !== "WORKED") continue;
     const dObj = dateByIso.get(shift.date);
@@ -209,7 +218,16 @@ export function computeAnalytics({
     const cfg = getHalfDayConfig(dObj.dayOfWeek, shift.service);
     if (!cfg.isOpen) continue;
 
-    const dur = calculateDurationHours(shift.startTime, shift.endTime);
+    const breakMinutes = resolveShiftBreakMinutes(
+      shift.breakMinutes,
+      db.settings.enableMealBreak,
+      db.settings.defaultBreakMinutes,
+    );
+    const dur = calculateEffectiveDurationHours(
+      shift.startTime,
+      shift.endTime,
+      breakMinutes,
+    );
     const emp = employeeById.get(shift.employeeId);
     const isExtra = emp?.status === "EXTRA";
 
@@ -314,7 +332,7 @@ export function computeAnalytics({
     }
   }
 
-  // 4. Daily rest rule (< 11h)
+  // 4. Daily rest rule (configurable minDailyRestHours)
   if (db.settings.enableDailyRestRule) {
     for (const emp of db.employees) {
       for (let i = 0; i < periodDates.length - 1; i++) {
@@ -344,21 +362,56 @@ export function computeAnalytics({
     }
   }
 
-  // 5. Absence & recurring unavailability conflicts on WORKED shifts
+  // 4b. Daily amplitude rule (configurable maxDailyAmplitudeHours, breaks/splits included)
+  if (db.settings.enableDailyAmplitudeRule) {
+    const workedByEmpDate = new Map<string, Shift[]>();
+    for (const shift of periodShifts) {
+      if (shift.status !== "WORKED") continue;
+      const dObj = dateByIso.get(shift.date);
+      if (!dObj) continue;
+      const key = `${shift.employeeId}|${shift.date}`;
+      const list = workedByEmpDate.get(key) ?? [];
+      list.push(shift);
+      workedByEmpDate.set(key, list);
+    }
+
+    for (const [key, dayShifts] of workedByEmpDate.entries()) {
+      const [empId, dateIso] = key.split("|");
+      const amplitude = calculateDailyAmplitudeHours(dayShifts);
+      if (amplitude > db.settings.maxDailyAmplitudeHours) {
+        const emp = employeeById.get(empId);
+        const empLabel = emp ? `${emp.firstName} ${emp.lastName}` : empId;
+        const d = parseISODate(dateIso);
+        const dayText = d.toLocaleDateString("fr-FR", {
+          weekday: "short",
+          day: "2-digit",
+          month: "2-digit",
+        });
+        alerts.push({
+          id: `amp_d_${empId}_${dateIso}`,
+          severity: "ERROR",
+          employeeId: empId,
+          date: dateIso,
+          message: `${empLabel} (${dayText}) : amplitude ${formatHours(amplitude)} > max. ${db.settings.maxDailyAmplitudeHours}h.`,
+        });
+      }
+    }
+  }
+
+  // 5. Absence & fixed rest day conflicts on WORKED shifts
   for (const shift of periodShifts) {
     if (shift.status !== "WORKED") continue;
     const dObj = dateByIso.get(shift.date);
     if (!dObj) continue;
+    const emp = employeeById.get(shift.employeeId);
     const block = getEmployeeSlotBlockReason(
       db.absences,
-      db.unavailabilities,
       shift.employeeId,
       shift.date,
       dObj.dayOfWeek,
-      shift.service,
+      emp?.fixedRestDays,
     );
     if (!block) continue;
-    const emp = employeeById.get(shift.employeeId);
     const empLabel = emp
       ? `${emp.firstName} ${emp.lastName}`
       : shift.employeeId;

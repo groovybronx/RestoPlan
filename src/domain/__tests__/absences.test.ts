@@ -4,12 +4,7 @@ import {
   isEmployeeBlockedOnSlot,
   validateShiftDrop,
 } from "../absences";
-import type {
-  Absence,
-  Employee,
-  RecurringUnavailability,
-  Shift,
-} from "../../types";
+import type { Absence, Employee, Shift } from "../../types";
 
 const baseEmployee: Employee = {
   id: "emp_1",
@@ -54,70 +49,25 @@ const absences: Absence[] = [
   },
 ];
 
-const unavailabilities: RecurringUnavailability[] = [
-  {
-    id: "unav_1",
-    employeeId: "emp_1",
-    dayOfWeek: 0,
-    service: "SOIR",
-    note: "Cours de théâtre",
-  },
-];
-
 describe("absences domain helpers", () => {
   it("detects date-range absences inclusively", () => {
+    expect(isEmployeeBlockedOnSlot(absences, "emp_1", "2026-12-29", 1)).toBe(
+      true,
+    );
     expect(
-      isEmployeeBlockedOnSlot(
-        absences,
-        unavailabilities,
-        "emp_1",
-        "2026-12-29",
-        1,
-        "MIDI",
-      ),
-    ).toBe(true);
-    expect(
-      getEmployeeSlotBlockReason(
-        absences,
-        unavailabilities,
-        "emp_1",
-        "2026-12-31",
-        3,
-        "SOIR",
-      )?.kind,
+      getEmployeeSlotBlockReason(absences, "emp_1", "2026-12-31", 3)?.kind,
     ).toBe("ABSENCE");
-    expect(
-      isEmployeeBlockedOnSlot(
-        absences,
-        unavailabilities,
-        "emp_1",
-        "2027-01-01",
-        4,
-        "MIDI",
-      ),
-    ).toBe(false);
+    expect(isEmployeeBlockedOnSlot(absences, "emp_1", "2027-01-01", 4)).toBe(
+      false,
+    );
   });
 
-  it("detects recurring unavailability by dayOfWeek and service", () => {
-    const block = getEmployeeSlotBlockReason(
-      absences,
-      unavailabilities,
-      "emp_1",
-      "2026-12-28",
-      0,
-      "SOIR",
+  it("detects fixed rest days", () => {
+    const block = getEmployeeSlotBlockReason([], "emp_1", "2026-12-28", 0, [0]);
+    expect(block?.kind).toBe("FIXED_REST");
+    expect(isEmployeeBlockedOnSlot([], "emp_1", "2026-12-29", 1, [0])).toBe(
+      false,
     );
-    expect(block?.kind).toBe("UNAVAILABLE");
-    expect(
-      isEmployeeBlockedOnSlot(
-        absences,
-        unavailabilities,
-        "emp_1",
-        "2026-12-28",
-        0,
-        "MIDI",
-      ),
-    ).toBe(false);
   });
 
   it("strictly blocks drag & drop when employee is absent", () => {
@@ -131,10 +81,25 @@ describe("absences domain helpers", () => {
       isCopy: false,
       allShifts: [baseShift],
       absences,
-      unavailabilities,
     });
     expect(res.allowed).toBe(false);
     expect(res.reason).toContain("indisponible");
+  });
+
+  it("strictly blocks drag & drop when employee has a fixed rest day", () => {
+    const res = validateShiftDrop({
+      shift: baseShift,
+      targetEmployee: { ...baseEmployee, fixedRestDays: [4] },
+      targetDateIso: "2027-01-01",
+      targetDayOfWeek: 4,
+      targetService: "MIDI",
+      isSlotOpen: true,
+      isCopy: false,
+      allShifts: [baseShift],
+      absences: [],
+    });
+    expect(res.allowed).toBe(false);
+    expect(res.reason).toContain("Jour de repos fixe");
   });
 
   it("strictly blocks drag & drop when employee lacks required role", () => {
@@ -148,7 +113,6 @@ describe("absences domain helpers", () => {
       isCopy: false,
       allShifts: [baseShift],
       absences: [],
-      unavailabilities: [],
     });
     expect(res.allowed).toBe(false);
     expect(res.reason).toContain("poste requis");
@@ -171,7 +135,6 @@ describe("absences domain helpers", () => {
       isCopy: false,
       allShifts: [baseShift, existing],
       absences: [],
-      unavailabilities: [],
     });
     expect(res.allowed).toBe(false);
     expect(res.reason).toContain("déjà un créneau");
@@ -188,7 +151,6 @@ describe("absences domain helpers", () => {
       isCopy: false,
       allShifts: [baseShift],
       absences,
-      unavailabilities,
     });
     expect(res.allowed).toBe(true);
   });

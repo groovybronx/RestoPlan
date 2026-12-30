@@ -2,7 +2,6 @@ import type {
   Absence,
   AbsenceType,
   Employee,
-  RecurringUnavailability,
   ServiceType,
   Shift,
 } from "../types";
@@ -36,12 +35,11 @@ export const ABSENCE_TYPE_META: Record<AbsenceType, AbsenceMetaItem> = {
 };
 
 export interface SlotBlockReason {
-  kind: "ABSENCE" | "UNAVAILABLE";
+  kind: "ABSENCE" | "FIXED_REST";
   short: string;
   label: string;
   detail: string;
   absence?: Absence;
-  unavailability?: RecurringUnavailability;
 }
 
 export function getEmployeeAbsenceForDate(
@@ -57,27 +55,19 @@ export function getEmployeeAbsenceForDate(
   );
 }
 
-export function getEmployeeUnavailabilityForSlot(
-  unavailabilities: RecurringUnavailability[],
-  employeeId: string,
+export function isFixedRestDay(
+  fixedRestDays: number[] | undefined,
   dayOfWeek: number,
-  service: ServiceType,
-): RecurringUnavailability | undefined {
-  return unavailabilities.find(
-    (u) =>
-      u.employeeId === employeeId &&
-      u.dayOfWeek === dayOfWeek &&
-      u.service === service,
-  );
+): boolean {
+  return Array.isArray(fixedRestDays) && fixedRestDays.includes(dayOfWeek);
 }
 
 export function getEmployeeSlotBlockReason(
   absences: Absence[],
-  unavailabilities: RecurringUnavailability[],
   employeeId: string,
   dateIso: string,
   dayOfWeek: number,
-  service: ServiceType,
+  fixedRestDays?: number[],
 ): SlotBlockReason | null {
   const absence = getEmployeeAbsenceForDate(absences, employeeId, dateIso);
   if (absence) {
@@ -93,22 +83,12 @@ export function getEmployeeSlotBlockReason(
     };
   }
 
-  const unavailability = getEmployeeUnavailabilityForSlot(
-    unavailabilities,
-    employeeId,
-    dayOfWeek,
-    service,
-  );
-  if (unavailability) {
-    const srvLabel = service === "MIDI" ? "midi" : "soir";
+  if (isFixedRestDay(fixedRestDays, dayOfWeek)) {
     return {
-      kind: "UNAVAILABLE",
-      short: "IND",
-      label: "Indisponible",
-      detail: unavailability.note
-        ? `Indisponible récurrent (${srvLabel} : ${unavailability.note})`
-        : `Indisponible récurrent (${srvLabel})`,
-      unavailability,
+      kind: "FIXED_REST",
+      short: "RF",
+      label: "Repos fixe",
+      detail: "Jour de repos fixe",
     };
   }
 
@@ -117,20 +97,18 @@ export function getEmployeeSlotBlockReason(
 
 export function isEmployeeBlockedOnSlot(
   absences: Absence[],
-  unavailabilities: RecurringUnavailability[],
   employeeId: string,
   dateIso: string,
   dayOfWeek: number,
-  service: ServiceType,
+  fixedRestDays?: number[],
 ): boolean {
   return (
     getEmployeeSlotBlockReason(
       absences,
-      unavailabilities,
       employeeId,
       dateIso,
       dayOfWeek,
-      service,
+      fixedRestDays,
     ) !== null
   );
 }
@@ -150,7 +128,6 @@ export interface DropValidationParams {
   isCopy: boolean;
   allShifts: Shift[];
   absences: Absence[];
-  unavailabilities: RecurringUnavailability[];
 }
 
 export function validateShiftDrop({
@@ -163,7 +140,6 @@ export function validateShiftDrop({
   isCopy,
   allShifts,
   absences,
-  unavailabilities,
 }: DropValidationParams): DropValidationResult {
   if (!isSlotOpen) {
     return { allowed: false, reason: "Ce service est fermé." };
@@ -181,11 +157,10 @@ export function validateShiftDrop({
   if (shift.status === "WORKED") {
     const block = getEmployeeSlotBlockReason(
       absences,
-      unavailabilities,
       targetEmployee.id,
       targetDateIso,
       targetDayOfWeek,
-      targetService,
+      targetEmployee.fixedRestDays,
     );
     if (block) {
       return {

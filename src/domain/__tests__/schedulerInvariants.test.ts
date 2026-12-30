@@ -9,9 +9,11 @@ import type {
   Shift,
 } from "../../types";
 import {
-  calculateDurationHours,
+  calculateDailyAmplitudeHours,
+  calculateEffectiveDurationHours,
   getWeekDates,
   parseISODate,
+  resolveShiftBreakMinutes,
 } from "../../utils/time";
 import { getEmployeeSlotBlockReason } from "../absences";
 import { autoPlanWeek, fillGapsWithExtras } from "../scheduler";
@@ -77,14 +79,6 @@ function buildScenario(seed: number): Scenario {
         endDate: d,
       };
     });
-  const unavailabilities = employees
-    .filter(() => rnd() < 0.3)
-    .map((e, i) => ({
-      id: `u${i}`,
-      employeeId: e.id,
-      dayOfWeek: int(0, 6),
-      service: SERVICES[int(0, 1)],
-    }));
   const closedDay = rnd() < 0.5 ? int(0, 6) : -1;
   const headcount: Record<string, number> = {};
   for (const r of roles) headcount[r.id] = int(1, 3);
@@ -111,7 +105,6 @@ function buildScenario(seed: number): Scenario {
     employees,
     shifts: [],
     absences,
-    unavailabilities,
   };
   return {
     db,
@@ -139,15 +132,23 @@ function assertInvariants(scenario: Scenario, shifts: Shift[]): void {
     expect(dObj).toBeDefined();
     const block = getEmployeeSlotBlockReason(
       db.absences,
-      db.unavailabilities,
       s.employeeId,
       s.date,
       dObj?.dayOfWeek ?? 0,
-      s.service,
+      emp?.fixedRestDays,
     );
     expect(block, `shift planned during absence ${slot}`).toBeNull();
 
-    const dur = calculateDurationHours(s.startTime, s.endTime);
+    const breakMinutes = resolveShiftBreakMinutes(
+      s.breakMinutes,
+      db.settings.enableMealBreak,
+      db.settings.defaultBreakMinutes,
+    );
+    const dur = calculateEffectiveDurationHours(
+      s.startTime,
+      s.endTime,
+      breakMinutes,
+    );
     weekly.set(s.employeeId, (weekly.get(s.employeeId) ?? 0) + dur);
     const dayKey = `${s.employeeId}|${s.date}`;
     daily.set(dayKey, (daily.get(dayKey) ?? 0) + dur);
@@ -157,8 +158,17 @@ function assertInvariants(scenario: Scenario, shifts: Shift[]): void {
     expect(hours).toBeLessThanOrEqual(emp?.maxHoursPerWeek ?? 0);
   }
   for (const [key, hours] of daily) {
-    const emp = db.employees.find((e) => e.id === key.split("|")[0]);
+    const [empId, dateIso] = key.split("|");
+    const emp = db.employees.find((e) => e.id === empId);
     expect(hours).toBeLessThanOrEqual(emp?.maxHoursPerDay ?? 0);
+    if (db.settings.enableDailyAmplitudeRule) {
+      const dayShifts = worked.filter(
+        (s) => s.employeeId === empId && s.date === dateIso,
+      );
+      expect(calculateDailyAmplitudeHours(dayShifts)).toBeLessThanOrEqual(
+        db.settings.maxDailyAmplitudeHours,
+      );
+    }
   }
   if (db.settings.enableDailyRestRule) {
     for (const soir of worked.filter((s) => s.service === "SOIR")) {

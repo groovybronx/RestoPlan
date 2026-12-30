@@ -53,6 +53,10 @@ function makeDb(shifts: Shift[]): Database {
       operationMode: "COUPURE",
       enableDailyRestRule: true,
       minDailyRestHours: 11,
+      enableDailyAmplitudeRule: true,
+      maxDailyAmplitudeHours: 13,
+      enableMealBreak: false,
+      defaultBreakMinutes: 30,
       minWeeklyRestDays: 2,
       requireConsecutiveRestDays: false,
     },
@@ -80,7 +84,6 @@ function makeDb(shifts: Shift[]): Database {
     ],
     shifts,
     absences: [],
-    unavailabilities: [],
   };
 }
 
@@ -111,7 +114,9 @@ describe("rest helpers", () => {
   });
 
   it("counts rest days only on open slots worked by the employee", () => {
-    const shifts = [worked("a", "emp_c", "2026-12-28", "MIDI", "11:00", "15:00")];
+    const shifts = [
+      worked("a", "emp_c", "2026-12-28", "MIDI", "11:00", "15:00"),
+    ];
     const metrics = computeEmployeeWeekRestMetrics(
       "emp_c",
       weekDates,
@@ -153,7 +158,9 @@ describe("computeAnalytics", () => {
     );
     expect(slot).toMatchObject({ needed: 2, assigned: 1, missing: 1 });
     expect(result.understaffedSlots).toHaveLength(4);
-    expect(result.alerts.some((a) => a.id === "under_2026-12-28_MIDI_serveur")).toBe(true);
+    expect(
+      result.alerts.some((a) => a.id === "under_2026-12-28_MIDI_serveur"),
+    ).toBe(true);
   });
 
   it("raises an ERROR when daily rest between evening and lunch is too short", () => {
@@ -173,9 +180,9 @@ describe("computeAnalytics", () => {
       worked("b", "emp_c", "2026-12-29", "MIDI", "11:00", "15:00"),
     ]);
     db.settings.enableDailyRestRule = false;
-    expect(
-      analyze(db).alerts.some((a) => a.id.startsWith("rest_d_")),
-    ).toBe(false);
+    expect(analyze(db).alerts.some((a) => a.id.startsWith("rest_d_"))).toBe(
+      false,
+    );
   });
 
   it("warns when weekly hours exceed the employee maximum", () => {
@@ -186,5 +193,48 @@ describe("computeAnalytics", () => {
     ]);
     const alert = analyze(db).alerts.find((a) => a.id === "max_w_emp_c");
     expect(alert).toBeDefined();
+  });
+
+  it("deducts global and per-shift meal breaks from effective hours", () => {
+    const db = makeDb([
+      worked("a", "emp_c", "2026-12-28", "MIDI", "11:00", "15:00"),
+      {
+        ...worked("b", "emp_c", "2026-12-28", "SOIR", "18:00", "23:00"),
+        breakMinutes: 0,
+      },
+    ]);
+    db.settings.enableMealBreak = true;
+    db.settings.defaultBreakMinutes = 30;
+    const result = analyze(db);
+    // 4h - 0.5h = 3.5h, 5h - 0h override = 5h -> 8.5h
+    expect(result.employeeHours.emp_c).toBe(8.5);
+  });
+
+  it("raises an ERROR when daily amplitude exceeds configured maxDailyAmplitudeHours", () => {
+    const db = makeDb([
+      worked("a", "emp_c", "2026-12-28", "MIDI", "09:00", "14:00"),
+      worked("b", "emp_c", "2026-12-28", "SOIR", "18:00", "23:00"),
+    ]);
+    db.settings.enableDailyAmplitudeRule = true;
+    db.settings.maxDailyAmplitudeHours = 13;
+    const result = analyze(db);
+    expect(result.alerts.some((a) => a.id === "amp_d_emp_c_2026-12-28")).toBe(
+      true,
+    );
+
+    db.settings.maxDailyAmplitudeHours = 14;
+    const relaxed = analyze(db);
+    expect(relaxed.alerts.some((a) => a.id === "amp_d_emp_c_2026-12-28")).toBe(
+      false,
+    );
+  });
+
+  it("flags worked shifts scheduled on an employee fixed rest day", () => {
+    const db = makeDb([
+      worked("a", "emp_c", "2026-12-28", "MIDI", "11:00", "15:00"),
+    ]);
+    db.employees[0].fixedRestDays = [0]; // Monday
+    const result = analyze(db);
+    expect(result.alerts.some((a) => a.id === "absence_conflict_a")).toBe(true);
   });
 });

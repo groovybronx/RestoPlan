@@ -11,10 +11,10 @@ import type {
   Database,
   DatabaseSnapshot,
   Employee,
-  RecurringUnavailability,
   Role,
   Settings,
   Shift,
+  ShiftTemplate,
 } from "../types";
 import { generateId } from "../utils/time";
 import { validateDatabasePayload } from "./importExport";
@@ -33,7 +33,7 @@ class RestoPlanDexie extends Dexie {
   employees!: Table<Employee, string>;
   shifts!: Table<Shift, string>;
   absences!: Table<Absence, string>;
-  unavailabilities!: Table<RecurringUnavailability, string>;
+  shiftTemplates!: Table<ShiftTemplate, string>;
   snapshots!: Table<DatabaseSnapshot, string>;
   meta!: Table<MetaEntry, string>;
 
@@ -46,6 +46,28 @@ class RestoPlanDexie extends Dexie {
       shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
       absences: "id, employeeId, startDate, endDate, type",
       unavailabilities: "id, employeeId, dayOfWeek, service",
+      snapshots: "id, createdAt",
+      meta: "key",
+    });
+    this.version(2).stores({
+      settings: "id",
+      roles: "id, department, sortOrder",
+      employees: "id, status, active",
+      shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
+      absences: "id, employeeId, startDate, endDate, type",
+      unavailabilities: "id, employeeId, dayOfWeek, service",
+      shiftTemplates: "id, name, service, roleId",
+      snapshots: "id, createdAt",
+      meta: "key",
+    });
+    this.version(3).stores({
+      settings: "id",
+      roles: "id, department, sortOrder",
+      employees: "id, status, active",
+      shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
+      absences: "id, employeeId, startDate, endDate, type",
+      unavailabilities: null,
+      shiftTemplates: "id, name, service, roleId",
       snapshots: "id, createdAt",
       meta: "key",
     });
@@ -91,7 +113,6 @@ export function createEmptyDatabase(
     employees: employeesOverride ?? [],
     shifts: [],
     absences: [],
-    unavailabilities: [],
   };
 }
 
@@ -102,7 +123,6 @@ export function createDefaultDatabase(): Database {
     employees: DEFAULT_EMPLOYEES,
     shifts: buildDefaultShifts(),
     absences: [],
-    unavailabilities: [],
   };
 }
 
@@ -162,7 +182,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     employees,
     shifts,
     absences,
-    unavailabilities,
+    shiftTemplates,
     onboardingDone,
     lockedDatesMeta,
     publishedWeeksMeta,
@@ -172,7 +192,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     restoPlanDexie.employees.toArray(),
     restoPlanDexie.shifts.toArray(),
     restoPlanDexie.absences.toArray(),
-    restoPlanDexie.unavailabilities.toArray(),
+    restoPlanDexie.shiftTemplates.toArray(),
     isOnboardingCompleted(),
     restoPlanDexie.meta.get(LOCKED_DATES_META_KEY),
     restoPlanDexie.meta.get(PUBLISHED_WEEKS_META_KEY),
@@ -198,7 +218,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         employees,
         shifts,
         absences,
-        unavailabilities,
+        shiftTemplates,
         lockedDates: lockedMeta.values,
         publishedWeeks: publishedMeta.values,
       },
@@ -241,7 +261,7 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       restoPlanDexie.employees,
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
-      restoPlanDexie.unavailabilities,
+      restoPlanDexie.shiftTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -264,9 +284,9 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
         await restoPlanDexie.absences.bulkPut(db.absences);
       }
 
-      await restoPlanDexie.unavailabilities.clear();
-      if (db.unavailabilities.length > 0) {
-        await restoPlanDexie.unavailabilities.bulkPut(db.unavailabilities);
+      await restoPlanDexie.shiftTemplates.clear();
+      if (db.shiftTemplates && db.shiftTemplates.length > 0) {
+        await restoPlanDexie.shiftTemplates.bulkPut(db.shiftTemplates);
       }
 
       await restoPlanDexie.meta.put({
@@ -330,7 +350,7 @@ export async function clearDatabaseAsync(): Promise<void> {
       restoPlanDexie.employees,
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
-      restoPlanDexie.unavailabilities,
+      restoPlanDexie.shiftTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -340,7 +360,7 @@ export async function clearDatabaseAsync(): Promise<void> {
         restoPlanDexie.employees.clear(),
         restoPlanDexie.shifts.clear(),
         restoPlanDexie.absences.clear(),
-        restoPlanDexie.unavailabilities.clear(),
+        restoPlanDexie.shiftTemplates.clear(),
         restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
         restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
         restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),
