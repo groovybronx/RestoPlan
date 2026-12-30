@@ -6,13 +6,21 @@ import type {
   HalfDayConfig,
   ServiceType,
   Shift,
+  WeekTemplate,
 } from "../../types";
 import { getWeekDates, parseISODate } from "../../utils/time";
+import { autoPlanWeek } from "../scheduler";
 import {
   applyWeekTemplateToWeek,
+  buildDefaultWeekTemplateFromSettings,
+  buildExpectedSlotsGetterForTemplate,
+  buildHalfDayConfigGetterForTemplate,
+  computeAnnualForecast,
   createWeekTemplateFromShifts,
   getWeekTemplateTotalHours,
   previewWeekTemplateApplication,
+  resolveTemplateForWeek,
+  templateSlotKey,
 } from "../weekTemplates";
 
 const ACTIVE_SERVICES: ServiceType[] = ["MIDI", "SOIR"];
@@ -216,5 +224,204 @@ describe("weekTemplates domain", () => {
     expect(applied.shifts.some((s) => s.id === "old_target")).toBe(false);
     expect(applied.shifts.some((s) => s.id === "other_week")).toBe(true);
     expect(applied.shifts).toHaveLength(2);
+  });
+
+  it("migrates settings.scheduleConfig into a default WeekTemplate and resolves published > assigned > default", () => {
+    const db = createEmptyDatabase();
+    const roleId = DEFAULT_ROLES[0].id;
+    db.settings.scheduleConfig = db.settings.scheduleConfig.map((cfg) =>
+      cfg.dayOfWeek === 0 && cfg.service === "MIDI"
+        ? { ...cfg, isOpen: true, requiredHeadcount: { [roleId]: 2 } }
+        : { ...cfg, isOpen: false, requiredHeadcount: {} },
+    );
+
+    const defaultTpl = buildDefaultWeekTemplateFromSettings(
+      db.settings,
+      db.roles,
+    );
+    expect(defaultTpl.isDefault).toBe(true);
+    expect(defaultTpl.shifts).toHaveLength(2);
+    expect(defaultTpl.shifts.every((s) => s.employeeId === undefined)).toBe(
+      true,
+    );
+
+    const summerTpl: WeekTemplate = {
+      id: "wtpl_summer",
+      name: "Haute saison",
+      color: "#f59e0b",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      openSlots: { [templateSlotKey(0, "MIDI")]: true },
+      shifts: [
+        {
+          id: "s_sum_1",
+          dayOfWeek: 0,
+          service: "MIDI",
+          roleId,
+          department: DEFAULT_ROLES[0].department,
+          startTime: "12:00",
+          endTime: "14:30",
+          status: "WORKED",
+        },
+      ],
+    };
+
+    const frozenPublished: WeekTemplate = {
+      ...summerTpl,
+      id: "wtpl_frozen",
+      name: "Figé publié",
+    };
+
+    db.weekTemplates = [defaultTpl, summerTpl];
+    db.weekTemplateAssignments = { "2026-07-06": summerTpl.id };
+    db.publishedWeeks = ["2026-07-06"];
+    db.publishedWeekTemplates = { "2026-07-06": frozenPublished };
+
+    // Published week returns frozen snapshot
+    expect(resolveTemplateForWeek(db, "2026-07-06").name).toBe("Figé publié");
+    // Unassigned week returns default template
+    expect(resolveTemplateForWeek(db, "2026-02-02").id).toBe(defaultTpl.id);
+    // Non-published assigned week returns assigned template
+    db.weekTemplateAssignments["2026-07-13"] = summerTpl.id;
+    expect(resolveTemplateForWeek(db, "2026-07-13").id).toBe(summerTpl.id);
+  });
+
+  it("propagates exact template shift hours to understaffedSlots and autoPlanWeek", () => {
+    const role = DEFAULT_ROLES[0];
+    const emp = makeEmployee({
+      id: "emp_1",
+      weeklyContractHours: 35,
+      skills: [{ roleId: role.id, priority: 1 }],
+    });
+    const db = createEmptyDatabase(undefined, DEFAULT_ROLES, [emp]);
+    db.settings.enableMealBreak = false;
+
+    const customTpl: WeekTemplate = {
+      id: "wtpl_rush",
+      name: "Coup de feu",
+      color: "#ec4899",
+      isDefault: true,
+      openSlots: {
+        [templateSlotKey(0, "MIDI")]: true,
+        [templateSlotKey(0, "SOIR")]: false,
+        [templateSlotKey(1, "MIDI")]: false,
+        [templateSlotKey(1, "SOIR")]: false,
+        [templateSlotKey(2, "MIDI")]: false,
+        [templateSlotKey(2, "SOIR")]: false,
+        [templateSlotKey(3, "MIDI")]: false,
+        [templateSlotKey(3, "SOIR")]: false,
+        [templateSlotKey(4, "MIDI")]: false,
+        [templateSlotKey(4, "SOIR")]: false,
+        [templateSlotKey(5, "MIDI")]: false,
+        [templateSlotKey(5, "SOIR")]: false,
+        [templateSlotKey(6, "MIDI")]: false,
+        [templateSlotKey(6, "SOIR")]: false,
+      },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      shifts: [
+        {
+          id: "rush_1",
+          dayOfWeek: 0,
+          service: "MIDI",
+          roleId: role.id,
+          department: role.department,
+          startTime: "12:00",
+          endTime: "14:30",
+          status: "WORKED",
+        },
+      ],
+    };
+    db.weekTemplates = [customTpl];
+
+    const monday = parseISODate("2026-01-12");
+    const weekDates = getWeekDates(monday);
+
+    const preview = previewWeekTemplateApplication({
+      template: customTpl,
+      db,
+      activeMonday: monday,
+      weekDates,
+      activeServices: ACTIVE_SERVICES,
+    });
+
+    expect(preview.anonymousShiftCount).toBe(1);
+    expect(preview.analytics.understaffedSlots).toHaveLength(1);
+    expect(preview.analytics.understaffedSlots[0].expectedShifts).toEqual([
+      { startTime: "12:00", endTime: "14:30" },
+    ]);
+
+    const autoPlanned = autoPlanWeek(
+      db,
+      monday,
+      weekDates,
+      ACTIVE_SERVICES,
+      buildHalfDayConfigGetterForTemplate(customTpl, db.settings),
+      buildExpectedSlotsGetterForTemplate(customTpl),
+    );
+    expect(autoPlanned).toHaveLength(1);
+    expect(autoPlanned[0].startTime).toBe("12:00");
+    expect(autoPlanned[0].endTime).toBe("14:30");
+  });
+
+  it("computes annual forecast comparing template needs against contract team capacity", () => {
+    const role = DEFAULT_ROLES[0];
+    const emp = makeEmployee({
+      id: "emp_1",
+      weeklyContractHours: 10,
+      skills: [{ roleId: role.id, priority: 1 }],
+    });
+    const db = createEmptyDatabase(undefined, DEFAULT_ROLES, [emp]);
+    db.settings.enableMealBreak = false;
+
+    const baseTpl: WeekTemplate = {
+      id: "wtpl_base",
+      name: "Standard",
+      color: "#6366f1",
+      isDefault: true,
+      openSlots: { [templateSlotKey(0, "MIDI")]: true },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      shifts: [
+        {
+          id: "b1",
+          dayOfWeek: 0,
+          service: "MIDI",
+          roleId: role.id,
+          department: role.department,
+          startTime: "10:00",
+          endTime: "15:00", // 5h (< 10h contract capacity)
+          status: "WORKED",
+        },
+      ],
+    };
+
+    const peakTpl: WeekTemplate = {
+      id: "wtpl_peak",
+      name: "Pic",
+      color: "#f59e0b",
+      openSlots: { [templateSlotKey(0, "MIDI")]: true },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      shifts: [
+        {
+          id: "p1",
+          dayOfWeek: 0,
+          service: "MIDI",
+          roleId: role.id,
+          department: role.department,
+          startTime: "08:00",
+          endTime: "22:00", // 14h (> 10h capacity -> +4h extras)
+          status: "WORKED",
+        },
+      ],
+    };
+
+    db.weekTemplates = [baseTpl, peakTpl];
+    db.weekTemplateAssignments = { "2026-07-06": peakTpl.id };
+
+    const forecast = computeAnnualForecast(db, 2026, ACTIVE_SERVICES);
+    expect(forecast.weeks.length).toBeGreaterThanOrEqual(52);
+    expect(forecast.contractCapacityPerWeek).toBe(10);
+    const peakWeek = forecast.weeks.find((w) => w.weekKey === "2026-07-06");
+    expect(peakWeek?.neededHours).toBe(14);
+    expect(peakWeek?.deltaHours).toBe(4);
+    expect(forecast.totalExtraHoursNeeded).toBe(4);
   });
 });

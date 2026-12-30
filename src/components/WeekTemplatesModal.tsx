@@ -127,16 +127,8 @@ export function WeekTemplatesModal({
       activeMonday,
       weekDates,
       activeServices,
-      getHalfDayConfig,
     });
-  }, [
-    selectedTemplate,
-    db,
-    activeMonday,
-    weekDates,
-    activeServices,
-    getHalfDayConfig,
-  ]);
+  }, [selectedTemplate, db, activeMonday, weekDates, activeServices]);
 
   const employeeRows = useMemo<PreviewEmployeeRow[]>(() => {
     if (!selectedTemplate) return [];
@@ -144,6 +136,7 @@ export function WeekTemplatesModal({
     const rowsById = new Map<string, PreviewEmployeeRow>();
 
     for (const shift of selectedTemplate.shifts) {
+      if (!shift.employeeId) continue;
       let row = rowsById.get(shift.employeeId);
       if (!row) {
         const emp = employeeById.get(shift.employeeId);

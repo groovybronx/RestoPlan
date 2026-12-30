@@ -36,9 +36,10 @@ src/
 │   ├── assignment.ts               # Smart candidate ranking for unassigned slots
 │   ├── scheduler.ts                # autoPlanWeek, fillGapsWithExtras, copyPreviousWeekShifts
 │   ├── shiftBook.ts                # Indexed in-memory shift ledger used by the scheduler
-│   └── __tests__/                  # Unit & property-based invariant tests (6 test files)
+│   ├── weekTemplates.ts            # Hybrid week templates, week resolution, preview & annual forecast
+│   └── __tests__/                  # Unit & property-based invariant tests (7 test files)
 ├── storage/
-│   ├── database.ts                 # Dexie.js IndexedDB schema (v3), migration, snapshots
+│   ├── database.ts                 # Dexie.js IndexedDB schema (v4), migration, snapshots
 │   ├── importExport.ts             # Strict versioned JSON validation + replace / merge-by-ID
 │   └── __tests__/
 │       └── importExport.test.ts    # Unit tests for JSON validation and import modes
@@ -64,7 +65,8 @@ src/
     ├── MonthOverviewView.tsx       # Monthly calendar coverage overview
     ├── TeamView.tsx                # Staff roster workspace: cards & table (→ team/)
     ├── StatsView.tsx               # Hours, contract vs extra, and role coverage statistics
-    ├── SettingsView.tsx            # Establishment, HCR rules, hours & headcount (→ settings/)
+    ├── SettingsView.tsx            # Establishment, HCR rules, hours & link to Templates (→ settings/)
+    ├── WeekTemplatesModal.tsx      # Preview & apply week templates onto the active week
     ├── EmployeeDetailDrawer.tsx    # 3-tab employee hub: overview, profile, absences (→ employee-drawer/)
     ├── OnboardingWizard.tsx        # 3-step first-run setup, JSON import & demo (→ onboarding/)
     ├── ShiftModal.tsx              # Create/edit/delete shift & reusable shift templates
@@ -73,6 +75,7 @@ src/
     ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) & snapshot manager
     ├── Modal.tsx / ConfirmDialog.tsx / StorageErrorBanner.tsx / ToastView.tsx
     ├── planning/                   # PlanningByEmployeeView sub-components & pure grid helpers
+    ├── templates/                  # TemplateStudioView (DnD), TemplateShiftEditorModal & AnnualSeasonsCalendar
     ├── employee-drawer/            # EmployeeDetailDrawer tabs & pure formatting/skill helpers
     ├── onboarding/                 # OnboardingWizard steps & pure setup helpers
     ├── settings/                   # SettingsView cards & sections
@@ -82,7 +85,7 @@ src/
 
 ## 3. Architecture & Dependency Flow
 
-The dependency graph is acyclic (`81` indexed files, `258` import references, `0` cycles, `0` architecture rule violations across all 7 rules in `graphit.architecture.json`). `src/types.ts`, `src/utils/time.ts`, and `src/styles/palette.ts` act as pure leaf foundations with no upward back-edges.
+The dependency graph is acyclic (`87` indexed files, `288` import references, `0` cycles, `0` architecture rule violations across all 7 rules in `graphit.architecture.json`). `src/types.ts`, `src/utils/time.ts`, and `src/styles/palette.ts` act as pure leaf foundations with no upward back-edges.
 
 ```mermaid
 flowchart TD
@@ -228,7 +231,7 @@ Implemented in [`src/components/PlanningByEmployeeView.tsx`](./src/components/Pl
 
 ## 9. Testing Strategy
 
-Unit and invariant tests run with Vitest (`npm test`, `183` tests across `13` files):
+Unit and invariant tests run with Vitest (`npm test`, `189` tests across `14` files):
 
 - `src/utils/__tests__/time.test.ts` — date, duration, meal break, and amplitude helpers.
 - `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, fixed rest days, and strict `validateShiftDrop` rules.
@@ -237,6 +240,7 @@ Unit and invariant tests run with Vitest (`npm test`, `183` tests across `13` fi
 - `src/domain/__tests__/scheduler.test.ts` — `autoPlanWeek` and `fillGapsWithExtras` respecting blocked slots and HCR rules.
 - `src/domain/__tests__/schedulerInvariants.test.ts` — seeded property-based invariants (`61` tests).
 - `src/domain/__tests__/shiftBook.test.ts` — indexed shift ledger operations.
+- `src/domain/__tests__/weekTemplates.test.ts` — hybrid templates, default migration, week resolution, exact shift times, and annual capacity forecast.
 - `src/storage/__tests__/importExport.test.ts` — versioned JSON validation, `merge`, and `replace` semantics.
 - `src/hooks/__tests__/usePlanningDerivedState.test.ts` — derived period slices and slot shift input builder.
 - `src/components/__tests__/employeeGridHelpers.test.ts`, `employeeDrawerHelpers.test.ts`, `onboardingHelpers.test.ts`, `teamHelpers.test.ts` — pure UI view helpers extracted from the modularized views.

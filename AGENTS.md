@@ -15,10 +15,10 @@ RestoPlan is a local-first restaurant staff scheduling SPA (React 18, TypeScript
 ## Architecture & Boundaries
 
 - `src/types.ts` and `src/utils/time.ts` are pure leaf modules (zero domain or UI imports).
-- `src/domain/` (`scheduler.ts`, `shiftBook.ts`, `analytics.ts`, `absences.ts`) contains pure business logic. Never import React or storage code from `domain/`.
+- `src/domain/` (`scheduler.ts`, `shiftBook.ts`, `analytics.ts`, `absences.ts`, `weekTemplates.ts`) contains pure business logic. Never import React or storage code from `domain/`.
 - `src/storage/` (`database.ts`, `importExport.ts`) owns Dexie persistence, snapshots, and versioned JSON import/export (`EXPORT_SCHEMA_VERSION`).
 - `src/hooks/` (`useRestoPlanDb`, `usePlanningDerivedState`, `useUndoableDb`, `useToast`, `useTheme`, `usePlanningActions`, `useTeamActions`, `useSettingsActions`) orchestrates state, derived metrics, persistence, undo history, and domain actions.
-- `src/components/` contains pure/memoized views (with feature sub-folders `planning/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`), layout/overlay shells (`AppMainContent.tsx`, `AppOverlays.tsx`), and accessible `<dialog>`-based modals (`Modal.tsx`, `ConfirmDialog.tsx`).
+- `src/components/` contains pure/memoized views (with feature sub-folders `planning/`, `templates/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`), layout/overlay shells (`AppMainContent.tsx`, `AppOverlays.tsx`), and accessible `<dialog>`-based modals (`Modal.tsx`, `ConfirmDialog.tsx`).
 
 ## Workflow & Tooling
 

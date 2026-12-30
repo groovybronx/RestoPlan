@@ -41,7 +41,8 @@ interface PeriodToolbarProps {
   onCopyPreviousWeek: () => void;
   onFillGaps: () => void;
   onAutoPlan: () => void;
-  weekTemplateCount: number;
+  activeWeekTemplateName: string;
+  activeWeekTemplateColor: string;
   onOpenWeekTemplates: () => void;
   onOpenImportExport: () => void;
   onExportJSON: () => void;
@@ -74,7 +75,8 @@ export function PeriodToolbar({
   onCopyPreviousWeek,
   onFillGaps,
   onAutoPlan,
-  weekTemplateCount,
+  activeWeekTemplateName,
+  activeWeekTemplateColor,
   onOpenWeekTemplates,
   onOpenImportExport,
   onExportJSON,
@@ -250,17 +252,18 @@ export function PeriodToolbar({
                 <button
                   type="button"
                   onClick={onOpenWeekTemplates}
-                  title="Emplois du temps types (enregistrer, prévisualiser, appliquer)"
-                  aria-label="Ouvrir les emplois du temps types"
-                  className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-accent transition-colors"
+                  title={`Modèle actif : ${activeWeekTemplateName} — Cliquer pour prévisualiser ou changer`}
+                  aria-label={`Modèle de la semaine : ${activeWeekTemplateName}`}
+                  className="h-8 px-2 sm:px-2.5 rounded-lg border border-border bg-surface/70 hover:bg-hover flex items-center gap-1.5 text-xs font-medium text-fg transition-colors max-w-[180px]"
                 >
-                  <CalendarRange className="w-4 h-4" />
-                  <span className="hidden lg:inline">Modèles</span>
-                  {weekTemplateCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-surface-2 text-fg-muted text-[10px] font-semibold">
-                      {weekTemplateCount}
-                    </span>
-                  )}
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: activeWeekTemplateColor }}
+                  />
+                  <span className="hidden lg:inline truncate">
+                    {activeWeekTemplateName}
+                  </span>
+                  <CalendarRange className="w-3.5 h-3.5 text-fg-muted shrink-0 lg:hidden" />
                 </button>
                 <button
                   type="button"

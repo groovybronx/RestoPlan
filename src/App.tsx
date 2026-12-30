@@ -25,6 +25,7 @@ import type {
   ActiveTab,
   Employee,
   EmployeeDrawerState,
+  ExpectedShiftSlot,
   PeriodMode,
   PlanningMode,
   QuickAssignModalState,
@@ -116,6 +117,7 @@ export default function App() {
     weekShifts: derived.weekShifts,
     activeServices: derived.activeServices,
     getHalfDayConfig: derived.getHalfDayConfig,
+    getExpectedSlots: derived.getExpectedSlots,
     onShiftModalDone: () => setShiftModal(null),
   });
 
@@ -136,7 +138,14 @@ export default function App() {
     dateIso: string,
     service: ServiceType,
     employeeId: string,
+    expectedShift?: ExpectedShiftSlot,
   ): void => {
+    const resolvedExpected =
+      expectedShift ??
+      derived.analytics.understaffedSlots.find(
+        (u) =>
+          u.dateIso === dateIso && u.service === service && u.roleId === roleId,
+      )?.expectedShifts?.[0];
     planning.handleSaveShift(
       createSlotShiftInput({
         roleId,
@@ -146,6 +155,7 @@ export default function App() {
         employees: db.employees,
         rolesMap: derived.rolesMap,
         getHalfDayConfig: derived.getHalfDayConfig,
+        expectedShift: resolvedExpected,
       }),
     );
   };
@@ -154,7 +164,13 @@ export default function App() {
     slot: UnderstaffedSlot,
     employeeId: string,
   ): void => {
-    assignEmployeeToSlot(slot.roleId, slot.dateIso, slot.service, employeeId);
+    assignEmployeeToSlot(
+      slot.roleId,
+      slot.dateIso,
+      slot.service,
+      employeeId,
+      slot.expectedShifts?.[0],
+    );
   };
 
   const handleQuickAssignEmployee = (employeeId: string): void => {
@@ -219,6 +235,7 @@ export default function App() {
   const handleSelectMonthDate = (dateObj: Date): void => {
     setCurrentDate(dateObj);
     setPeriodMode("WEEK");
+    setActiveTab("planning");
   };
 
   const handleExportJSON = (): void => {
@@ -333,7 +350,8 @@ export default function App() {
           onCopyPreviousWeek={planning.handleCopyPreviousWeek}
           onFillGaps={planning.handleFillGapsWithExtras}
           onAutoPlan={planning.handleAutoPlanWeek}
-          weekTemplateCount={(db.weekTemplates ?? []).length}
+          activeWeekTemplateName={derived.activeWeekTemplate.name}
+          activeWeekTemplateColor={derived.activeWeekTemplate.color}
           onOpenWeekTemplates={() => setShowWeekTemplatesModal(true)}
           onOpenImportExport={() => setShowImportExportModal(true)}
           onExportJSON={handleExportJSON}
@@ -358,6 +376,8 @@ export default function App() {
           onOpenEmployeeDetail={handleOpenEmployeeDetail}
           onEditEmployee={handleEditEmployee}
           onCreateEmployee={handleCreateEmployee}
+          onOpenTemplatesTab={() => setActiveTab("templates")}
+          onJumpToWeek={handleSelectMonthDate}
         />
       </div>
 

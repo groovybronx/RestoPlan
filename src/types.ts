@@ -14,7 +14,8 @@ export type ImportMode = "replace" | "merge";
 
 export type AlertSeverity = "WARNING" | "ERROR";
 
-export type ActiveTab = "planning" | "team" | "stats" | "settings";
+export type ActiveTab =
+  "planning" | "templates" | "team" | "stats" | "settings";
 
 export type PeriodMode = "DAY" | "WEEK" | "MONTH";
 
@@ -105,9 +106,10 @@ export interface ShiftTemplate {
 }
 
 export interface WeekTemplateShift {
+  id: string;
   dayOfWeek: number; // 0 = Monday .. 6 = Sunday
   service: ServiceType;
-  employeeId: string;
+  employeeId?: string;
   roleId: string;
   department: Department;
   startTime: string;
@@ -120,8 +122,18 @@ export interface WeekTemplate {
   id: string;
   name: string;
   description?: string;
+  color: string;
+  isDefault?: boolean;
+  /** Optional per-slot open/closed overrides keyed by "${dayOfWeek}|${service}". */
+  openSlots?: Record<string, boolean>;
   createdAt: string; // ISO timestamp
   shifts: WeekTemplateShift[];
+}
+
+export interface ExpectedShiftSlot {
+  startTime: string;
+  endTime: string;
+  breakMinutes?: number;
 }
 
 export type ShiftInput = Omit<Shift, "id" | "weekKey">;
@@ -171,6 +183,8 @@ export interface Database {
   absences: Absence[];
   shiftTemplates?: ShiftTemplate[];
   weekTemplates?: WeekTemplate[];
+  weekTemplateAssignments?: Record<string, string>;
+  publishedWeekTemplates?: Record<string, WeekTemplate>;
   lockedDates?: string[];
   publishedWeeks?: string[];
 }
@@ -227,6 +241,7 @@ export interface UnderstaffedSlot {
   needed: number;
   assigned: number;
   missing: number;
+  expectedShifts?: ExpectedShiftSlot[];
 }
 
 export interface RoleStat {

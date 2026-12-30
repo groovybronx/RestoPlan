@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Calendar,
+  CalendarRange,
   Moon,
   Settings as SettingsIcon,
   Sun,
@@ -13,6 +14,7 @@ import type { ActiveTab, OperationMode } from "../types";
 
 const NAV_TABS: Array<{ id: ActiveTab; label: string; icon: LucideIcon }> = [
   { id: "planning", label: "Planning", icon: Calendar },
+  { id: "templates", label: "Modèles", icon: CalendarRange },
   { id: "team", label: "Équipe", icon: Users },
   { id: "stats", label: "Stats", icon: BarChart3 },
   { id: "settings", label: "Paramètres", icon: SettingsIcon },

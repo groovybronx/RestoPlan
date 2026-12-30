@@ -20,6 +20,7 @@ import { PlanningByRoleView } from "./PlanningByRoleView";
 import { SettingsView } from "./SettingsView";
 import { StatsView } from "./StatsView";
 import { TeamView } from "./TeamView";
+import { TemplatesAndSeasonsView } from "./templates/TemplatesAndSeasonsView";
 
 type PlanningActions = ReturnType<typeof usePlanningActions>;
 type TeamActions = ReturnType<typeof useTeamActions>;
@@ -52,6 +53,8 @@ export interface AppMainContentProps {
   onOpenEmployeeDetail: (employeeId: string) => void;
   onEditEmployee: (employee: Employee) => void;
   onCreateEmployee: () => void;
+  onOpenTemplatesTab: () => void;
+  onJumpToWeek: (date: Date) => void;
 }
 
 export function AppMainContent({
@@ -72,6 +75,8 @@ export function AppMainContent({
   onOpenEmployeeDetail,
   onEditEmployee,
   onCreateEmployee,
+  onOpenTemplatesTab,
+  onJumpToWeek,
 }: AppMainContentProps) {
   return (
     <main className="flex-1 min-w-0 p-3 sm:p-4 space-y-4">
@@ -149,8 +154,27 @@ export function AppMainContent({
           monthWeeks={derived.monthWeeks}
           db={db}
           activeServices={derived.activeServices}
-          getHalfDayConfig={derived.getHalfDayConfig}
+          getHalfDayConfigForWeek={derived.getHalfDayConfigForWeek}
+          getTemplateForWeek={derived.getTemplateForWeek}
           onSelectDate={onSelectMonthDate}
+        />
+      )}
+
+      {activeTab === "templates" && (
+        <TemplatesAndSeasonsView
+          db={db}
+          activeServices={derived.activeServices}
+          rolesMap={derived.rolesMap}
+          salleRoles={derived.salleRoles}
+          cuisineRoles={derived.cuisineRoles}
+          weekShifts={derived.weekShifts}
+          onUpsertTemplate={planning.handleUpsertWeekTemplate}
+          onSaveFromCurrentWeek={planning.handleSaveWeekTemplate}
+          onDuplicateTemplate={planning.handleDuplicateWeekTemplate}
+          onSetDefaultTemplate={planning.handleSetDefaultWeekTemplate}
+          onDeleteTemplate={planning.handleDeleteWeekTemplate}
+          onAssignWeeks={planning.handleAssignWeekTemplate}
+          onJumpToWeek={onJumpToWeek}
         />
       )}
 
@@ -190,8 +214,8 @@ export function AppMainContent({
           getHalfDayConfig={derived.getHalfDayConfig}
           updateSettings={settingsActions.updateSettings}
           updateHalfDayConfig={settingsActions.updateHalfDayConfig}
-          updateHeadcount={settingsActions.updateHeadcount}
           updateRole={settingsActions.updateRole}
+          onOpenTemplatesTab={onOpenTemplatesTab}
         />
       )}
     </main>

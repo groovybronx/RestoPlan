@@ -248,9 +248,12 @@ describe("importExport", () => {
       {
         id: "wtpl_1",
         name: "Basse saison",
+        color: "#6366f1",
+        isDefault: true,
         createdAt: "2026-01-01T10:00:00.000Z",
         shifts: [
           {
+            id: "wtsh_1",
             dayOfWeek: 0,
             service: "MIDI",
             employeeId: "emp_1",
@@ -263,6 +266,7 @@ describe("importExport", () => {
         ],
       },
     ];
+    db.weekTemplateAssignments = { "2026-07-06": "wtpl_1" };
 
     const exported = serializeDatabaseExport(db);
     const parsed = parseImportJsonText(exported);
@@ -270,6 +274,9 @@ describe("importExport", () => {
     if (!parsed.ok) return;
     expect(parsed.database.weekTemplates).toHaveLength(1);
     expect(parsed.database.weekTemplates?.[0].name).toBe("Basse saison");
+    expect(parsed.database.weekTemplateAssignments).toEqual({
+      "2026-07-06": "wtpl_1",
+    });
 
     const merged = applyDatabaseImport(
       {
@@ -278,15 +285,21 @@ describe("importExport", () => {
           {
             id: "wtpl_2",
             name: "Haute saison",
+            color: "#f59e0b",
             createdAt: "2026-01-02T10:00:00.000Z",
             shifts: [],
           },
         ],
+        weekTemplateAssignments: { "2026-08-03": "wtpl_2" },
       },
       parsed.database,
       "merge",
       parsed.mergeHints,
     );
     expect(merged.weekTemplates).toHaveLength(2);
+    expect(merged.weekTemplateAssignments).toEqual({
+      "2026-08-03": "wtpl_2",
+      "2026-07-06": "wtpl_1",
+    });
   });
 });
