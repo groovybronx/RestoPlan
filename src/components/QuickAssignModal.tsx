@@ -72,7 +72,10 @@ export function QuickAssignModal({
                 className="w-2.5 h-2.5 rounded-full"
                 style={{ backgroundColor: role?.color }}
               />
-              <h3 id="quick-assign-title" className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3
+                id="quick-assign-title"
+                className="text-sm font-bold text-slate-900 dark:text-white"
+              >
                 Assigner — {role?.name}
               </h3>
             </div>
@@ -87,9 +90,10 @@ export function QuickAssignModal({
             </p>
           </div>
           <button
+            type="button"
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-white"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>

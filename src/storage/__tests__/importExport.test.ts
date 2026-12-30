@@ -197,4 +197,45 @@ describe("importExport", () => {
     );
     expect(badSettingsType.ok).toBe(false);
   });
+
+  it("rejects malformed ISO dates and HH:MM times in shifts, absences, and lockedDates", () => {
+    const badShiftDate = parseImportJsonText(
+      JSON.stringify({ shifts: [{ id: "s1", date: "21/12/2026" }] }),
+    );
+    expect(badShiftDate.ok).toBe(false);
+
+    const badShiftTime = parseImportJsonText(
+      JSON.stringify({
+        shifts: [
+          {
+            id: "s1",
+            date: "2026-12-21",
+            startTime: "25:99",
+            endTime: "15:00",
+          },
+        ],
+      }),
+    );
+    expect(badShiftTime.ok).toBe(false);
+
+    const badAbsenceDate = parseImportJsonText(
+      JSON.stringify({
+        absences: [
+          {
+            id: "a1",
+            employeeId: "e1",
+            type: "CONGE_PAYE",
+            startDate: "invalid",
+            endDate: "2026-12-29",
+          },
+        ],
+      }),
+    );
+    expect(badAbsenceDate.ok).toBe(false);
+
+    const badLockedDate = parseImportJsonText(
+      JSON.stringify({ lockedDates: ["not-a-date"] }),
+    );
+    expect(badLockedDate.ok).toBe(false);
+  });
 });

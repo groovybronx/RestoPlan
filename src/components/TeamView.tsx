@@ -105,10 +105,11 @@ export function TeamView({
                     className="flex items-center gap-3 text-left"
                   >
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-white shadow-inner"
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shadow-inner"
                       style={{
-                        backgroundColor: `${primaryRole?.color ?? "#64748B"}33`,
-                        border: `1px solid ${primaryRole?.color ?? "#64748B"}66`,
+                        backgroundColor: `${primaryRole?.color ?? "#64748B"}26`,
+                        color: primaryRole?.color ?? "#475569",
+                        border: `1px solid ${primaryRole?.color ?? "#64748B"}55`,
                       }}
                     >
                       {emp.firstName[0]}
@@ -138,15 +139,19 @@ export function TeamView({
 
                   <div className="flex items-center gap-1">
                     <button
+                      type="button"
                       onClick={() => onEditEmployee(emp)}
-                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                      aria-label={`Modifier ${emp.firstName} ${emp.lastName}`}
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                       title="Modifier"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => onDeleteEmployee(emp.id)}
-                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
+                      aria-label={`Supprimer ${emp.firstName} ${emp.lastName}`}
+                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
                       title="Supprimer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -176,7 +181,7 @@ export function TeamView({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
                 <span>
                   Max jour :{" "}
                   <strong className="text-slate-800 dark:text-slate-200">

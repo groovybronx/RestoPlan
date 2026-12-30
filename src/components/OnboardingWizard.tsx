@@ -294,7 +294,7 @@ export function OnboardingWizard({
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               Importer JSON
               <input
@@ -308,8 +308,17 @@ export function OnboardingWizard({
               type="button"
               disabled={isBusy}
               onClick={() => {
+                setImportError(null);
                 setIsBusy(true);
-                void onLoadDemo().finally(() => setIsBusy(false));
+                void onLoadDemo()
+                  .catch((error: unknown) => {
+                    setImportError(
+                      error instanceof Error
+                        ? error.message
+                        : "Impossible de charger les données de démonstration.",
+                    );
+                  })
+                  .finally(() => setIsBusy(false));
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[11px] font-semibold text-amber-800 dark:text-amber-300 disabled:opacity-50"
             >
@@ -320,14 +329,16 @@ export function OnboardingWizard({
         </div>
 
         {/* Stepper */}
-        <div className="px-6 py-3 border-b border-slate-800/80 bg-slate-50 dark:bg-[#0B0F19]/60 flex items-center gap-2 text-xs">
+        <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#0B0F19]/60 flex items-center gap-2 text-xs">
           {[
             { num: 1, label: "Restaurant" },
             { num: 2, label: "Postes" },
             { num: 3, label: "Équipe (optionnel)" },
           ].map((s, idx) => (
             <div key={s.num} className="flex items-center gap-2">
-              {idx > 0 && <span className="w-6 h-px bg-slate-700" />}
+              {idx > 0 && (
+                <span className="w-6 h-px bg-slate-300 dark:bg-slate-700" />
+              )}
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold ${
                   step === s.num
@@ -554,6 +565,7 @@ export function OnboardingWizard({
                           <button
                             type="button"
                             onClick={() => handleRemoveCustomRole(role.id)}
+                            aria-label={`Retirer le poste ${role.name}`}
                             className="hover:opacity-70"
                             title="Retirer ce poste"
                           >
@@ -728,7 +740,9 @@ export function OnboardingWizard({
                         <button
                           type="button"
                           onClick={() => handleRemoveEmployee(emp.id)}
+                          aria-label={`Supprimer ${emp.firstName} ${emp.lastName}`}
                           className="p-1 text-slate-500 hover:text-rose-400"
+                          title="Supprimer cet équipier"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

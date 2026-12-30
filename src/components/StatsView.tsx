@@ -69,7 +69,9 @@ export const StatsView = memo(function StatsView({
                     className="w-2.5 h-2.5 rounded-full"
                     style={{ backgroundColor: r.color }}
                   />
-                  <span className="font-semibold text-slate-900 dark:text-white">{r.name}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {r.name}
+                  </span>
                   {st.extraHours > 0 && (
                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                       dont {formatHours(st.extraHours)} Extra
@@ -124,7 +126,9 @@ export const StatsView = memo(function StatsView({
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures nécessaires</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Heures nécessaires
+          </div>
           <div className="text-xl font-bold text-slate-900 dark:text-white mt-1">
             {formatHours(analytics.totalNeededHours)}
           </div>
@@ -133,7 +137,9 @@ export const StatsView = memo(function StatsView({
           </div>
         </div>
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures planifiées</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Heures planifiées
+          </div>
           <div className="text-xl font-bold text-indigo-800 dark:text-indigo-300 mt-1">
             {formatHours(analytics.totalPlannedHours)}
           </div>
@@ -145,7 +151,9 @@ export const StatsView = memo(function StatsView({
           </div>
         </div>
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-600 dark:text-slate-400">Taux de couverture</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Taux de couverture
+          </div>
           <div
             className={`text-xl font-bold mt-1 ${
               analytics.coverageRate < 85
@@ -162,7 +170,9 @@ export const StatsView = memo(function StatsView({
           </div>
         </div>
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
-          <div className="text-[11px] text-slate-600 dark:text-slate-400">Heures Extras</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Heures Extras
+          </div>
           <div className="text-xl font-bold text-amber-800 dark:text-amber-300 mt-1">
             {formatHours(analytics.extraHoursPlanned)}
           </div>
@@ -171,7 +181,9 @@ export const StatsView = memo(function StatsView({
           </div>
         </div>
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
-          <div className="text-[11px] text-slate-600 dark:text-slate-400">Alertes actives</div>
+          <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            Alertes actives
+          </div>
           <div
             className={`text-xl font-bold mt-1 ${
               analytics.alerts.length > 0
@@ -277,7 +289,10 @@ export const StatsView = memo(function StatsView({
                 ).length;
 
                 return (
-                  <tr key={emp.id} className="hover:bg-slate-800/40">
+                  <tr
+                    key={emp.id}
+                    className="hover:bg-slate-100/70 dark:hover:bg-slate-800/40"
+                  >
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                       <div className="flex items-center gap-2">
                         <span

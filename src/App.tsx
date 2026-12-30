@@ -80,6 +80,8 @@ export default function App() {
   const [showAlertsDrawer, setShowAlertsDrawer] = useState<boolean>(false);
   const [showImportExportModal, setShowImportExportModal] =
     useState<boolean>(false);
+  const [pendingResetOnboarding, setPendingResetOnboarding] =
+    useState<boolean>(false);
 
   const [shiftModal, setShiftModal] = useState<ShiftModalState | null>(null);
   const [quickAssignModal, setQuickAssignModal] =
@@ -314,12 +316,27 @@ export default function App() {
   };
 
   const handleReopenOnboarding = (): void => {
-    void resetToOnboarding().then(() => {
-      showToast(
-        "Assistant de configuration réouvert (snapshot de secours créé).",
-        "info",
-      );
-    });
+    setPendingResetOnboarding(true);
+  };
+
+  const confirmReopenOnboarding = (): void => {
+    setPendingResetOnboarding(false);
+    void resetToOnboarding()
+      .then(() => {
+        showToast(
+          "Assistant de configuration réouvert (snapshot de secours créé).",
+          "info",
+        );
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to reset database for onboarding:", error);
+        showToast(
+          error instanceof Error
+            ? error.message
+            : "Impossible de réinitialiser pour l'onboarding.",
+          "error",
+        );
+      });
   };
 
   const periodLabel = useMemo(() => {
@@ -779,6 +796,16 @@ export default function App() {
           confirmLabel="Auto-planifier"
           onCancel={planning.cancelAutoPlan}
           onConfirm={planning.confirmAutoPlan}
+        />
+      )}
+
+      {pendingResetOnboarding && (
+        <ConfirmDialog
+          title="Recommencer l'assistant de configuration ?"
+          description="Les données actives seront effacées pour repartir d'une base vierge. Un snapshot de secours est automatiquement créé dans vos sauvegardes locales."
+          confirmLabel="Réinitialiser"
+          onCancel={() => setPendingResetOnboarding(false)}
+          onConfirm={confirmReopenOnboarding}
         />
       )}
     </div>

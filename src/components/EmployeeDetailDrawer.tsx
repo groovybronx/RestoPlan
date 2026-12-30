@@ -287,7 +287,12 @@ export function EmployeeDetailDrawer({
         lines.push(`${d} · ${srv} : ${st}`);
       }
     }
-    void navigator.clipboard?.writeText(lines.join("\n")).then(onCopySuccess);
+    void navigator.clipboard
+      ?.writeText(lines.join("\n"))
+      .then(onCopySuccess)
+      .catch((error: unknown) => {
+        console.error("Failed to copy planning to clipboard:", error);
+      });
   };
 
   const absenceBadgeCount = empAbsences.length + empUnavailabilities.length;
@@ -320,9 +325,10 @@ export function EmployeeDetailDrawer({
             </p>
           </div>
           <button
+            type="button"
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-white"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -758,7 +764,9 @@ export function EmployeeDetailDrawer({
                             type="button"
                             disabled={idx === 0}
                             onClick={() => moveSkill(idx, -1)}
+                            aria-label={`Monter la priorité de ${r.name}`}
                             className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30"
+                            title="Monter"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -766,7 +774,9 @@ export function EmployeeDetailDrawer({
                             type="button"
                             disabled={idx === sortedFormSkills.length - 1}
                             onClick={() => moveSkill(idx, 1)}
+                            aria-label={`Descendre la priorité de ${r.name}`}
                             className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30"
+                            title="Descendre"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -840,6 +850,7 @@ export function EmployeeDetailDrawer({
                           <button
                             type="button"
                             onClick={() => onDeleteAbsence(a.id)}
+                            aria-label="Supprimer l'absence"
                             className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
                             title="Supprimer l'absence"
                           >
@@ -931,6 +942,7 @@ export function EmployeeDetailDrawer({
                           <button
                             type="button"
                             onClick={() => onDeleteUnavailability(u.id)}
+                            aria-label="Supprimer l'indisponibilité"
                             className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
                             title="Supprimer l'indisponibilité"
                           >
@@ -1009,8 +1021,10 @@ export function EmployeeDetailDrawer({
               Copier le planning (texte)
             </button>
             <button
+              type="button"
               onClick={() => window.print()}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
+              aria-label="Imprimer le planning"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold"
               title="Imprimer"
             >
               <Printer className="w-4 h-4" />

@@ -159,7 +159,9 @@ function DraggableShiftCard({
       {...attributes}
       onClick={(e) => {
         e.stopPropagation();
-        onClick();
+        if (!isLocked) {
+          onClick();
+        }
       }}
       style={style}
       className={
@@ -399,11 +401,19 @@ function DayCell({
         )}
 
         {sortedShifts.length === 0 && isOpen && !blockLabel && !isLocked && (
-          <div className="flex-1 flex items-center justify-center rounded-md border-2 border-transparent group-hover/cell:border-blue-500/70 group-hover/cell:bg-blue-50/40 dark:group-hover/cell:bg-blue-500/10 transition-all">
-            <span className="opacity-0 group-hover/cell:opacity-100 w-7 h-7 rounded-full border-2 border-blue-500 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-opacity">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCellClick(emp.id, dateInfo.iso, defaultService, null);
+            }}
+            aria-label={`Ajouter un shift pour ${emp.firstName} ${emp.lastName} le ${dateInfo.label}`}
+            className="flex-1 flex items-center justify-center rounded-md border-2 border-transparent group-hover/cell:border-blue-500/70 group-hover/cell:bg-blue-50/40 dark:group-hover/cell:bg-blue-500/10 focus-visible:outline-none focus-visible:border-blue-500 focus-visible:bg-blue-50/40 dark:focus-visible:bg-blue-500/10 transition-all"
+          >
+            <span className="opacity-0 group-hover/cell:opacity-100 group-focus-within/cell:opacity-100 w-7 h-7 rounded-full border-2 border-blue-500 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-opacity">
               <Plus className="w-4 h-4 stroke-[2.5]" />
             </span>
-          </div>
+          </button>
         )}
 
         {sortedShifts.length > 0 && canAdd && (
@@ -612,10 +622,13 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               {/* Sticky left employee info */}
               <th
                 scope="row"
-                onClick={() => onOpenEmployeeDetail(emp.id)}
-                className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left align-middle cursor-pointer hover:bg-[var(--rp-bg-hover)] transition-colors min-w-[200px] max-w-[220px]"
+                className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] p-0 text-left align-middle hover:bg-[var(--rp-bg-hover)] transition-colors min-w-[200px] max-w-[220px]"
               >
-                <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenEmployeeDetail(emp.id)}
+                  className="w-full h-full px-3 py-2 text-left flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                >
                   <div
                     className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarTone(department)}`}
                   >
@@ -635,28 +648,32 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                       </span>
                     </div>
                   </div>
-                </div>
+                </button>
               </th>
 
               {/* Day cells */}
               {weekDates.map((d) => {
-                const isOpen = activeServices.some(
+                const openServices = activeServices.filter(
                   (svc) => getHalfDayConfig(d.dayOfWeek, svc).isOpen,
                 );
+                const isOpen = openServices.length > 0;
                 const isLocked = isWeekPublished || lockedDateSet.has(d.iso);
                 const shifts = shiftsByEmpDate.get(`${emp.id}_${d.iso}`) ?? [];
-                const block =
-                  activeServices.length === 1
-                    ? getEmployeeSlotBlockReason(
-                        db.absences,
-                        db.unavailabilities,
-                        emp.id,
-                        d.iso,
-                        d.dayOfWeek,
-                        activeServices[0],
-                      )
-                    : null;
-                const blockLabel = block ? block.short : null;
+                const serviceBlocks = openServices.map((svc) =>
+                  getEmployeeSlotBlockReason(
+                    db.absences,
+                    db.unavailabilities,
+                    emp.id,
+                    d.iso,
+                    d.dayOfWeek,
+                    svc,
+                  ),
+                );
+                const allOpenServicesBlocked =
+                  openServices.length > 0 && serviceBlocks.every(Boolean);
+                const blockLabel = allOpenServicesBlocked
+                  ? (serviceBlocks[0]?.short ?? null)
+                  : null;
 
                 return (
                   <DayCell
