@@ -4,15 +4,15 @@ RestoPlan keeps a strict, acyclic layered architecture with pure domain logic de
 
 ## Layer Map
 
-| Layer                 | Directory / Files                                                                                                                                      | Responsibility                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                          | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                                                       |
-| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningActions.ts`, `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts` | State hydration, Dexie persistence, undo/redo history, lock/publish guards, theme preference, toast feedback                                    |
-| UI Components         | `src/components/*.tsx`                                                                                                                                 | Pure/memoized views, navigation shell, and accessible `<dialog>` modals/drawers                                                                 |
-| Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `assignment.ts`, `shiftBook.ts`                                                              | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, conflict detection, and smart candidate ranking |
-| Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                       | Dexie IndexedDB (`v3`) wrapper, legacy `localStorage` migration, rotating snapshots, versioned strict JSON import/export                        |
-| Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                      | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, JS role palette, `.rp-*` recipes                                |
-| Pure Foundations      | `src/types.ts`, `src/utils/time.ts`                                                                                                                    | Shared types, calendar/date helpers, duration/meal-break/amplitude calculations, ISO week key & week number helpers                             |
+| Layer                 | Directory / Files                                                                                                                                                                    | Responsibility                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                                                        | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                                                       |
+| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningDerivedState.ts`, `usePlanningActions.ts`, `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts` | State hydration, Dexie persistence, derived planning metrics, undo/redo history, lock/publish guards, theme preference, toast feedback          |
+| UI Components         | `src/components/` (`AppMainContent.tsx`, `AppOverlays.tsx`, views, modals/drawers, and feature sub-folders `planning/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`)     | Pure/memoized views, navigation shell, feature sub-modules, and accessible `<dialog>` modals/drawers                                            |
+| Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `assignment.ts`, `shiftBook.ts`                                                                                            | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, conflict detection, and smart candidate ranking |
+| Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                                                     | Dexie IndexedDB (`v3`) wrapper, legacy `localStorage` migration, rotating snapshots, versioned strict JSON import/export                        |
+| Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                                                    | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, JS role palette, `.rp-*` recipes                                |
+| Pure Foundations      | `src/types.ts`, `src/utils/time.ts`                                                                                                                                                  | Shared types, calendar/date helpers, duration/meal-break/amplitude calculations, ISO week key & week number helpers                             |
 
 ## Dependency Diagram
 
@@ -87,15 +87,15 @@ flowchart TD
 
 ## Enforced Architecture Rules (`graphit.architecture.json`)
 
-Layer boundaries are verified with `graph-it check-architecture` against `graphit.architecture.json` (0 cycles across 50 files / 151 import edges, 0 new violations; existing baseline exceptions are tracked in `graphit.architecture.baseline.json`):
+Layer boundaries are verified with `graph-it check-architecture` against `graphit.architecture.json` (0 cycles across 81 indexed files / 258 import references, 0 violations across all 7 rules):
 
 - `types-are-leaf`: `src/types.ts` cannot import any higher layer.
 - `utils-only-types`: `src/utils/**` may only depend on `src/types.ts`.
 - `data-no-upward-imports`: `src/data/**` cannot import domain, storage, hooks, or UI.
-- `domain-pure`: `src/domain/**` cannot import storage, hooks, components, or entry files (3 baseline exceptions for domain test fixtures importing `src/storage/database.ts`).
+- `domain-pure`: `src/domain/**` cannot import storage, hooks, components, or entry files.
 - `storage-no-ui-or-domain`: `src/storage/**` cannot import domain, hooks, or UI.
 - `hooks-no-ui`: `src/hooks/**` cannot import UI components or `App.tsx`.
-- `components-no-storage-or-entry`: UI components should access persistence through hooks/`App.tsx` rather than importing `src/storage/**` directly (3 baseline exceptions: `ImportExportModal.tsx` and `OnboardingWizard.tsx`).
+- `components-no-storage-or-entry`: UI components (`src/components/**`) must access persistence through hooks/`App.tsx` rather than importing `src/storage/**` directly.
 
 ## Undo / Redo & Safety Guards
 

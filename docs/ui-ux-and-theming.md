@@ -12,7 +12,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 
 ## Planning Views & Modals
 
-- **`src/components/PlanningByEmployeeView.tsx`** (`WEEK` / `EMPLOYEE`):
+- **`src/components/PlanningByEmployeeView.tsx`** (`WEEK` / `EMPLOYEE`, modularized under `src/components/planning/`):
   - Corner `Employés | Postes` toggle.
   - `Non assignés` row at the top displaying `understaffedSlots`; chips are clickable (`QuickAssignModal`) and draggable onto employees.
   - One cell per day per employee with stacked pastel shift cards (left role accent bar, start–end time, effective duration, `Sun`/`Moon` Midi/Soir icon, conflict `!` badge, hover `+` action on empty unlocked cells).
@@ -29,10 +29,10 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 
 ## Team, Settings & Onboarding Views
 
-- **`src/components/TeamView.tsx`**: redesigned roster workspace with `cards` / `table` view toggle, status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`).
-- **`src/components/EmployeeDetailDrawer.tsx`**: 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, `fixedRestDays` configuration, absence management, and shift-book sharing/printing.
-- **`src/components/SettingsView.tsx`**: live-saved establishment settings, operation mode, configurable HCR vigilance rules (daily rest, daily amplitude, meal break deduction, weekly/consecutive rest), role management (including `isManager`), and per-half-day opening/headcount matrix.
-- **`src/components/OnboardingWizard.tsx`**: 3-step initial setup (restaurant & HCR rules, default/custom roles, optional first employees) plus JSON backup import or demo dataset loader.
+- **`src/components/TeamView.tsx`** (modularized under `src/components/team/`): redesigned roster workspace with `cards` / `table` view toggle, status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`).
+- **`src/components/EmployeeDetailDrawer.tsx`** (modularized under `src/components/employee-drawer/`): 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, `fixedRestDays` configuration, absence management, and shift-book sharing/printing.
+- **`src/components/SettingsView.tsx`** (modularized under `src/components/settings/`): live-saved establishment settings, operation mode, configurable HCR vigilance rules (daily rest, daily amplitude, meal break deduction, weekly/consecutive rest), role management (including `isManager`), and per-half-day opening/headcount matrix.
+- **`src/components/OnboardingWizard.tsx`** (modularized under `src/components/onboarding/`): 3-step initial setup (restaurant & HCR rules, default/custom roles, optional first employees) plus JSON backup import or demo dataset loader.
 
 ## Design Tokens, Recipes & Theming
 

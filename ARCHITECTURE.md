@@ -8,7 +8,8 @@ RestoPlan is a local-first restaurant staff scheduling SPA built with React 18, 
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `npm run dev`       | Start Vite dev server                                                               |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`)                                       |
-| `npm test`          | Run Vitest unit tests (`vitest run`)                                                |
+| `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                                    |
+| `npm test`          | Run Vitest unit & invariant tests (`vitest run`)                                    |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle (`vite build`) |
 | `npm run preview`   | Preview the production bundle locally                                               |
 
@@ -19,43 +20,69 @@ src/
 ├── main.tsx                        # React entry point (mounts App, imports index.css)
 ├── App.tsx                         # Top-level orchestrator (tabs, modals, handlers, views)
 ├── types.ts                        # Shared domain & UI TypeScript contracts (0 dependencies)
-├── index.css                       # Tailwind CSS v4 styles and print utilities
+├── index.css                       # Tailwind CSS v4 styles, component recipes, print utilities
+├── styles/
+│   ├── tokens.css                  # Semantic light/dark/print CSS variables & @theme bridge
+│   └── palette.ts                  # Pure JS role color tokens and fallbacks
 ├── data/
 │   └── defaults.ts                 # Seed data: roles, employees, default settings & shifts
 ├── utils/
-│   └── time.ts                     # Pure calendar/date/duration utilities + DAYS constant
-├── domain/
-│   ├── absences.ts                 # Absence & recurring unavailability rules + DnD drop validator
-│   ├── analytics.ts                # Period hours, rest days, HCR alerts, absence conflicts, coverage
-│   ├── scheduler.ts                # autoPlanWeek, fillGapsWithExtras, copyPreviousWeekShifts
+│   ├── time.ts                     # Pure calendar/date/duration/amplitude utilities + DAYS
 │   └── __tests__/
-│       ├── absences.test.ts        # Unit tests for absence helpers and drop validation
-│       └── scheduler.test.ts       # Unit tests for scheduler blocking and analytics conflict alerts
+│       └── time.test.ts            # Unit tests for date & duration helpers
+├── domain/
+│   ├── absences.ts                 # Absence & fixed-rest-day rules + DnD drop validator
+│   ├── analytics.ts                # Period hours, rest days, HCR alerts, conflicts, coverage
+│   ├── assignment.ts               # Smart candidate ranking for unassigned slots
+│   ├── scheduler.ts                # autoPlanWeek, fillGapsWithExtras, copyPreviousWeekShifts
+│   ├── shiftBook.ts                # Indexed in-memory shift ledger used by the scheduler
+│   └── __tests__/                  # Unit & property-based invariant tests (6 test files)
 ├── storage/
-│   ├── database.ts                 # Dexie.js IndexedDB schema, localStorage migration, snapshots
-│   ├── importExport.ts             # Strict JSON payload validation + replace / merge-by-ID
+│   ├── database.ts                 # Dexie.js IndexedDB schema (v3), migration, snapshots
+│   ├── importExport.ts             # Strict versioned JSON validation + replace / merge-by-ID
 │   └── __tests__/
 │       └── importExport.test.ts    # Unit tests for JSON validation and import modes
 ├── hooks/
-│   └── useRestoPlanDb.ts           # Async IndexedDB hydration, persistence, snapshot & import hook
+│   ├── useRestoPlanDb.ts           # Async IndexedDB hydration, persistence, snapshot & import
+│   ├── usePlanningDerivedState.ts  # Derived week/day/month slices, analytics, lock/publish flags
+│   ├── usePlanningActions.ts       # Shift CRUD, DnD, auto-plan, lock/publish guards
+│   ├── useTeamActions.ts           # Employee & absence CRUD
+│   ├── useSettingsActions.ts       # Live restaurant, role & schedule settings mutations
+│   ├── useUndoableDb.ts            # In-memory undo/redo stack (last 20 actions)
+│   ├── useTheme.ts                 # Light/dark theme persistence
+│   ├── useToast.ts                 # Toast notification state
+│   └── __tests__/
+│       └── usePlanningDerivedState.test.ts
 └── components/
-    ├── PlanningByEmployeeView.tsx  # Weekly employee grid with @dnd-kit/core DnD & absence badges
+    ├── AppSidebar.tsx              # Navigation rail & theme toggle
+    ├── PeriodToolbar.tsx           # Sticky period navigation, undo/redo, auto-plan, publish
+    ├── AppMainContent.tsx          # Active tab & planning mode router
+    ├── AppOverlays.tsx             # Modal, drawer, confirmation & toast host
+    ├── PlanningByEmployeeView.tsx  # Weekly employee grid with @dnd-kit/core DnD (→ planning/)
     ├── PlanningByRoleView.tsx      # Weekly role-centric grid with quick assign
+    ├── DayTimelineView.tsx         # Daily hourly timeline (08h → 02h)
     ├── MonthOverviewView.tsx       # Monthly calendar coverage overview
-    ├── TeamView.tsx                # Staff roster management
+    ├── TeamView.tsx                # Staff roster workspace: cards & table (→ team/)
     ├── StatsView.tsx               # Hours, contract vs extra, and role coverage statistics
-    ├── SettingsView.tsx            # Restaurant mode, hours, daily rest rules, required headcount
-    ├── ShiftModal.tsx              # Create/edit/delete individual shift
-    ├── QuickAssignModal.tsx        # Assign an employee to an understaffed slot
-    ├── EmployeeDetailDrawer.tsx    # Unified employee hub: mini-schedule, profile/skills CRUD, absences & unavailabilities
+    ├── SettingsView.tsx            # Establishment, HCR rules, hours & headcount (→ settings/)
+    ├── EmployeeDetailDrawer.tsx    # 3-tab employee hub: overview, profile, absences (→ employee-drawer/)
+    ├── OnboardingWizard.tsx        # 3-step first-run setup, JSON import & demo (→ onboarding/)
+    ├── ShiftModal.tsx              # Create/edit/delete shift & reusable shift templates
+    ├── QuickAssignModal.tsx        # Smart candidate picker for understaffed slots
     ├── AlertsDrawer.tsx            # Active WARNING / ERROR schedule alerts
-    ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) + Dexie snapshot manager
-    └── OnboardingWizard.tsx        # 3-step first-run setup without demo data (plus JSON import & optional demo)
+    ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) & snapshot manager
+    ├── Modal.tsx / ConfirmDialog.tsx / StorageErrorBanner.tsx / ToastView.tsx
+    ├── planning/                   # PlanningByEmployeeView sub-components & pure grid helpers
+    ├── employee-drawer/            # EmployeeDetailDrawer tabs & pure formatting/skill helpers
+    ├── onboarding/                 # OnboardingWizard steps & pure setup helpers
+    ├── settings/                   # SettingsView cards & sections
+    ├── team/                       # TeamView toolbar, cards, table & pure filter/sort helpers
+    └── __tests__/                  # Unit tests for extracted pure UI helper modules (4 files)
 ```
 
 ## 3. Architecture & Dependency Flow
 
-The dependency graph is acyclic (`27` analyzed files, `81` import edges, `0` cycles). `src/types.ts` and `src/utils/time.ts` act as pure foundations with no domain or data back-edges.
+The dependency graph is acyclic (`81` indexed files, `258` import references, `0` cycles, `0` architecture rule violations across all 7 rules in `graphit.architecture.json`). `src/types.ts`, `src/utils/time.ts`, and `src/styles/palette.ts` act as pure leaf foundations with no upward back-edges.
 
 ```mermaid
 flowchart TD
@@ -143,20 +170,20 @@ flowchart TD
 
 All persisted application state lives in a single `Database` structure:
 
-| Collection         | Type                        | Key Fields                                                                                           |
-| ------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `settings`         | `Settings`                  | `id`, `operationMode` (`COUPURE` / `CONTINU` / `MIXTE`), rest rules, `scheduleConfig`                |
-| `roles`            | `Role[]`                    | `id`, `name`, `department` (`SALLE` / `CUISINE`), `color`, `sortOrder`                               |
-| `employees`        | `Employee[]`                | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `active`                          |
-| `shifts`           | `Shift[]`                   | `id`, `weekKey`, `date`, `service` (`MIDI` / `SOIR`), `employeeId`, `roleId`, `status`               |
-| `absences`         | `Absence[]`                 | `id`, `employeeId`, `type` (`CONGE_PAYE` / `MALADIE` / `REPOS_EXC`), `startDate`, `endDate`, `note?` |
-| `unavailabilities` | `RecurringUnavailability[]` | `id`, `employeeId`, `dayOfWeek` (`0`..`6`), `service` (`MIDI` / `SOIR`), `note?`                     |
+| Collection       | Type              | Key Fields                                                                                              |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `settings`       | `Settings`        | `id`, `operationMode` (`COUPURE` / `CONTINU` / `MIXTE`), rest rules, `scheduleConfig`                   |
+| `roles`          | `Role[]`          | `id`, `name`, `department` (`SALLE` / `CUISINE`), `color`, `sortOrder`                                  |
+| `employees`      | `Employee[]`      | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `fixedRestDays?`, `active`           |
+| `shifts`         | `Shift[]`         | `id`, `weekKey`, `date`, `service` (`MIDI` / `SOIR`), `employeeId`, `roleId`, `breakMinutes?`, `status` |
+| `absences`       | `Absence[]`       | `id`, `employeeId`, `type` (`CONGE_PAYE` / `MALADIE` / `REPOS_EXC`), `startDate`, `endDate`, `note?`    |
+| `shiftTemplates` | `ShiftTemplate[]` | `id`, `name`, `service`, `roleId?`, `startTime`, `endTime`, `breakMinutes?`                             |
 
 ## 5. Persistence, Migration & Snapshots
 
 Managed by [`src/storage/database.ts`](./src/storage/database.ts) and [`src/hooks/useRestoPlanDb.ts`](./src/hooks/useRestoPlanDb.ts):
 
-- **IndexedDB database**: `restoplan_indexeddb` (Dexie v1) with indexed tables for `settings`, `roles`, `employees`, `shifts` (`[employeeId+date]` compound index), `absences`, `unavailabilities`, `snapshots`, and `meta`.
+- **IndexedDB database**: `restoplan_indexeddb` (Dexie `v3`) with indexed tables for `settings`, `roles`, `employees`, `shifts` (`[employeeId+date]` compound index), `absences`, `shiftTemplates`, `snapshots`, and `meta` (`onboarding_completed`, `locked_dates`, `published_weeks`).
 - **Legacy migration**: On first load when IndexedDB is empty, `loadDatabaseAsync()` checks `localStorage["restoplan_db_v2"]`, validates the payload via `validateDatabasePayload()`, migrates it into Dexie, and saves an initial automatic snapshot.
 - **First-run onboarding**: When IndexedDB is empty and no legacy `localStorage` data exists, `loadDatabaseAsync()` returns `{ database: createEmptyDatabase(), needsOnboarding: true }` without seeding demo records. `OnboardingWizard` lets users configure restaurant name/mode/hours, roles, and optional first employees (or start with `0` employees), import an existing JSON backup, or explicitly opt into demo data. Completion is tracked via `meta["onboarding_completed"] = "true"`.
 - **Snapshots**: Up to `15` rotating `DatabaseSnapshot` entries (`MAX_SNAPSHOTS = 15`). Snapshots are created automatically before:
@@ -176,14 +203,14 @@ Implemented in [`src/storage/importExport.ts`](./src/storage/importExport.ts) an
   - `merge`: merges each collection by `id` (updates matching IDs, appends new ones, preserves existing records).
   - `replace`: replaces the full database after creating a backup snapshot.
 
-## 7. Absences, Unavailabilities & Scheduling Rules
+## 7. Absences, Fixed Rest Days & Scheduling Rules
 
 Centralized in [`src/domain/absences.ts`](./src/domain/absences.ts):
 
 - **Date-range absences**: Inclusive comparison (`startDate <= dateIso && dateIso <= endDate`). Supported types: `CONGE_PAYE` (`CP`), `MALADIE` (`AM`), `REPOS_EXC` (`RE`).
-- **Recurring unavailabilities**: Matched by `(employeeId, dayOfWeek, service)`. Displayed as `IND` on empty cells.
+- **Fixed rest days**: Recurring weekly days off on `Employee.fixedRestDays` (`0` = Monday .. `6` = Sunday), displayed as `RF` on empty cells.
 - **Scheduler integration** ([`src/domain/scheduler.ts`](./src/domain/scheduler.ts)): Both `autoPlanWeek` and `fillGapsWithExtras` skip candidates for which `isEmployeeBlockedOnSlot()` returns `true`.
-- **Analytics integration** ([`src/domain/analytics.ts`](./src/domain/analytics.ts)): Any `WORKED` shift overlapping an absence or recurring unavailability emits an `ERROR` alert (`id: absence_conflict_<shiftId>`) displayed in `AlertsDrawer`, `EmployeeDetailDrawer`, and visually flagged on the shift card.
+- **Analytics integration** ([`src/domain/analytics.ts`](./src/domain/analytics.ts)): Any `WORKED` shift overlapping an absence or fixed rest day emits an `ERROR` alert (`id: absence_conflict_<shiftId>`) displayed in `AlertsDrawer`, `EmployeeDetailDrawer`, and visually flagged on the shift card.
 
 ## 8. Drag & Drop (`@dnd-kit/core`)
 
@@ -201,8 +228,15 @@ Implemented in [`src/components/PlanningByEmployeeView.tsx`](./src/components/Pl
 
 ## 9. Testing Strategy
 
-Unit tests run with Vitest (`npm test`):
+Unit and invariant tests run with Vitest (`npm test`, `183` tests across `13` files):
 
-- `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, recurring unavailabilities, and strict `validateShiftDrop` rules.
-- `src/domain/__tests__/scheduler.test.ts` — `autoPlanWeek` and `fillGapsWithExtras` respecting blocked slots, plus `computeAnalytics` conflict alerts.
-- `src/storage/__tests__/importExport.test.ts` — invalid JSON rejection, missing ID rejection, valid payload counts, `merge`, and `replace` semantics.
+- `src/utils/__tests__/time.test.ts` — date, duration, meal break, and amplitude helpers.
+- `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, fixed rest days, and strict `validateShiftDrop` rules.
+- `src/domain/__tests__/analytics.test.ts` — hours, rest days, HCR alerts, and coverage metrics.
+- `src/domain/__tests__/assignment.test.ts` — smart candidate ranking (`rankCandidatesForSlot`).
+- `src/domain/__tests__/scheduler.test.ts` — `autoPlanWeek` and `fillGapsWithExtras` respecting blocked slots and HCR rules.
+- `src/domain/__tests__/schedulerInvariants.test.ts` — seeded property-based invariants (`61` tests).
+- `src/domain/__tests__/shiftBook.test.ts` — indexed shift ledger operations.
+- `src/storage/__tests__/importExport.test.ts` — versioned JSON validation, `merge`, and `replace` semantics.
+- `src/hooks/__tests__/usePlanningDerivedState.test.ts` — derived period slices and slot shift input builder.
+- `src/components/__tests__/employeeGridHelpers.test.ts`, `employeeDrawerHelpers.test.ts`, `onboardingHelpers.test.ts`, `teamHelpers.test.ts` — pure UI view helpers extracted from the modularized views.

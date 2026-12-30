@@ -44,9 +44,10 @@ src/
 ├── data/              # Seed data and default settings
 ├── domain/            # Pure business logic: scheduler, analytics, absences
 ├── storage/           # Dexie schema, JSON import/export validation
-├── hooks/             # useRestoPlanDb (hydration, persistence, snapshots)
+├── hooks/             # State, Dexie persistence, derived planning metrics, undo/redo, actions
+├── styles/            # Semantic light/dark/print CSS tokens & JS role palette
 ├── utils/             # Date and duration helpers
-└── components/        # Views, modals and drawers
+└── components/        # Views, feature sub-modules (planning, team, settings, onboarding, employee-drawer), modals and drawers
 ```
 
 The dependency graph is acyclic: `types.ts` and `utils/time.ts` are leaf foundations, `domain/` and `storage/` never import UI code. See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams and data flow.
@@ -57,7 +58,7 @@ Everything is stored locally in IndexedDB. Use **Import / Export** to back up, m
 
 ## Testing
 
-`npm test` runs 102 Vitest unit and invariant tests covering the auto-scheduler (including 60 seeded property scenarios), analytics & HCR alerts, absence rules, time utilities, and versioned JSON import/export validation. UI components and IndexedDB storage migration are not yet covered by automated tests.
+`npm test` runs 183 Vitest unit and invariant tests across 13 files covering the auto-scheduler (including 61 seeded property scenarios), analytics & HCR alerts, absence & fixed-rest rules, time utilities, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and IndexedDB schema migrations are not yet covered by automated tests.
 
 ## License
 
