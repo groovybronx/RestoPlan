@@ -376,6 +376,24 @@ export function validateDatabasePayload(
   const rawSettings = settingsResult.patch;
   const hasRoles = raw.roles !== undefined;
 
+  const rawLockedDates = Array.isArray(raw.lockedDates) ? raw.lockedDates : [];
+  if (rawLockedDates.some((d) => !isString(d))) {
+    return {
+      ok: false,
+      error: "lockedDates doit être une liste de dates ISO.",
+    };
+  }
+
+  const rawPublishedWeeks = Array.isArray(raw.publishedWeeks)
+    ? raw.publishedWeeks
+    : [];
+  if (rawPublishedWeeks.some((w) => !isString(w))) {
+    return {
+      ok: false,
+      error: "publishedWeeks doit être une liste de clés de semaines.",
+    };
+  }
+
   const database: Database = {
     settings: { ...cloneDefaultSettings(), ...rawSettings },
     roles: hasRoles
@@ -385,6 +403,8 @@ export function validateDatabasePayload(
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
     unavailabilities: rawUnavailabilities as RecurringUnavailability[],
+    lockedDates: Array.from(new Set(rawLockedDates as string[])),
+    publishedWeeks: Array.from(new Set(rawPublishedWeeks as string[])),
   };
 
   return {
@@ -457,6 +477,18 @@ export function applyDatabaseImport(
     unavailabilities: mergeById(
       current.unavailabilities,
       incoming.unavailabilities,
+    ),
+    lockedDates: Array.from(
+      new Set([
+        ...(current.lockedDates ?? []),
+        ...(incoming.lockedDates ?? []),
+      ]),
+    ),
+    publishedWeeks: Array.from(
+      new Set([
+        ...(current.publishedWeeks ?? []),
+        ...(incoming.publishedWeeks ?? []),
+      ]),
     ),
   };
 }

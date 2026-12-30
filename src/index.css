@@ -1,6 +1,123 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --rp-bg-app: #f4f6f9;
+  --rp-bg-surface: #ffffff;
+  --rp-bg-subtle: #f8fafc;
+  --rp-bg-muted: #eef2f6;
+  --rp-bg-hover: #f1f5f9;
+  --rp-border: #e2e8f0;
+  --rp-border-strong: #cbd5e1;
+  --rp-text-primary: #0f172a;
+  --rp-text-secondary: #475569;
+  --rp-text-muted: #64748b;
+  --rp-accent: #2563eb;
+  --rp-accent-hover: #1d4ed8;
+  --rp-accent-soft: #eff6ff;
+  --rp-accent-border: #bfdbfe;
+  --rp-today-bg: #f0f6ff;
+  --rp-today-pill: #2563eb;
+}
+
+.dark {
+  color-scheme: dark;
+  --rp-bg-app: #0b0f19;
+  --rp-bg-surface: #111827;
+  --rp-bg-subtle: #0f172a;
+  --rp-bg-muted: #1e293b;
+  --rp-bg-hover: #1e293b;
+  --rp-border: #1f2937;
+  --rp-border-strong: #334155;
+  --rp-text-primary: #f1f5f9;
+  --rp-text-secondary: #cbd5e1;
+  --rp-text-muted: #94a3b8;
+  --rp-accent: #3b82f6;
+  --rp-accent-hover: #2563eb;
+  --rp-accent-soft: rgba(59, 130, 246, 0.14);
+  --rp-accent-border: rgba(59, 130, 246, 0.4);
+  --rp-today-bg: rgba(59, 130, 246, 0.08);
+  --rp-today-pill: #3b82f6;
+}
+
+html,
+body {
+  background-color: var(--rp-bg-app);
+  color: var(--rp-text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Crisp thin scrollbars for dense scheduling grids */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rp-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--rp-border-strong);
+  border-radius: 9999px;
+}
+
+/* Semantic surface helpers for clean light/dark parity */
+.rp-app-bg {
+  background-color: var(--rp-bg-app);
+  color: var(--rp-text-primary);
+}
+
+.rp-surface {
+  background-color: var(--rp-bg-surface);
+  border-color: var(--rp-border);
+}
+
+.rp-subtle {
+  background-color: var(--rp-bg-subtle);
+  border-color: var(--rp-border);
+}
+
+.rp-muted {
+  background-color: var(--rp-bg-muted);
+}
+
+.rp-border {
+  border-color: var(--rp-border);
+}
+
+.rp-text-primary {
+  color: var(--rp-text-primary);
+}
+
+.rp-text-secondary {
+  color: var(--rp-text-secondary);
+}
+
+.rp-text-muted {
+  color: var(--rp-text-muted);
+}
+
 @media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --rp-bg-app: #ffffff;
+    --rp-bg-surface: #ffffff;
+    --rp-bg-subtle: #f8fafc;
+    --rp-border: #cbd5e1;
+    --rp-text-primary: #0f172a;
+    --rp-text-secondary: #334155;
+    --rp-text-muted: #64748b;
+  }
+
   body {
     background: #fff !important;
     color: #000 !important;

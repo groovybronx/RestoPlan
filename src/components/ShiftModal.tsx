@@ -87,13 +87,16 @@ export function ShiftModal({
 
   return (
     <Modal onClose={onClose} titleId="shift-modal-title" variant="center">
-      <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+      <div className="w-full max-w-md bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h3 id="shift-modal-title" className="text-sm font-bold text-white">
+            <h3
+              id="shift-modal-title"
+              className="text-sm font-bold text-slate-900 dark:text-white"
+            >
               {employee?.firstName} {employee?.lastName}
             </h3>
-            <p className="text-xs text-slate-400 capitalize">
+            <p className="text-xs text-slate-600 dark:text-slate-400 capitalize">
               {dLabel} ·{" "}
               {modal.service === "MIDI"
                 ? operationMode === "CONTINU"
@@ -105,7 +108,7 @@ export function ShiftModal({
           <button
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -121,7 +124,7 @@ export function ShiftModal({
                 className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
                   status === key
                     ? meta.badge
-                    : "bg-[#0B0F19] border-slate-800 text-slate-400 hover:border-slate-700"
+                    : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600"
                 }`}
               >
                 {meta.label}
@@ -134,7 +137,7 @@ export function ShiftModal({
               <select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
               >
                 <optgroup label="SALLE">
                   {roles
@@ -161,32 +164,32 @@ export function ShiftModal({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                 />
                 <input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
                 />
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
                 Durée :{" "}
-                <strong className="text-white">
+                <strong className="text-slate-900 dark:text-white">
                   {formatHours(calculateDurationHours(startTime, endTime))}
                 </strong>
               </p>
             </>
           )}
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
             {modal.existingShift ? (
               <button
                 type="button"
                 onClick={() =>
                   onDelete(modal.employeeId, modal.dateIso, modal.service)
                 }
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Supprimer
@@ -199,7 +202,7 @@ export function ShiftModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 Annuler
               </button>

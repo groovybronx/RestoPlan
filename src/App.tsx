@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { AlertsDrawer } from "./components/AlertsDrawer";
-import { AppHeader } from "./components/AppHeader";
+import { AppSidebar } from "./components/AppSidebar";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DayTimelineView } from "./components/DayTimelineView";
 import { EmployeeDetailDrawer } from "./components/EmployeeDetailDrawer";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MonthOverviewView } from "./components/MonthOverviewView";
@@ -18,9 +19,13 @@ import { TeamView } from "./components/TeamView";
 import { ToastView } from "./components/ToastView";
 import { computeAnalytics } from "./domain/analytics";
 import { useRestoPlanDb } from "./hooks/useRestoPlanDb";
-import { usePlanningActions } from "./hooks/usePlanningActions";
+import {
+  isWeekPublishedInDb,
+  usePlanningActions,
+} from "./hooks/usePlanningActions";
 import { useSettingsActions } from "./hooks/useSettingsActions";
 import { useTeamActions } from "./hooks/useTeamActions";
+import { useTheme } from "./hooks/useTheme";
 import { useToast } from "./hooks/useToast";
 import { useUndoableDb } from "./hooks/useUndoableDb";
 import { serializeDatabaseExport } from "./storage/importExport";
@@ -41,6 +46,7 @@ import {
   DAYS,
   formatDateISO,
   getDayOfWeekIndex,
+  getISOWeekKey,
   getMonthCalendarWeeks,
   getMonthDates,
   getMondayOfWeek,
@@ -81,13 +87,19 @@ export default function App() {
   const [employeeDrawer, setEmployeeDrawer] =
     useState<EmployeeDrawerState | null>(null);
 
-  const { pushUndo, undo } = useUndoableDb(db, setDb);
+  const { pushUndo, undo, redo, canUndo, canRedo } = useUndoableDb(db, setDb);
   const { toast, showToast } = useToast();
+  const { theme, toggleTheme } = useTheme();
 
   const handleUndo = useCallback((): void => {
     if (undo()) showToast("Action annulée.", "info");
     else showToast("Rien à annuler.", "info");
   }, [undo, showToast]);
+
+  const handleRedo = useCallback((): void => {
+    if (redo()) showToast("Action rétablie.", "info");
+    else showToast("Rien à rétablir.", "info");
+  }, [redo, showToast]);
 
   const undoAction = useMemo(
     () => ({ label: "Annuler", onClick: handleUndo }),
@@ -156,12 +168,40 @@ export default function App() {
     [currentDate],
   );
 
+  const activeDateInfo = useMemo(() => {
+    const dayOfWeek = getDayOfWeekIndex(currentDate);
+    return {
+      date: currentDate,
+      iso: formatDateISO(currentDate),
+      dayOfWeek,
+      label: DAYS[dayOfWeek].label,
+      short: DAYS[dayOfWeek].short,
+      dayNum: currentDate.getDate(),
+      monthShort: currentDate.toLocaleDateString("fr-FR", { month: "short" }),
+    };
+  }, [currentDate]);
+
   const periodDates = useMemo(
     () =>
-      periodMode === "WEEK"
-        ? weekDates
-        : getMonthDates(currentDate.getFullYear(), currentDate.getMonth()),
-    [periodMode, weekDates, currentDate],
+      periodMode === "DAY"
+        ? [activeDateInfo]
+        : periodMode === "WEEK"
+          ? weekDates
+          : getMonthDates(currentDate.getFullYear(), currentDate.getMonth()),
+    [periodMode, activeDateInfo, weekDates, currentDate],
+  );
+
+  const activeWeekKey = useMemo(
+    () => getISOWeekKey(activeMonday),
+    [activeMonday],
+  );
+  const isWeekPublished = useMemo(
+    () => isWeekPublishedInDb(db, activeWeekKey),
+    [db, activeWeekKey],
+  );
+  const lockedDateSet = useMemo(
+    () => new Set(db.lockedDates ?? []),
+    [db.lockedDates],
   );
 
   const weekShifts = useMemo(() => {
@@ -226,6 +266,7 @@ export default function App() {
 
   const handleNavigate = (direction: -1 | 1): void => {
     setCurrentDate((prev) => {
+      if (periodMode === "DAY") return addDays(prev, direction);
       return periodMode === "WEEK"
         ? addDays(prev, direction * 7)
         : shiftMonth(prev, direction);
@@ -282,17 +323,25 @@ export default function App() {
   };
 
   const periodLabel = useMemo(() => {
+    if (periodMode === "DAY") {
+      return currentDate.toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    }
     if (periodMode === "WEEK") {
       const start = weekDates[0].date.toLocaleDateString("fr-FR", {
-        day: "2-digit",
+        day: "numeric",
         month: "short",
       });
       const end = weekDates[6].date.toLocaleDateString("fr-FR", {
-        day: "2-digit",
+        day: "numeric",
         month: "short",
         year: "numeric",
       });
-      return `${start} — ${end}`;
+      return `${start} - ${end}`;
     }
     return currentDate.toLocaleDateString("fr-FR", {
       month: "long",
@@ -302,7 +351,7 @@ export default function App() {
 
   if (!isHydrated) {
     return (
-      <div className="min-h-screen bg-[#0B0F19] text-slate-300 flex items-center justify-center text-sm">
+      <div className="min-h-screen bg-[var(--rp-bg-app)] text-[var(--rp-text-muted)] flex items-center justify-center text-sm">
         Chargement de RestoPlan...
       </div>
     );
@@ -337,68 +386,70 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-100 font-sans selection:bg-indigo-500/30">
-      {storageError && (
-        <StorageErrorBanner
-          message={storageError}
-          onDismiss={dismissStorageError}
-          onExport={handleExportJSON}
-        />
-      )}
-      {/* Studio header */}
-      <AppHeader
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--rp-bg-app)] text-[var(--rp-text-primary)] font-sans selection:bg-blue-500/20">
+      <AppSidebar
         restaurantName={db.settings.restaurantName}
         operationMode={db.settings.operationMode}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        periodMode={periodMode}
-        onPeriodModeChange={setPeriodMode}
-        alertCount={analytics.alerts.length}
-        onOpenAlerts={() => setShowAlertsDrawer(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
-      {/* Main content */}
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-4">
-        {(activeTab === "planning" || activeTab === "stats") && (
-          <PeriodToolbar
-            activeTab={activeTab}
-            periodMode={periodMode}
-            onPeriodModeChange={setPeriodMode}
-            planningMode={planningMode}
-            onPlanningModeChange={setPlanningMode}
-            periodLabel={periodLabel}
-            activeMonday={activeMonday}
-            onNavigate={handleNavigate}
-            onToday={() => setCurrentDate(new Date())}
-            onCopyPreviousWeek={planning.handleCopyPreviousWeek}
-            onFillGaps={planning.handleFillGapsWithExtras}
-            onAutoPlan={planning.handleAutoPlanWeek}
-            onOpenImportExport={() => setShowImportExportModal(true)}
-            onExportJSON={handleExportJSON}
-            onReopenOnboarding={handleReopenOnboarding}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {storageError && (
+          <StorageErrorBanner
+            message={storageError}
+            onDismiss={dismissStorageError}
+            onExport={handleExportJSON}
           />
         )}
 
-        {activeTab === "planning" &&
-          periodMode === "WEEK" &&
-          planningMode === "EMPLOYEE" && (
-            <PlanningByEmployeeView
-              db={db}
-              weekDates={weekDates}
-              weekShifts={weekShifts}
+        <PeriodToolbar
+          activeTab={activeTab}
+          restaurantName={db.settings.restaurantName}
+          periodMode={periodMode}
+          onPeriodModeChange={setPeriodMode}
+          periodLabel={periodLabel}
+          activeMonday={activeMonday}
+          isWeekPublished={isWeekPublished}
+          onTogglePublishWeek={() => planning.togglePublishWeek(activeWeekKey)}
+          alertCount={analytics.alerts.length}
+          onOpenAlerts={() => setShowAlertsDrawer(true)}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onNavigate={handleNavigate}
+          onToday={() => setCurrentDate(new Date())}
+          onCopyPreviousWeek={planning.handleCopyPreviousWeek}
+          onFillGaps={planning.handleFillGapsWithExtras}
+          onAutoPlan={planning.handleAutoPlanWeek}
+          onOpenImportExport={() => setShowImportExportModal(true)}
+          onExportJSON={handleExportJSON}
+          onReopenOnboarding={handleReopenOnboarding}
+        />
+
+        {/* Main content */}
+        <main className="flex-1 min-w-0 p-3 sm:p-4 space-y-4">
+          {activeTab === "planning" && periodMode === "DAY" && (
+            <DayTimelineView
+              dateInfo={activeDateInfo}
+              dayShifts={periodShifts}
               rolesMap={rolesMap}
-              salleRoles={salleRoles}
-              cuisineRoles={cuisineRoles}
               salleEmployees={salleEmployees}
               cuisineEmployees={cuisineEmployees}
               activeServices={activeServices}
-              getHalfDayConfig={getHalfDayConfig}
-              analytics={analytics}
+              planningMode={planningMode}
+              onPlanningModeChange={setPlanningMode}
+              isLocked={
+                isWeekPublished || lockedDateSet.has(activeDateInfo.iso)
+              }
+              isWeekPublished={isWeekPublished}
+              onToggleLockDate={planning.toggleLockDate}
               onCellClick={(employeeId, dateIso, service, existingShift) =>
                 setShiftModal({ employeeId, dateIso, service, existingShift })
               }
-              onShiftDrop={planning.handleShiftDrop}
-              onShiftDropRejected={(reason) => showToast(reason, "error")}
               onOpenEmployeeDetail={(empId) =>
                 setEmployeeDrawer({
                   mode: "view",
@@ -406,115 +457,174 @@ export default function App() {
                   initialTab: "overview",
                 })
               }
-              onOpenAlerts={() => setShowAlertsDrawer(true)}
             />
           )}
 
-        {activeTab === "planning" &&
-          periodMode === "WEEK" &&
-          planningMode === "ROLE" && (
-            <PlanningByRoleView
+          {activeTab === "planning" &&
+            periodMode === "WEEK" &&
+            planningMode === "EMPLOYEE" && (
+              <PlanningByEmployeeView
+                db={db}
+                weekDates={weekDates}
+                weekShifts={weekShifts}
+                rolesMap={rolesMap}
+                salleEmployees={salleEmployees}
+                cuisineEmployees={cuisineEmployees}
+                activeServices={activeServices}
+                getHalfDayConfig={getHalfDayConfig}
+                analytics={analytics}
+                planningMode={planningMode}
+                onPlanningModeChange={setPlanningMode}
+                lockedDateSet={lockedDateSet}
+                isWeekPublished={isWeekPublished}
+                onToggleLockDate={planning.toggleLockDate}
+                onCellClick={(employeeId, dateIso, service, existingShift) =>
+                  setShiftModal({ employeeId, dateIso, service, existingShift })
+                }
+                onQuickAssignSlot={(roleId, dateIso, service) =>
+                  setQuickAssignModal({ roleId, dateIso, service })
+                }
+                onAssignUnassignedSlot={(slot, employeeId) => {
+                  const cfg = getHalfDayConfig(
+                    getDayOfWeekIndex(parseISODate(slot.dateIso)),
+                    slot.service,
+                  );
+                  const emp = db.employees.find((e) => e.id === employeeId);
+                  planning.handleSaveShift({
+                    employeeId,
+                    date: slot.dateIso,
+                    service: slot.service,
+                    roleId: slot.roleId,
+                    department: rolesMap[slot.roleId]?.department ?? "SALLE",
+                    startTime: cfg.startTime,
+                    endTime: cfg.endTime,
+                    status: "WORKED",
+                    isAutoFilledExtra: emp?.status === "EXTRA",
+                  });
+                }}
+                onShiftDrop={planning.handleShiftDrop}
+                onShiftDropRejected={(reason) => showToast(reason, "error")}
+                onOpenEmployeeDetail={(empId) =>
+                  setEmployeeDrawer({
+                    mode: "view",
+                    employeeId: empId,
+                    initialTab: "overview",
+                  })
+                }
+              />
+            )}
+
+          {activeTab === "planning" &&
+            periodMode === "WEEK" &&
+            planningMode === "ROLE" && (
+              <PlanningByRoleView
+                db={db}
+                weekDates={weekDates}
+                weekShifts={weekShifts}
+                salleRoles={salleRoles}
+                cuisineRoles={cuisineRoles}
+                activeServices={activeServices}
+                getHalfDayConfig={getHalfDayConfig}
+                planningMode={planningMode}
+                onPlanningModeChange={setPlanningMode}
+                lockedDateSet={lockedDateSet}
+                isWeekPublished={isWeekPublished}
+                onToggleLockDate={planning.toggleLockDate}
+                onQuickAssign={(roleId, dateIso, service) =>
+                  setQuickAssignModal({ roleId, dateIso, service })
+                }
+                onEditShift={(employeeId, dateIso, service, existingShift) =>
+                  setShiftModal({ employeeId, dateIso, service, existingShift })
+                }
+              />
+            )}
+
+          {activeTab === "planning" && periodMode === "MONTH" && (
+            <MonthOverviewView
+              monthWeeks={monthWeeks}
               db={db}
-              weekDates={weekDates}
-              weekShifts={weekShifts}
+              activeServices={activeServices}
+              getHalfDayConfig={getHalfDayConfig}
+              onSelectDate={(dateObj) => {
+                setCurrentDate(dateObj);
+                setPeriodMode("WEEK");
+              }}
+            />
+          )}
+
+          {activeTab === "team" && (
+            <TeamView
+              employees={db.employees}
+              rolesMap={rolesMap}
+              employeeHours={analytics.employeeHours}
+              onCreateEmployee={() =>
+                setEmployeeDrawer({
+                  mode: "create",
+                  initialDraft: {
+                    firstName: "",
+                    lastName: "",
+                    status: "CONTRACT",
+                    weeklyContractHours: 35,
+                    maxHoursPerDay: 10,
+                    maxHoursPerWeek: 48,
+                    skills: db.roles[0]
+                      ? [{ roleId: db.roles[0].id, priority: 1 }]
+                      : [],
+                  },
+                })
+              }
+              onEditEmployee={(emp) =>
+                setEmployeeDrawer({
+                  mode: "view",
+                  employeeId: emp.id,
+                  initialTab: "profile",
+                })
+              }
+              onDeleteEmployee={team.requestDeleteEmployee}
+              onOpenEmployeeDetail={(empId) =>
+                setEmployeeDrawer({
+                  mode: "view",
+                  employeeId: empId,
+                  initialTab: "overview",
+                })
+              }
+            />
+          )}
+
+          {activeTab === "stats" && (
+            <StatsView
+              periodMode={periodMode}
+              periodLabel={periodLabel}
+              db={db}
+              salleRoles={salleRoles}
+              cuisineRoles={cuisineRoles}
+              rolesMap={rolesMap}
+              analytics={analytics}
+              onOpenEmployeeDetail={(empId) =>
+                setEmployeeDrawer({
+                  mode: "view",
+                  employeeId: empId,
+                  initialTab: "overview",
+                })
+              }
+            />
+          )}
+
+          {activeTab === "settings" && (
+            <SettingsView
+              settings={db.settings}
+              days={DAYS}
               salleRoles={salleRoles}
               cuisineRoles={cuisineRoles}
               activeServices={activeServices}
               getHalfDayConfig={getHalfDayConfig}
-              onQuickAssign={(roleId, dateIso, service) =>
-                setQuickAssignModal({ roleId, dateIso, service })
-              }
-              onEditShift={(employeeId, dateIso, service, existingShift) =>
-                setShiftModal({ employeeId, dateIso, service, existingShift })
-              }
+              updateSettings={updateSettings}
+              updateHalfDayConfig={updateHalfDayConfig}
+              updateHeadcount={updateHeadcount}
             />
           )}
-
-        {activeTab === "planning" && periodMode === "MONTH" && (
-          <MonthOverviewView
-            monthWeeks={monthWeeks}
-            db={db}
-            activeServices={activeServices}
-            getHalfDayConfig={getHalfDayConfig}
-            onSelectDate={(dateObj) => {
-              setCurrentDate(dateObj);
-              setPeriodMode("WEEK");
-            }}
-          />
-        )}
-
-        {activeTab === "team" && (
-          <TeamView
-            employees={db.employees}
-            rolesMap={rolesMap}
-            employeeHours={analytics.employeeHours}
-            onCreateEmployee={() =>
-              setEmployeeDrawer({
-                mode: "create",
-                initialDraft: {
-                  firstName: "",
-                  lastName: "",
-                  status: "CONTRACT",
-                  weeklyContractHours: 35,
-                  maxHoursPerDay: 10,
-                  maxHoursPerWeek: 48,
-                  skills: db.roles[0]
-                    ? [{ roleId: db.roles[0].id, priority: 1 }]
-                    : [],
-                },
-              })
-            }
-            onEditEmployee={(emp) =>
-              setEmployeeDrawer({
-                mode: "view",
-                employeeId: emp.id,
-                initialTab: "profile",
-              })
-            }
-            onDeleteEmployee={team.requestDeleteEmployee}
-            onOpenEmployeeDetail={(empId) =>
-              setEmployeeDrawer({
-                mode: "view",
-                employeeId: empId,
-                initialTab: "overview",
-              })
-            }
-          />
-        )}
-
-        {activeTab === "stats" && (
-          <StatsView
-            periodMode={periodMode}
-            periodLabel={periodLabel}
-            db={db}
-            salleRoles={salleRoles}
-            cuisineRoles={cuisineRoles}
-            rolesMap={rolesMap}
-            analytics={analytics}
-            onOpenEmployeeDetail={(empId) =>
-              setEmployeeDrawer({
-                mode: "view",
-                employeeId: empId,
-                initialTab: "overview",
-              })
-            }
-          />
-        )}
-
-        {activeTab === "settings" && (
-          <SettingsView
-            settings={db.settings}
-            days={DAYS}
-            salleRoles={salleRoles}
-            cuisineRoles={cuisineRoles}
-            activeServices={activeServices}
-            getHalfDayConfig={getHalfDayConfig}
-            updateSettings={updateSettings}
-            updateHalfDayConfig={updateHalfDayConfig}
-            updateHeadcount={updateHeadcount}
-          />
-        )}
-      </main>
+        </main>
+      </div>
 
       {shiftModal && (
         <ShiftModal

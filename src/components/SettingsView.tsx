@@ -56,10 +56,10 @@ export function SettingsView({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
           Paramètres & Règles métier
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Toutes les modifications sont enregistrées immédiatement et
           recalculent le planning et les alertes en temps réel.
         </p>
@@ -67,16 +67,16 @@ export function SettingsView({
 
       {/* Block 1: Operation mode & HCR rules */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-indigo-400" />
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Établissement & Mode d'exploitation
             </h3>
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">
+            <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5">
               Nom du restaurant
             </label>
             <input
@@ -85,12 +85,12 @@ export function SettingsView({
               onChange={(e) =>
                 updateSettings({ restaurantName: e.target.value })
               }
-              className="w-full px-3 py-2 rounded-xl bg-[#0B0F19] border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-2">
+            <label className="block text-xs text-slate-600 dark:text-slate-400 mb-2">
               Type de service
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -100,8 +100,8 @@ export function SettingsView({
                   onClick={() => updateSettings({ operationMode: m.id })}
                   className={`p-3 rounded-xl border text-left transition-all ${
                     settings.operationMode === m.id
-                      ? "bg-indigo-600/20 border-indigo-500 text-white"
-                      : "bg-[#0B0F19] border-slate-800 text-slate-400 hover:border-slate-700"
+                      ? "bg-indigo-600/20 border-indigo-500 text-slate-900 dark:text-white"
+                      : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
                   }`}
                 >
                   <div className="text-xs font-bold">{m.label}</div>
@@ -113,20 +113,20 @@ export function SettingsView({
         </div>
 
         {/* HCR vigilance rules */}
-        <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-amber-400" />
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Règles de vigilance (Alertes visuelles uniquement)
             </h3>
           </div>
 
-          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[#0B0F19] border border-slate-800">
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800">
             <div>
-              <div className="text-xs font-semibold text-white">
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">
                 Repos quotidien minimum (11h)
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400">
                 Alerte si moins de 11h entre la fin du soir et le midi suivant.
               </div>
             </div>
@@ -152,17 +152,17 @@ export function SettingsView({
             </button>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#0B0F19] border border-slate-800 space-y-2.5">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs font-semibold text-white">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
                   Repos hebdomadaire minimum
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Paramétrable par palier de 0,5 journée
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
+              <span className="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-500/30 text-xs font-bold">
                 {settings.minWeeklyRestDays} j
               </span>
             </div>
@@ -188,10 +188,10 @@ export function SettingsView({
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
               <div>
-                <div className="text-xs font-semibold text-white">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
                   Imposer des jours de repos consécutifs
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Bloque la planification auto si le bloc de repos continu est
                   inférieur à {settings.minWeeklyRestDays} j
                 </div>
@@ -225,12 +225,12 @@ export function SettingsView({
       </div>
 
       {/* Block 2: Half-day opening hours */}
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
         <div>
-          <h3 className="text-sm font-bold text-white">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Ouverture / Fermeture & Horaires par demi-journée
           </h3>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">
             Défaut : Midi 10:30 – 15:00 · Soir 18:00 – 00:00. Modifiable
             manuellement jour par jour.
           </p>
@@ -240,9 +240,9 @@ export function SettingsView({
           {days.map((day) => (
             <div
               key={day.index}
-              className="bg-[#0B0F19] border border-slate-800 rounded-xl p-3 space-y-2.5"
+              className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2.5"
             >
-              <div className="text-xs font-bold text-white border-b border-slate-800 pb-1.5">
+              <div className="text-xs font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-1.5">
                 {day.label}
               </div>
               {activeServices.map((srv) => {
@@ -250,7 +250,7 @@ export function SettingsView({
                 return (
                   <div key={srv} className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-300">
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                         {srv === "MIDI"
                           ? settings.operationMode === "CONTINU"
                             ? "Continu"
@@ -265,8 +265,8 @@ export function SettingsView({
                         }
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                           cfg.isOpen
-                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                            : "bg-slate-800 text-slate-500 border-slate-700"
+                            ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700"
                         }`}
                       >
                         {cfg.isOpen ? "OUVERT" : "FERMÉ"}
@@ -282,7 +282,7 @@ export function SettingsView({
                               startTime: e.target.value,
                             })
                           }
-                          className="w-full px-2 py-1 rounded-lg bg-[#111827] border border-slate-800 text-[11px] text-white"
+                          className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-[11px] text-slate-900 dark:text-white"
                         />
                         <span className="text-slate-600 text-xs">–</span>
                         <input
@@ -293,7 +293,7 @@ export function SettingsView({
                               endTime: e.target.value,
                             })
                           }
-                          className="w-full px-2 py-1 rounded-lg bg-[#111827] border border-slate-800 text-[11px] text-white"
+                          className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-[11px] text-slate-900 dark:text-white"
                         />
                       </div>
                     )}
@@ -306,12 +306,12 @@ export function SettingsView({
       </div>
 
       {/* Block 3: Minimum headcount targets per role */}
-      <div className="bg-[#111827] border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
         <div>
-          <h3 className="text-sm font-bold text-white">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Effectifs cibles minimums par service et par poste
           </h3>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400">
             Sert de référence pour les alertes de sous-effectif et le bouton «
             Combler les manques avec les Extras ».
           </p>
@@ -320,7 +320,7 @@ export function SettingsView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <th className="py-2 pr-3 min-w-[140px]">Poste</th>
                 {days.map((d) =>
                   activeServices.map((srv) => (
@@ -350,7 +350,7 @@ export function SettingsView({
                         className="w-2.5 h-2.5 rounded-full"
                         style={{ backgroundColor: role.color }}
                       />
-                      <span className="font-medium text-white">
+                      <span className="font-medium text-slate-900 dark:text-white">
                         {role.name}
                       </span>
                       <span className="text-[9px] text-slate-500">
@@ -383,7 +383,7 @@ export function SettingsView({
                             }
                             className={`w-11 text-center py-1 rounded-lg border text-xs ${
                               cfg.isOpen
-                                ? "bg-[#0B0F19] border-slate-800 text-white focus:border-indigo-500 focus:outline-none"
+                                ? "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
                                 : "bg-slate-950/60 border-slate-900 text-slate-700 cursor-not-allowed"
                             }`}
                           />

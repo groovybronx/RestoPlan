@@ -19,7 +19,26 @@ RestoPlan is a local-first restaurant staff scheduling SPA (React 18, TypeScript
 - `src/storage/` (`database.ts`, `importExport.ts`) owns Dexie persistence, snapshots, and versioned JSON import/export (`EXPORT_SCHEMA_VERSION`).
 - `src/hooks/` (`useRestoPlanDb`, `useUndoableDb`, `useToast`, `usePlanningActions`, `useTeamActions`, `useSettingsActions`) orchestrates state, persistence, undo history, and domain actions.
 - `src/components/` contains pure/memoized views and accessible `<dialog>`-based modals (`Modal.tsx`, `ConfirmDialog.tsx`).
-- Dependency graph must remain acyclic. Verify with `graph-it scan && graph-it tool scan_dead_code`.
+
+## Workflow & Tooling
+
+### `graph-it-live` skill
+
+Call the `graph-it-live` skill proactively when you need to:
+
+- Analyze file dependencies and imports
+- Trace function execution across files
+- Find all callers of a symbol (function, class, method)
+- Detect breaking changes before refactoring
+- Find unused exports / dead code
+- Generate a codemap (structural overview) of any file
+- Analyze intra-file call hierarchy and logic flow
+- Crawl the full dependency tree from an entry point
+- Find all files that import a given file (reverse lookup)
+- Detect circular dependencies / cycles
+- Check impact of changing a function signature
+- Get a workspace architecture overview
+- Review a Git diff for breaking signatures, impact, cycles, and test candidates
 
 ## Coding Conventions
 

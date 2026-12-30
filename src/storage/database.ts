@@ -55,6 +55,22 @@ class RestoPlanDexie extends Dexie {
 export const restoPlanDexie = new RestoPlanDexie();
 
 export const ONBOARDING_META_KEY = "onboarding_completed";
+const LOCKED_DATES_META_KEY = "locked_dates";
+const PUBLISHED_WEEKS_META_KEY = "published_weeks";
+
+function parseStringArrayMeta(raw: string | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === "string");
+    }
+    return [];
+  } catch (error) {
+    console.error("Invalid string array in IndexedDB meta table:", error);
+    return [];
+  }
+}
 
 export function createEmptyDatabase(
   settingsOverride?: Partial<Settings>,
@@ -140,6 +156,8 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     absences,
     unavailabilities,
     onboardingDone,
+    lockedDatesMeta,
+    publishedWeeksMeta,
   ] = await Promise.all([
     restoPlanDexie.settings.toArray(),
     restoPlanDexie.roles.toArray(),
@@ -148,6 +166,8 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     restoPlanDexie.absences.toArray(),
     restoPlanDexie.unavailabilities.toArray(),
     isOnboardingCompleted(),
+    restoPlanDexie.meta.get(LOCKED_DATES_META_KEY),
+    restoPlanDexie.meta.get(PUBLISHED_WEEKS_META_KEY),
   ]);
 
   if (
@@ -166,6 +186,8 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         shifts,
         absences,
         unavailabilities,
+        lockedDates: parseStringArrayMeta(lockedDatesMeta?.value),
+        publishedWeeks: parseStringArrayMeta(publishedWeeksMeta?.value),
       },
       needsOnboarding: false,
     };
@@ -203,6 +225,7 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
       restoPlanDexie.unavailabilities,
+      restoPlanDexie.meta,
     ],
     async () => {
       await restoPlanDexie.settings.clear();
@@ -228,6 +251,15 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       if (db.unavailabilities.length > 0) {
         await restoPlanDexie.unavailabilities.bulkPut(db.unavailabilities);
       }
+
+      await restoPlanDexie.meta.put({
+        key: LOCKED_DATES_META_KEY,
+        value: JSON.stringify(db.lockedDates ?? []),
+      });
+      await restoPlanDexie.meta.put({
+        key: PUBLISHED_WEEKS_META_KEY,
+        value: JSON.stringify(db.publishedWeeks ?? []),
+      });
     },
   );
 }

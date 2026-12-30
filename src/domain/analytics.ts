@@ -149,7 +149,10 @@ export function computeAnalytics({
     const slot = `${s.employeeId}|${s.date}|${s.service}`;
     if (!workedBySlot.has(slot)) workedBySlot.set(slot, s);
     const roleSlot = `${s.date}|${s.service}|${s.roleId}`;
-    assignedByRoleSlot.set(roleSlot, (assignedByRoleSlot.get(roleSlot) ?? 0) + 1);
+    assignedByRoleSlot.set(
+      roleSlot,
+      (assignedByRoleSlot.get(roleSlot) ?? 0) + 1,
+    );
   }
 
   const employeeHours: Record<string, number> = {};
@@ -230,7 +233,12 @@ export function computeAnalytics({
   }
 
   // 3. Rest days & HCR alerts
-  const weekFactor = periodMode === "MONTH" ? periodDates.length / 7 : 1;
+  const weekFactor =
+    periodMode === "MONTH"
+      ? periodDates.length / 7
+      : periodMode === "DAY"
+        ? 1 / 7
+        : 1;
 
   for (const emp of db.employees) {
     if (!emp.active) continue;

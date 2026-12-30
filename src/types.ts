@@ -16,7 +16,7 @@ export type AlertSeverity = "WARNING" | "ERROR";
 
 export type ActiveTab = "planning" | "team" | "stats" | "settings";
 
-export type PeriodMode = "WEEK" | "MONTH";
+export type PeriodMode = "DAY" | "WEEK" | "MONTH";
 
 export type PlanningMode = "EMPLOYEE" | "ROLE";
 
@@ -141,6 +141,8 @@ export interface Database {
   shifts: Shift[];
   absences: Absence[];
   unavailabilities: RecurringUnavailability[];
+  lockedDates?: string[];
+  publishedWeeks?: string[];
 }
 
 export interface DatabaseSnapshot {
