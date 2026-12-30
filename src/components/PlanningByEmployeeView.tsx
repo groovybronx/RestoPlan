@@ -12,6 +12,11 @@ import {
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  CONFLICT_COLOR,
+  FALLBACK_ACCENT_COLOR,
+  FALLBACK_ROLE_COLOR,
+} from "../styles/palette";
+import {
   AlertCircle,
   Ban,
   Coffee,
@@ -136,7 +141,7 @@ function DraggableShiftCard({
 
   const isWorked = shift.status === "WORKED";
   const meta = STATUS_META[shift.status];
-  const color = role?.color ?? "#64748B";
+  const color = role?.color ?? FALLBACK_ROLE_COLOR;
   const duration = isWorked
     ? calculateDurationHours(shift.startTime, shift.endTime)
     : 0;
@@ -146,8 +151,8 @@ function DraggableShiftCard({
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.35 : 1,
         backgroundColor: `${color}22`,
-        boxShadow: `inset 3.5px 0 0 ${hasConflict ? "#EF4444" : color}`,
-        borderColor: hasConflict ? "#EF4444" : `${color}55`,
+        boxShadow: `inset 3.5px 0 0 ${hasConflict ? CONFLICT_COLOR : color}`,
+        borderColor: hasConflict ? CONFLICT_COLOR : `${color}55`,
       }
     : {
         transform: CSS.Translate.toString(transform),
@@ -188,15 +193,15 @@ function DraggableShiftCard({
       {isWorked ? (
         <>
           <div className="flex items-center justify-between gap-1 text-[11px] leading-tight">
-            <span className="font-bold text-[var(--rp-text-primary)] tabular-nums truncate">
+            <span className="font-bold text-fg tabular-nums truncate">
               {shift.startTime} - {shift.endTime}
             </span>
-            <span className="text-[10px] font-medium text-[var(--rp-text-secondary)] tabular-nums shrink-0">
+            <span className="text-[10px] font-medium text-fg-secondary tabular-nums shrink-0">
               {formatHours(duration)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-1 mt-0.5">
-            <span className="text-[10px] text-[var(--rp-text-secondary)] truncate flex items-center gap-1">
+            <span className="text-[10px] text-fg-secondary truncate flex items-center gap-1">
               {shift.service === "MIDI" ? (
                 <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
               ) : (
@@ -249,7 +254,7 @@ function DraggableVacantChip({
       data: { kind: "vacant", slot } satisfies DragPayload,
     });
 
-  const color = role?.color ?? "#64748B";
+  const color = role?.color ?? FALLBACK_ROLE_COLOR;
 
   return (
     <div
@@ -271,10 +276,10 @@ function DraggableVacantChip({
       className={`rounded-md border border-dashed px-2 py-1 text-[10px] font-medium flex items-center justify-between gap-1 select-none transition-colors ${
         isLocked
           ? "cursor-not-allowed opacity-60"
-          : "cursor-grab active:cursor-grabbing hover:bg-[var(--rp-bg-hover)]"
+          : "cursor-grab active:cursor-grabbing hover:bg-hover"
       }`}
     >
-      <span className="flex items-center gap-1 truncate text-[var(--rp-text-primary)]">
+      <span className="flex items-center gap-1 truncate text-fg">
         {slot.service === "MIDI" ? (
           <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
         ) : (
@@ -360,15 +365,15 @@ function DayCell({
           onCellClick(emp.id, dateInfo.iso, defaultService, null);
         }
       }}
-      className={`group/cell align-top border-r border-b border-[var(--rp-border)] p-1.5 min-w-[132px] h-[64px] transition-colors relative ${
+      className={`group/cell align-top border-r border-b border-border p-1.5 min-w-[132px] h-[64px] transition-colors relative ${
         isLocked
-          ? "bg-[var(--rp-bg-subtle)]/70"
+          ? "bg-subtle/70"
           : !isOpen
-            ? "bg-[var(--rp-bg-muted)]/40"
+            ? "bg-muted/40"
             : isOver
               ? "ring-2 ring-inset ring-blue-500 bg-blue-50/70 dark:bg-blue-500/15"
               : canAdd
-                ? "cursor-pointer hover:bg-[var(--rp-bg-hover)]/60"
+                ? "cursor-pointer hover:bg-hover/60"
                 : ""
       }`}
     >
@@ -390,7 +395,7 @@ function DayCell({
         })}
 
         {sortedShifts.length === 0 && !isOpen && (
-          <div className="flex-1 flex items-center justify-center text-[10px] text-[var(--rp-text-muted)] opacity-60 select-none">
+          <div className="flex-1 flex items-center justify-center text-[10px] text-fg-muted opacity-60 select-none">
             Fermé
           </div>
         )}
@@ -400,7 +405,7 @@ function DayCell({
             title={block.detail}
             className={`flex-1 flex items-center justify-center rounded-md border border-l-[3.5px] px-2 py-2 text-[11px] font-semibold select-none ${
               block.kind === "FIXED_REST"
-                ? "bg-[repeating-linear-gradient(135deg,#f1f5f9,#f1f5f9_7px,#e2e8f0_7px,#e2e8f0_14px)] dark:bg-[repeating-linear-gradient(135deg,rgba(51,65,85,0.55),rgba(51,65,85,0.55)_7px,rgba(15,23,42,0.55)_7px,rgba(15,23,42,0.55)_14px)] border-slate-300 dark:border-slate-600 border-l-slate-500 dark:border-l-slate-400 text-slate-800 dark:text-slate-100"
+                ? "rp-rest-hatch border-slate-300 dark:border-slate-600 border-l-slate-500 dark:border-l-slate-400 text-fg"
                 : block.absence?.type === "MALADIE"
                   ? "bg-rose-50/90 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/35 border-l-rose-500 text-rose-800 dark:text-rose-200"
                   : block.absence?.type === "REPOS_EXC"
@@ -618,10 +623,10 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
     if (employees.length === 0) return null;
     return (
       <Fragment key={department}>
-        <tr className="bg-[var(--rp-bg-subtle)]">
+        <tr className="bg-subtle">
           <td
             colSpan={9}
-            className="px-3 py-1.5 border-b border-[var(--rp-border)] text-[10px] font-bold uppercase tracking-wider text-[var(--rp-text-muted)]"
+            className="px-3 py-1.5 border-b border-border text-[10px] font-bold uppercase tracking-wider text-fg-muted"
           >
             <span className="inline-flex items-center gap-1.5">
               {department === "SALLE" ? (
@@ -641,12 +646,12 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
           return (
             <tr
               key={emp.id}
-              className="bg-[var(--rp-bg-surface)] hover:bg-[var(--rp-bg-hover)]/25 transition-colors"
+              className="bg-surface hover:bg-hover/25 transition-colors"
             >
               {/* Sticky left employee info */}
               <th
                 scope="row"
-                className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] p-0 text-left align-middle hover:bg-[var(--rp-bg-hover)] transition-colors min-w-[200px] max-w-[220px]"
+                className="sticky left-0 z-10 bg-surface border-r border-b border-border p-0 text-left align-middle hover:bg-hover transition-colors min-w-[200px] max-w-[220px]"
               >
                 <button
                   type="button"
@@ -659,11 +664,11 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                     {getInitials(emp)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[12px] font-semibold text-[var(--rp-text-primary)] truncate leading-tight">
+                    <div className="text-[12px] font-semibold text-fg truncate leading-tight">
                       {emp.firstName} {emp.lastName}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-medium text-[var(--rp-text-muted)]">
+                      <span className="text-[10px] font-medium text-fg-muted">
                         {emp.status === "EXTRA"
                           ? "Extra"
                           : contract !== null
@@ -713,8 +718,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               })}
 
               {/* Sticky right Total column */}
-              <td className="sticky right-0 z-10 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right align-middle min-w-[100px]">
-                <div className="text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+              <td className="sticky right-0 z-10 bg-surface border-l border-b border-border px-3 py-2 text-right align-middle min-w-[100px]">
+                <div className="text-[12px] font-bold text-fg tabular-nums">
                   {formatHoursHHMM(workedHours)}
                 </div>
                 {delta !== null ? (
@@ -734,9 +739,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                         : `- ${formatHoursHHMM(delta)}`}
                   </div>
                 ) : (
-                  <div className="text-[10px] text-[var(--rp-text-muted)] mt-0.5">
-                    Extra
-                  </div>
+                  <div className="text-[10px] text-fg-muted mt-0.5">Extra</div>
                 )}
               </td>
             </tr>
@@ -752,7 +755,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="bg-[var(--rp-bg-surface)] border border-[var(--rp-border)] rounded-xl overflow-hidden shadow-xs print-clean">
+      <div className="rp-grid-frame print-clean">
         {isWeekPublished && (
           <div className="no-print px-3 py-1.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -765,18 +768,18 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
 
         <div className="overflow-auto max-h-[calc(100vh-120px)]">
           <table className="w-full border-separate border-spacing-0 text-xs">
-            <thead className="sticky top-0 z-20 bg-[var(--rp-bg-surface)]">
+            <thead className="sticky top-0 z-20 bg-surface">
               <tr>
                 {/* Corner toggle: Employés | Postes */}
-                <th className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left align-bottom min-w-[200px]">
+                <th className="sticky left-0 z-30 bg-surface border-r border-b border-border px-3 py-2 text-left align-bottom min-w-[200px]">
                   <div className="flex items-center gap-3 text-[12px]">
                     <button
                       type="button"
                       onClick={() => onPlanningModeChange("EMPLOYEE")}
                       className={`relative pb-1.5 font-semibold transition-colors ${
                         planningMode === "EMPLOYEE"
-                          ? "text-[var(--rp-text-primary)]"
-                          : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                          ? "text-fg"
+                          : "text-fg-muted hover:text-fg"
                       }`}
                     >
                       Employés
@@ -789,8 +792,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                       onClick={() => onPlanningModeChange("ROLE")}
                       className={`relative pb-1.5 font-semibold transition-colors ${
                         planningMode === "ROLE"
-                          ? "text-[var(--rp-text-primary)]"
-                          : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                          ? "text-fg"
+                          : "text-fg-muted hover:text-fg"
                       }`}
                     >
                       Postes
@@ -813,14 +816,14 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                           ? { backgroundColor: "var(--rp-today-bg)" }
                           : undefined
                       }
-                      className="bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-2 py-2 font-medium min-w-[132px]"
+                      className="bg-surface border-r border-b border-border px-2 py-2 font-medium min-w-[132px]"
                     >
                       <div className="flex items-center justify-center gap-1.5 text-[12px]">
                         <span
                           className={
                             isToday
                               ? "font-semibold text-blue-700 dark:text-blue-300"
-                              : "text-[var(--rp-text-secondary)]"
+                              : "text-fg-secondary"
                           }
                         >
                           {d.short}.
@@ -829,14 +832,12 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                           className={
                             isToday
                               ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[11px]"
-                              : "font-semibold text-[var(--rp-text-primary)]"
+                              : "font-semibold text-fg"
                           }
                         >
                           {d.dayNum}
                         </span>
-                        <span className="text-[var(--rp-text-muted)]">
-                          {d.monthShort}
-                        </span>
+                        <span className="text-fg-muted">{d.monthShort}</span>
                       </div>
                       <div className="no-print flex items-center justify-end mt-1">
                         <button
@@ -858,7 +859,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                           className={`p-0.5 rounded transition-colors ${
                             effectivelyLocked
                               ? "text-amber-600 dark:text-amber-400"
-                              : "text-[var(--rp-text-muted)]/60 hover:text-[var(--rp-text-primary)]"
+                              : "text-fg-muted/60 hover:text-fg"
                           } disabled:cursor-not-allowed`}
                         >
                           {effectivelyLocked ? (
@@ -872,7 +873,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                   );
                 })}
 
-                <th className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right font-semibold text-[var(--rp-text-primary)] min-w-[100px]">
+                <th className="sticky right-0 z-30 bg-surface border-l border-b border-border px-3 py-2 text-right font-semibold text-fg min-w-[100px]">
                   Total
                 </th>
               </tr>
@@ -880,20 +881,20 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
 
             <tbody>
               {/* Unassigned / Vacant slots row */}
-              <tr className="bg-[var(--rp-bg-subtle)]/50">
+              <tr className="bg-subtle/50">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-b border-[var(--rp-border)] px-3 py-2 text-left"
+                  className="sticky left-0 z-10 bg-surface border-r border-b border-border px-3 py-2 text-left"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-blue-600 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300 text-[10px] font-bold flex items-center justify-center shrink-0">
                       N/A
                     </div>
                     <div>
-                      <div className="text-[12px] font-semibold text-[var(--rp-text-primary)]">
+                      <div className="text-[12px] font-semibold text-fg">
                         Non assignés
                       </div>
-                      <div className="text-[10px] text-[var(--rp-text-muted)]">
+                      <div className="text-[10px] text-fg-muted">
                         {analytics.understaffedSlots.reduce(
                           (acc, s) => acc + s.missing,
                           0,
@@ -915,7 +916,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                           ? { backgroundColor: "var(--rp-today-bg)" }
                           : undefined
                       }
-                      className="border-r border-b border-[var(--rp-border)] p-1.5 align-top"
+                      className="border-r border-b border-border p-1.5 align-top"
                     >
                       <div className="flex flex-col gap-1">
                         {slots.map((slot) => (
@@ -939,7 +940,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                     </td>
                   );
                 })}
-                <td className="sticky right-0 z-10 bg-[var(--rp-bg-surface)] border-l border-b border-[var(--rp-border)] px-3 py-2 text-right font-semibold text-[var(--rp-text-muted)] tabular-nums">
+                <td className="sticky right-0 z-10 bg-surface border-l border-b border-border px-3 py-2 text-right font-semibold text-fg-muted tabular-nums">
                   {formatHoursHHMM(
                     Math.max(
                       0,
@@ -954,11 +955,11 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
             </tbody>
 
             {/* Sticky bottom footer: Heures travaillées */}
-            <tfoot className="sticky bottom-0 z-20 bg-[var(--rp-bg-surface)] shadow-[0_-1px_0_var(--rp-border)]">
+            <tfoot className="sticky bottom-0 z-20 bg-surface shadow-[0_-1px_0_var(--rp-border)]">
               <tr>
                 <th
                   scope="row"
-                  className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-t border-[var(--rp-border)] px-3 py-2.5 text-left text-[12px] font-semibold text-[var(--rp-text-primary)]"
+                  className="sticky left-0 z-30 bg-surface border-r border-t border-border px-3 py-2.5 text-left text-[12px] font-semibold text-fg"
                 >
                   Heures travaillées
                 </th>
@@ -972,20 +973,18 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                           ? { backgroundColor: "var(--rp-today-bg)" }
                           : undefined
                       }
-                      className="bg-[var(--rp-bg-surface)] border-r border-t border-[var(--rp-border)] px-2 py-2.5 text-center"
+                      className="bg-surface border-r border-t border-border px-2 py-2.5 text-center"
                     >
                       <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums">
-                        <span className="text-[var(--rp-text-muted)]">
-                          {day.count} pers.
-                        </span>
-                        <span className="font-bold text-[var(--rp-text-primary)]">
+                        <span className="text-fg-muted">{day.count} pers.</span>
+                        <span className="font-bold text-fg">
                           {formatHours(day.hours)}
                         </span>
                       </div>
                     </td>
                   );
                 })}
-                <td className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-t border-[var(--rp-border)] px-3 py-2.5 text-right text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+                <td className="sticky right-0 z-30 bg-surface border-l border-t border-border px-3 py-2.5 text-right text-[12px] font-bold text-fg tabular-nums">
                   {formatHours(totalWeekHours)}
                 </td>
               </tr>
@@ -998,17 +997,17 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
         {activeDrag?.kind === "shift" && (
           <div
             style={{
-              backgroundColor: `${rolesMap[activeDrag.shift.roleId]?.color ?? "#3B82F6"}33`,
-              boxShadow: `inset 3.5px 0 0 ${rolesMap[activeDrag.shift.roleId]?.color ?? "#3B82F6"}`,
+              backgroundColor: `${rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ACCENT_COLOR}33`,
+              boxShadow: `inset 3.5px 0 0 ${rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ACCENT_COLOR}`,
             }}
-            className="rounded-md border border-blue-500/60 bg-[var(--rp-bg-surface)] px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-[var(--rp-text-primary)] pointer-events-none"
+            className="rounded-md border border-blue-500/60 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-fg pointer-events-none"
           >
             {activeDrag.shift.startTime} - {activeDrag.shift.endTime} ·{" "}
             {rolesMap[activeDrag.shift.roleId]?.name ?? "Shift"}
           </div>
         )}
         {activeDrag?.kind === "vacant" && (
-          <div className="rounded-md border border-dashed border-blue-500 bg-[var(--rp-bg-surface)] px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-[var(--rp-text-primary)] pointer-events-none">
+          <div className="rounded-md border border-dashed border-blue-500 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-fg pointer-events-none">
             {rolesMap[activeDrag.slot.roleId]?.name ?? "Poste"} (
             {activeDrag.slot.service === "MIDI" ? "Midi" : "Soir"})
           </div>

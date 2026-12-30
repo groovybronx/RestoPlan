@@ -1,0 +1,113 @@
+/* Centralized semantic design tokens for RestoPlan (Light, Dark, Print) */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --rp-bg-app: #f4f6f9;
+  --rp-bg-surface: #ffffff;
+  --rp-bg-subtle: #f8fafc;
+  --rp-bg-muted: #eef2f6;
+  --rp-bg-hover: #f1f5f9;
+
+  /* Borders */
+  --rp-border: #e2e8f0;
+  --rp-border-strong: #cbd5e1;
+
+  /* Typography */
+  --rp-text-primary: #0f172a;
+  --rp-text-secondary: #475569;
+  --rp-text-muted: #64748b;
+
+  /* Accent / Brand */
+  --rp-accent: #2563eb;
+  --rp-accent-hover: #1d4ed8;
+  --rp-accent-soft: #eff6ff;
+  --rp-accent-border: #bfdbfe;
+  --rp-today-bg: #f0f6ff;
+  --rp-today-pill: #2563eb;
+
+  /* Feedback / Toast / Banner */
+  --rp-toast-success-bg: rgba(6, 78, 59, 0.92);
+  --rp-toast-success-border: rgba(16, 185, 129, 0.4);
+  --rp-toast-info-bg: rgba(30, 41, 59, 0.95);
+  --rp-toast-info-border: rgba(148, 163, 184, 0.3);
+  --rp-toast-error-bg: rgba(127, 29, 29, 0.92);
+  --rp-toast-error-border: rgba(239, 68, 68, 0.4);
+  --rp-banner-error-bg: rgba(136, 19, 55, 0.95);
+  --rp-banner-error-border: rgba(244, 63, 94, 0.4);
+
+  /* Patterns */
+  --rp-rest-hatch-a: #f1f5f9;
+  --rp-rest-hatch-b: #e2e8f0;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --rp-bg-app: #0b0f19;
+  --rp-bg-surface: #111827;
+  --rp-bg-subtle: #0f172a;
+  --rp-bg-muted: #1e293b;
+  --rp-bg-hover: #1e293b;
+
+  /* Borders */
+  --rp-border: #1f2937;
+  --rp-border-strong: #334155;
+
+  /* Typography */
+  --rp-text-primary: #f1f5f9;
+  --rp-text-secondary: #cbd5e1;
+  --rp-text-muted: #94a3b8;
+
+  /* Accent / Brand */
+  --rp-accent: #3b82f6;
+  --rp-accent-hover: #2563eb;
+  --rp-accent-soft: rgba(59, 130, 246, 0.14);
+  --rp-accent-border: rgba(59, 130, 246, 0.4);
+  --rp-today-bg: rgba(59, 130, 246, 0.08);
+  --rp-today-pill: #3b82f6;
+
+  /* Patterns */
+  --rp-rest-hatch-a: rgba(51, 65, 85, 0.55);
+  --rp-rest-hatch-b: rgba(15, 23, 42, 0.55);
+}
+
+/* Tailwind v4 theme bridge: exposes semantic utilities backed by CSS vars */
+@theme inline {
+  --color-app: var(--rp-bg-app);
+  --color-surface: var(--rp-bg-surface);
+  --color-subtle: var(--rp-bg-subtle);
+  --color-muted: var(--rp-bg-muted);
+  --color-hover: var(--rp-bg-hover);
+
+  --color-border: var(--rp-border);
+  --color-border-strong: var(--rp-border-strong);
+
+  --color-fg: var(--rp-text-primary);
+  --color-fg-secondary: var(--rp-text-secondary);
+  --color-fg-muted: var(--rp-text-muted);
+
+  --color-accent: var(--rp-accent);
+  --color-accent-hover: var(--rp-accent-hover);
+  --color-accent-soft: var(--rp-accent-soft);
+  --color-accent-border: var(--rp-accent-border);
+
+  --color-today: var(--rp-today-bg);
+  --color-today-pill: var(--rp-today-pill);
+}
+
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --rp-bg-app: #ffffff;
+    --rp-bg-surface: #ffffff;
+    --rp-bg-subtle: #f8fafc;
+    --rp-border: #cbd5e1;
+    --rp-text-primary: #0f172a;
+    --rp-text-secondary: #334155;
+    --rp-text-muted: #64748b;
+  }
+}

@@ -23,13 +23,13 @@ export function AlertsDrawer({
 }: AlertsDrawerProps) {
   return (
     <Modal onClose={onClose} titleId="alerts-drawer-title" variant="drawer">
-      <div className="w-full max-w-md bg-white dark:bg-[#111827] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md bg-surface border-l border-border h-full flex flex-col shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <h3
               id="alerts-drawer-title"
-              className="text-sm font-bold text-slate-900 dark:text-white"
+              className="text-sm font-bold text-fg"
             >
               Alertes métier ({alerts.length})
             </h3>
@@ -37,28 +37,28 @@ export function AlertsDrawer({
           <button
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-hover dark:hover:text-fg"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="px-5 py-3 bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-3 bg-subtle border-b border-border text-[11px] text-fg-muted flex flex-wrap items-center justify-between gap-2">
           <span>
             Repos {minDailyRestHours}h :{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
+            <strong className="text-fg">
               {enableDailyRestRule ? "Activé" : "Désactivé"}
             </strong>
           </span>
           <span>
             Amplitude max {maxDailyAmplitudeHours}h :{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
+            <strong className="text-fg">
               {enableDailyAmplitudeRule ? "Activée" : "Désactivée"}
             </strong>
           </span>
           <span>
             Repos hebdo min. :{" "}
-            <strong className="text-slate-800 dark:text-slate-200">
+            <strong className="text-fg">
               {minWeeklyRestDays}j
             </strong>
           </span>
@@ -68,7 +68,7 @@ export function AlertsDrawer({
           {alerts.length === 0 ? (
             <div className="text-center py-12 text-slate-400">
               <Check className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="text-sm font-semibold text-fg">
                 Aucune alerte détectée
               </p>
               <p className="text-xs mt-1">

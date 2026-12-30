@@ -374,7 +374,7 @@ export default function App() {
 
   if (!isHydrated) {
     return (
-      <div className="min-h-screen bg-[var(--rp-bg-app)] text-[var(--rp-text-muted)] flex items-center justify-center text-sm">
+      <div className="min-h-screen bg-app text-fg-muted flex items-center justify-center text-sm">
         Chargement de RestoPlan...
       </div>
     );
@@ -409,7 +409,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--rp-bg-app)] text-[var(--rp-text-primary)] font-sans selection:bg-blue-500/20">
+    <div className="min-h-screen flex flex-col md:flex-row bg-app text-fg font-sans selection:bg-accent/20">
       <AppSidebar
         restaurantName={db.settings.restaurantName}
         operationMode={db.settings.operationMode}

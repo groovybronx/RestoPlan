@@ -71,8 +71,8 @@ export function QuickAssignModal({
 
   return (
     <Modal onClose={onClose} titleId="quick-assign-title" variant="center">
-      <div className="w-full max-w-md bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md rp-modal-panel max-h-[85vh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
             <div className="flex items-center gap-2">
               <span
@@ -81,12 +81,12 @@ export function QuickAssignModal({
               />
               <h3
                 id="quick-assign-title"
-                className="text-sm font-bold text-slate-900 dark:text-white"
+                className="text-sm font-bold text-fg"
               >
                 Assigner — {role?.name}
               </h3>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 capitalize mt-0.5">
+            <p className="text-xs text-fg-muted capitalize mt-0.5">
               {dLabel} ·{" "}
               {modal.service === "MIDI"
                 ? operationMode === "CONTINU"
@@ -100,7 +100,7 @@ export function QuickAssignModal({
             type="button"
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+            className="p-1.5 rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
           >
             <X className="w-4 h-4" />
           </button>
@@ -108,7 +108,7 @@ export function QuickAssignModal({
 
         <div className="p-4 space-y-2 overflow-y-auto flex-1">
           {candidates.length === 0 ? (
-            <p className="text-xs text-slate-600 dark:text-slate-400 text-center py-6">
+            <p className="text-xs text-fg-muted text-center py-6">
               Tous les équipiers sont déjà assignés sur ce service.
             </p>
           ) : (
@@ -127,8 +127,8 @@ export function QuickAssignModal({
                   onClick={() => onAssign(emp.id)}
                   className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
                     blocked
-                      ? "bg-slate-100/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800/70 opacity-75 hover:border-amber-400 dark:hover:border-amber-500/60"
-                      : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 hover:border-indigo-500"
+                      ? "bg-slate-100/70 dark:bg-slate-900/50 border-border/70 opacity-75 hover:border-amber-400 dark:hover:border-amber-500/60"
+                      : "bg-subtle border-border hover:border-indigo-500"
                   }`}
                 >
                   <div className="min-w-0">
@@ -136,8 +136,8 @@ export function QuickAssignModal({
                       <span
                         className={`text-xs font-semibold ${
                           blocked
-                            ? "text-slate-600 dark:text-slate-400"
-                            : "text-slate-900 dark:text-white"
+                            ? "text-fg-muted"
+                            : "text-fg"
                         }`}
                       >
                         {emp.firstName} {emp.lastName}
@@ -158,13 +158,13 @@ export function QuickAssignModal({
                         emp.status === "CONTRACT" &&
                         emp.weeklyContractHours &&
                         contractDeficit === 0 && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-fg-secondary">
                             {formatHours(weeklyHours)}/{emp.weeklyContractHours}
                             h
                           </span>
                         )}
                     </div>
-                    <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">
+                    <div className="text-[10px] text-fg-muted mt-0.5">
                       {hasSkill
                         ? `Polyvalence priorité #${priority}`
                         : "Autre poste (dépannage)"}

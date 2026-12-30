@@ -111,15 +111,15 @@ export function PeriodToolbar({
         : "Mois suivant";
 
   return (
-    <header className="no-print sticky top-0 z-40 h-14 bg-[var(--rp-bg-surface)] border-b border-[var(--rp-border)] px-3 sm:px-4 flex items-center justify-between gap-2">
+    <header className="no-print sticky top-0 z-40 h-14 bg-surface border-b border-border px-3 sm:px-4 flex items-center justify-between gap-2">
       {/* Left: date stepper + week pill + publish lock indicator */}
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        <div className="flex items-center rounded-lg border border-[var(--rp-border)] bg-[var(--rp-bg-surface)] overflow-hidden shrink-0">
+        <div className="flex items-center rounded-lg border border-border bg-surface overflow-hidden shrink-0">
           <button
             type="button"
             onClick={() => onNavigate(-1)}
             aria-label={navPrevLabel}
-            className="h-8 w-8 flex items-center justify-center text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] transition-colors"
+            className="h-8 w-8 flex items-center justify-center text-fg-secondary hover:bg-hover transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -127,7 +127,7 @@ export function PeriodToolbar({
             type="button"
             onClick={onToday}
             title="Revenir à aujourd'hui"
-            className="h-8 px-2.5 sm:px-3 text-xs sm:text-[13px] font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] transition-colors whitespace-nowrap capitalize border-x border-[var(--rp-border)]"
+            className="h-8 px-2.5 sm:px-3 text-xs sm:text-[13px] font-medium text-fg hover:bg-hover transition-colors whitespace-nowrap capitalize border-x border-border"
           >
             {periodLabel}
           </button>
@@ -135,14 +135,14 @@ export function PeriodToolbar({
             type="button"
             onClick={() => onNavigate(1)}
             aria-label={navNextLabel}
-            className="h-8 w-8 flex items-center justify-center text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] transition-colors"
+            className="h-8 w-8 flex items-center justify-center text-fg-secondary hover:bg-hover transition-colors"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
         {periodMode !== "MONTH" && (
-          <span className="hidden sm:inline-flex items-center h-7 px-2.5 rounded-md bg-[var(--rp-bg-muted)] text-[11px] font-medium text-[var(--rp-text-secondary)] whitespace-nowrap">
+          <span className="hidden sm:inline-flex items-center h-7 px-2.5 rounded-md bg-muted text-[11px] font-medium text-fg-secondary whitespace-nowrap">
             Semaine {weekNumber}
           </span>
         )}
@@ -164,7 +164,7 @@ export function PeriodToolbar({
             className={`hidden md:inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
               isWeekPublished
                 ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300"
-                : "border-transparent text-[var(--rp-text-muted)] hover:bg-[var(--rp-bg-hover)] hover:text-[var(--rp-text-primary)]"
+                : "border-transparent text-fg-muted hover:bg-hover hover:text-fg"
             }`}
           >
             {isWeekPublished ? (
@@ -175,7 +175,7 @@ export function PeriodToolbar({
           </button>
         )}
 
-        <span className="hidden xl:inline text-xs text-[var(--rp-text-muted)] truncate ml-1">
+        <span className="hidden xl:inline text-xs text-fg-muted truncate ml-1">
           {restaurantName}
         </span>
       </div>
@@ -197,15 +197,15 @@ export function PeriodToolbar({
               onClick={() => onPeriodModeChange(opt.id)}
               className={`relative h-full px-2.5 sm:px-3.5 text-xs sm:text-[13px] font-medium transition-colors flex items-center ${
                 isActive
-                  ? "text-[var(--rp-text-primary)] font-semibold"
-                  : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                  ? "text-fg font-semibold"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               {opt.label}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-0 left-1 right-1 h-0.5 rounded-t bg-blue-600 dark:bg-blue-400"
+                  className="absolute bottom-0 left-1 right-1 h-0.5 rounded-t bg-accent"
                 />
               )}
             </button>
@@ -217,14 +217,14 @@ export function PeriodToolbar({
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {activeTab === "planning" && (
           <>
-            <div className="hidden sm:flex items-center gap-0.5 pr-1.5 mr-0.5 border-r border-[var(--rp-border)]">
+            <div className="hidden sm:flex items-center gap-0.5 pr-1.5 mr-0.5 border-r border-border">
               <button
                 type="button"
                 onClick={onUndo}
                 disabled={!canUndo}
                 title="Annuler"
                 aria-label="Annuler la dernière action"
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-fg-secondary hover:bg-hover disabled:opacity-35 disabled:pointer-events-none transition-colors"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -234,7 +234,7 @@ export function PeriodToolbar({
                 disabled={!canRedo}
                 title="Rétablir"
                 aria-label="Rétablir l'action annulée"
-                className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-fg-secondary hover:bg-hover disabled:opacity-35 disabled:pointer-events-none transition-colors"
               >
                 <Redo2 className="w-4 h-4" />
               </button>
@@ -251,7 +251,7 @@ export function PeriodToolbar({
                     : "Auto-planifier la semaine"
                 }
                 aria-label="Auto-planifier la semaine"
-                className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-accent disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 <Sparkles className="w-4 h-4" />
                 <span className="hidden lg:inline">Auto-planifier</span>
@@ -283,7 +283,7 @@ export function PeriodToolbar({
               aria-label="Plus d'actions"
               aria-expanded={menuOpen}
               aria-haspopup="menu"
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--rp-text-secondary)] hover:bg-[var(--rp-bg-hover)] transition-colors"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-fg-secondary hover:bg-hover transition-colors"
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -291,7 +291,7 @@ export function PeriodToolbar({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-1.5 w-56 rounded-xl border border-[var(--rp-border)] bg-[var(--rp-bg-surface)] shadow-lg py-1.5 z-50"
+                className="absolute right-0 mt-1.5 w-56 rounded-xl border border-border bg-surface shadow-lg py-1.5 z-50"
               >
                 {periodMode === "WEEK" && (
                   <>
@@ -303,7 +303,7 @@ export function PeriodToolbar({
                         setMenuOpen(false);
                         onFillGaps();
                       }}
-                      className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] disabled:opacity-40 flex items-center gap-2.5"
+                      className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover disabled:opacity-40 flex items-center gap-2.5"
                     >
                       <UserPlus className="w-4 h-4 text-amber-500" />
                       Combler avec les Extras
@@ -316,12 +316,12 @@ export function PeriodToolbar({
                         setMenuOpen(false);
                         onCopyPreviousWeek();
                       }}
-                      className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] disabled:opacity-40 flex items-center gap-2.5"
+                      className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover disabled:opacity-40 flex items-center gap-2.5"
                     >
                       <Copy className="w-4 h-4 text-blue-500" />
                       Copier semaine précédente
                     </button>
-                    <div className="my-1 border-t border-[var(--rp-border)]" />
+                    <div className="my-1 border-t border-border" />
                   </>
                 )}
                 <button
@@ -331,7 +331,7 @@ export function PeriodToolbar({
                     setMenuOpen(false);
                     onOpenImportExport();
                   }}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] flex items-center gap-2.5"
+                  className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover flex items-center gap-2.5"
                 >
                   <DatabaseBackup className="w-4 h-4 text-indigo-500" />
                   Sauvegardes & Import/Export
@@ -343,9 +343,9 @@ export function PeriodToolbar({
                     setMenuOpen(false);
                     onExportJSON();
                   }}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] flex items-center gap-2.5"
+                  className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover flex items-center gap-2.5"
                 >
-                  <Download className="w-4 h-4 text-[var(--rp-text-muted)]" />
+                  <Download className="w-4 h-4 text-fg-muted" />
                   Exporter JSON
                 </button>
                 <button
@@ -355,12 +355,12 @@ export function PeriodToolbar({
                     setMenuOpen(false);
                     window.print();
                   }}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-[var(--rp-text-primary)] hover:bg-[var(--rp-bg-hover)] flex items-center gap-2.5"
+                  className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover flex items-center gap-2.5"
                 >
-                  <Printer className="w-4 h-4 text-[var(--rp-text-muted)]" />
+                  <Printer className="w-4 h-4 text-fg-muted" />
                   Imprimer le planning
                 </button>
-                <div className="my-1 border-t border-[var(--rp-border)]" />
+                <div className="my-1 border-t border-border" />
                 <button
                   type="button"
                   role="menuitem"
@@ -385,7 +385,7 @@ export function PeriodToolbar({
             className={`h-8 sm:h-9 px-3 sm:px-4 rounded-full text-xs sm:text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs ${
               isWeekPublished
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
+                : "bg-accent hover:bg-accent-hover text-white"
             }`}
           >
             {isWeekPublished ? (

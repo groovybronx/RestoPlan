@@ -1,46 +1,7 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-:root {
-  color-scheme: light;
-  --rp-bg-app: #f4f6f9;
-  --rp-bg-surface: #ffffff;
-  --rp-bg-subtle: #f8fafc;
-  --rp-bg-muted: #eef2f6;
-  --rp-bg-hover: #f1f5f9;
-  --rp-border: #e2e8f0;
-  --rp-border-strong: #cbd5e1;
-  --rp-text-primary: #0f172a;
-  --rp-text-secondary: #475569;
-  --rp-text-muted: #64748b;
-  --rp-accent: #2563eb;
-  --rp-accent-hover: #1d4ed8;
-  --rp-accent-soft: #eff6ff;
-  --rp-accent-border: #bfdbfe;
-  --rp-today-bg: #f0f6ff;
-  --rp-today-pill: #2563eb;
-}
-
-.dark {
-  color-scheme: dark;
-  --rp-bg-app: #0b0f19;
-  --rp-bg-surface: #111827;
-  --rp-bg-subtle: #0f172a;
-  --rp-bg-muted: #1e293b;
-  --rp-bg-hover: #1e293b;
-  --rp-border: #1f2937;
-  --rp-border-strong: #334155;
-  --rp-text-primary: #f1f5f9;
-  --rp-text-secondary: #cbd5e1;
-  --rp-text-muted: #94a3b8;
-  --rp-accent: #3b82f6;
-  --rp-accent-hover: #2563eb;
-  --rp-accent-soft: rgba(59, 130, 246, 0.14);
-  --rp-accent-border: rgba(59, 130, 246, 0.4);
-  --rp-today-bg: rgba(59, 130, 246, 0.08);
-  --rp-today-pill: #3b82f6;
-}
 
 html,
 body {
@@ -69,62 +30,68 @@ body {
   border-radius: 9999px;
 }
 
-/* Semantic surface helpers for clean light/dark parity */
-.rp-app-bg {
-  background-color: var(--rp-bg-app);
-  color: var(--rp-text-primary);
-}
+@layer components {
+  /* Cards & panels */
+  .rp-card {
+    @apply bg-surface border border-border rounded-2xl;
+  }
 
-.rp-surface {
-  background-color: var(--rp-bg-surface);
-  border-color: var(--rp-border);
-}
+  .rp-card-subtle {
+    @apply bg-subtle border border-border rounded-xl;
+  }
 
-.rp-subtle {
-  background-color: var(--rp-bg-subtle);
-  border-color: var(--rp-border);
-}
+  .rp-modal-panel {
+    @apply bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden;
+  }
 
-.rp-muted {
-  background-color: var(--rp-bg-muted);
-}
+  .rp-grid-frame {
+    @apply bg-surface border border-border rounded-xl overflow-hidden shadow-xs;
+  }
 
-.rp-border {
-  border-color: var(--rp-border);
-}
+  /* Form controls */
+  .rp-input {
+    @apply px-3 py-2 rounded-xl bg-subtle border border-border text-sm text-fg focus:outline-none focus:border-indigo-500;
+  }
 
-.rp-text-primary {
-  color: var(--rp-text-primary);
-}
+  .rp-input-sm {
+    @apply px-2.5 py-1.5 rounded-lg bg-surface border border-border-strong text-xs text-fg focus:outline-none focus:border-indigo-500;
+  }
 
-.rp-text-secondary {
-  color: var(--rp-text-secondary);
-}
+  /* Buttons */
+  .rp-btn-primary {
+    @apply px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors;
+  }
 
-.rp-text-muted {
-  color: var(--rp-text-muted);
+  .rp-btn-secondary {
+    @apply px-3.5 py-2 rounded-xl bg-muted hover:bg-hover text-fg-secondary text-xs font-semibold transition-colors;
+  }
+
+  .rp-btn-danger {
+    @apply px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors;
+  }
+
+  /* Subtle diagonal stripe pattern for rest-day cells */
+  .rp-rest-hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--rp-rest-hatch-a),
+      var(--rp-rest-hatch-a) 7px,
+      var(--rp-rest-hatch-b) 7px,
+      var(--rp-rest-hatch-b) 14px
+    );
+  }
 }
 
 @media print {
-  :root,
-  .dark {
-    color-scheme: light;
-    --rp-bg-app: #ffffff;
-    --rp-bg-surface: #ffffff;
-    --rp-bg-subtle: #f8fafc;
-    --rp-border: #cbd5e1;
-    --rp-text-primary: #0f172a;
-    --rp-text-secondary: #334155;
-    --rp-text-muted: #64748b;
-  }
-
   body {
     background: #fff !important;
     color: #000 !important;
   }
+
   .no-print {
     display: none !important;
   }
+
   .print-clean {
     background: #fff !important;
     border-color: #cbd5e1 !important;

@@ -10,15 +10,15 @@ export function ToastView({ toast }: { toast: ToastState }) {
       className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-sm font-medium no-print"
       style={{
         backgroundColor: isError
-          ? "rgba(127,29,29,0.92)"
+          ? "var(--rp-toast-error-bg)"
           : toast.type === "info"
-            ? "rgba(30,41,59,0.95)"
-            : "rgba(6,78,59,0.92)",
+            ? "var(--rp-toast-info-bg)"
+            : "var(--rp-toast-success-bg)",
         borderColor: isError
-          ? "rgba(239,68,68,0.4)"
+          ? "var(--rp-toast-error-border)"
           : toast.type === "info"
-            ? "rgba(148,163,184,0.3)"
-            : "rgba(16,185,129,0.4)",
+            ? "var(--rp-toast-info-border)"
+            : "var(--rp-toast-success-border)",
       }}
     >
       {isError ? (

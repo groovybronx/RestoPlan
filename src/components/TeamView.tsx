@@ -9,6 +9,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import {
+  FALLBACK_ROLE_COLOR,
+  FALLBACK_ROLE_TEXT_COLOR,
+} from "../styles/palette";
 import type { Employee, EmployeeStatus, Role, RolesMap } from "../types";
 import { DAYS, formatHours } from "../utils/time";
 
@@ -154,17 +158,17 @@ export function TeamView({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold text-fg">
             Équipe & Vivier d'Extras
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-fg-muted">
             Gérez les contrats, plafonds individuels, repos fixes et la
             polyvalence ordonnée.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-1 text-xs">
+          <div className="flex items-center bg-surface border border-border rounded-xl p-1 text-xs">
             <button
               type="button"
               onClick={() => setViewMode("cards")}
@@ -173,7 +177,7 @@ export function TeamView({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
                 viewMode === "cards"
                   ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -187,7 +191,7 @@ export function TeamView({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
                 viewMode === "table"
                   ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
@@ -206,7 +210,7 @@ export function TeamView({
       </div>
 
       {/* Filters & sorting toolbar */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rp-card p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -216,11 +220,11 @@ export function TeamView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher un équipier..."
               aria-label="Rechercher un équipier"
-              className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 w-48"
+              className="pl-8 pr-3 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500 w-48"
             />
           </div>
 
-          <div className="flex items-center bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-0.5 text-xs">
+          <div className="flex items-center rp-card-subtle p-0.5 text-xs">
             {filters.map((f) => (
               <button
                 key={f.id}
@@ -228,7 +232,7 @@ export function TeamView({
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                   filter === f.id
                     ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                    : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {f.label}
@@ -236,7 +240,7 @@ export function TeamView({
             ))}
           </div>
 
-          <div className="flex items-center bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-0.5 text-xs">
+          <div className="flex items-center rp-card-subtle p-0.5 text-xs">
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -244,7 +248,7 @@ export function TeamView({
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                   category === c.id
                     ? "bg-indigo-600 text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                    : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {c.label}
@@ -258,7 +262,7 @@ export function TeamView({
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             aria-label="Filtrer par poste"
-            className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+            className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500"
           >
             <option value="ALL">Tous les postes</option>
             {roles.map((r) => (
@@ -268,13 +272,13 @@ export function TeamView({
             ))}
           </select>
 
-          <label className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+          <label className="inline-flex items-center gap-1.5 text-fg-muted">
             <ArrowUpDown className="w-3.5 h-3.5" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortField)}
               aria-label="Trier l'équipe"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+              className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500"
             >
               <option value="name">Nom (A → Z)</option>
               <option value="role">Poste principal</option>
@@ -287,7 +291,7 @@ export function TeamView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl py-12 text-center text-xs text-slate-600 dark:text-slate-400">
+        <div className="rp-card py-12 text-center text-xs text-fg-muted">
           Aucun équipier ne correspond à ces filtres.
         </div>
       ) : viewMode === "cards" ? (
@@ -307,7 +311,7 @@ export function TeamView({
             return (
               <div
                 key={emp.id}
-                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between gap-4"
+                className="rp-card p-4 hover:border-border-strong transition-all flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -318,9 +322,9 @@ export function TeamView({
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shadow-inner shrink-0"
                         style={{
-                          backgroundColor: `${primaryRole?.color ?? "#64748B"}26`,
-                          color: primaryRole?.color ?? "#475569",
-                          border: `1px solid ${primaryRole?.color ?? "#64748B"}55`,
+                          backgroundColor: `${primaryRole?.color ?? FALLBACK_ROLE_COLOR}26`,
+                          color: primaryRole?.color ?? FALLBACK_ROLE_TEXT_COLOR,
+                          border: `1px solid ${primaryRole?.color ?? FALLBACK_ROLE_COLOR}55`,
                         }}
                       >
                         {emp.firstName[0]}
@@ -328,7 +332,7 @@ export function TeamView({
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-white hover:underline">
+                          <h3 className="text-sm font-bold text-fg hover:underline">
                             {emp.firstName} {emp.lastName}
                           </h3>
                           {emp.status === "EXTRA" ? (
@@ -347,7 +351,7 @@ export function TeamView({
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-fg-muted mt-0.5">
                           Pôle {dept === "CUISINE" ? "Cuisine" : "Salle"} ·{" "}
                           {formatHours(planned)}
                           {delta !== null && (
@@ -372,7 +376,7 @@ export function TeamView({
                         type="button"
                         onClick={() => onEditEmployee(emp)}
                         aria-label={`Modifier ${emp.firstName} ${emp.lastName}`}
-                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover"
                         title="Modifier"
                       >
                         <Edit3 className="w-4 h-4" />
@@ -381,7 +385,7 @@ export function TeamView({
                         type="button"
                         onClick={() => onDeleteEmployee(emp.id)}
                         aria-label={`Supprimer ${emp.firstName} ${emp.lastName}`}
-                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
+                        className="p-1.5 rounded-lg text-fg-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
                         title="Supprimer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -413,17 +417,15 @@ export function TeamView({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2 text-[11px] text-slate-600 dark:text-slate-400">
+                <div className="pt-3 border-t border-border/80 space-y-2 text-[11px] text-fg-muted">
                   <div className="flex items-center justify-between">
                     <span>
                       Max jour :{" "}
-                      <strong className="text-slate-800 dark:text-slate-200">
-                        {emp.maxHoursPerDay}h
-                      </strong>
+                      <strong className="text-fg">{emp.maxHoursPerDay}h</strong>
                     </span>
                     <span>
                       Max semaine :{" "}
-                      <strong className="text-slate-800 dark:text-slate-200">
+                      <strong className="text-fg">
                         {emp.maxHoursPerWeek}h
                       </strong>
                     </span>
@@ -447,11 +449,11 @@ export function TeamView({
           })}
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+        <div className="rp-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+                <tr className="bg-subtle border-b border-border text-[11px] text-fg-muted">
                   <th className="py-2.5 px-4 font-semibold">Équipier</th>
                   <th className="py-2.5 px-3 font-semibold">Statut</th>
                   <th className="py-2.5 px-3 font-semibold">Secteur / Poste</th>
@@ -476,12 +478,12 @@ export function TeamView({
                   return (
                     <tr
                       key={emp.id}
-                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-hover/40 transition-colors"
                     >
                       <td className="py-2.5 px-4">
                         <button
                           onClick={() => onOpenEmployeeDetail(emp.id)}
-                          className="font-semibold text-slate-900 dark:text-white hover:underline text-left"
+                          className="font-semibold text-fg hover:underline text-left"
                         >
                           {emp.firstName} {emp.lastName}
                         </button>
@@ -510,10 +512,11 @@ export function TeamView({
                           <span
                             className="w-2 h-2 rounded-full shrink-0"
                             style={{
-                              backgroundColor: primaryRole?.color ?? "#64748B",
+                              backgroundColor:
+                                primaryRole?.color ?? FALLBACK_ROLE_COLOR,
                             }}
                           />
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-medium text-fg">
                             {primaryRole?.name ?? "—"}
                           </span>
                           <span className="text-[10px] text-slate-500">
@@ -522,7 +525,7 @@ export function TeamView({
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className="font-semibold text-slate-900 dark:text-white">
+                        <span className="font-semibold text-fg">
                           {formatHours(planned)}
                         </span>
                         {emp.weeklyContractHours && (
@@ -545,7 +548,7 @@ export function TeamView({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[11px] text-slate-600 dark:text-slate-400">
+                      <td className="py-2.5 px-3 text-[11px] text-fg-muted">
                         {emp.maxHoursPerDay}h/j · {emp.maxHoursPerWeek}h/s
                       </td>
                       <td className="py-2.5 px-3">
@@ -570,7 +573,7 @@ export function TeamView({
                             type="button"
                             onClick={() => onEditEmployee(emp)}
                             aria-label={`Modifier ${emp.firstName} ${emp.lastName}`}
-                            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -578,7 +581,7 @@ export function TeamView({
                             type="button"
                             onClick={() => onDeleteEmployee(emp.id)}
                             aria-label={`Supprimer ${emp.firstName} ${emp.lastName}`}
-                            className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
+                            className="p-1.5 rounded-lg text-fg-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
