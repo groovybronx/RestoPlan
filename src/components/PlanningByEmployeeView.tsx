@@ -14,6 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   AlertCircle,
   Ban,
+  Coffee,
   Lock,
   LockOpen,
   Moon,
@@ -25,6 +26,7 @@ import {
 import { Fragment, memo, useMemo, useState } from "react";
 import { STATUS_META } from "../data/defaults";
 import {
+  type SlotBlockReason,
   getEmployeeSlotBlockReason,
   validateShiftDrop,
 } from "../domain/absences";
@@ -296,7 +298,7 @@ interface DayCellProps {
   shifts: Shift[];
   rolesMap: RolesMap;
   conflictKeys: ReadonlySet<string>;
-  blockLabel: string | null;
+  block: SlotBlockReason | null;
   activeServices: ServiceType[];
   onCellClick: (
     employeeId: string,
@@ -315,7 +317,7 @@ function DayCell({
   shifts,
   rolesMap,
   conflictKeys,
-  blockLabel,
+  block,
   activeServices,
   onCellClick,
 }: DayCellProps) {
@@ -393,14 +395,37 @@ function DayCell({
           </div>
         )}
 
-        {sortedShifts.length === 0 && isOpen && blockLabel && (
-          <div className="flex-1 flex items-center justify-center gap-1 rounded-md border border-dashed border-[var(--rp-border-strong)] px-1.5 py-1 text-[10px] font-medium text-[var(--rp-text-muted)] select-none">
-            <Ban className="w-3 h-3 shrink-0" />
-            <span className="truncate">{blockLabel}</span>
+        {sortedShifts.length === 0 && isOpen && block && (
+          <div
+            title={block.detail}
+            className={`flex-1 flex items-center justify-center rounded-md border border-l-[3.5px] px-2 py-2 text-[11px] font-semibold select-none ${
+              block.kind === "FIXED_REST"
+                ? "bg-[repeating-linear-gradient(135deg,#f1f5f9,#f1f5f9_7px,#e2e8f0_7px,#e2e8f0_14px)] dark:bg-[repeating-linear-gradient(135deg,rgba(51,65,85,0.55),rgba(51,65,85,0.55)_7px,rgba(15,23,42,0.55)_7px,rgba(15,23,42,0.55)_14px)] border-slate-300 dark:border-slate-600 border-l-slate-500 dark:border-l-slate-400 text-slate-800 dark:text-slate-100"
+                : block.absence?.type === "MALADIE"
+                  ? "bg-rose-50/90 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/35 border-l-rose-500 text-rose-800 dark:text-rose-200"
+                  : block.absence?.type === "REPOS_EXC"
+                    ? "bg-violet-50/90 dark:bg-violet-500/15 border-violet-200 dark:border-violet-500/35 border-l-violet-500 text-violet-800 dark:text-violet-200"
+                    : "bg-fuchsia-50/90 dark:bg-fuchsia-500/15 border-fuchsia-200 dark:border-fuchsia-500/35 border-l-fuchsia-500 text-fuchsia-800 dark:text-fuchsia-200"
+            }`}
+          >
+            <span
+              className={`inline-flex items-center gap-1.5 min-w-0 ${
+                block.kind === "FIXED_REST"
+                  ? "px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-900/85 border border-slate-300/80 dark:border-slate-600/80 shadow-sm"
+                  : ""
+              }`}
+            >
+              {block.kind === "FIXED_REST" ? (
+                <Coffee className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Ban className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">{block.label}</span>
+            </span>
           </div>
         )}
 
-        {sortedShifts.length === 0 && isOpen && !blockLabel && !isLocked && (
+        {sortedShifts.length === 0 && isOpen && !block && !isLocked && (
           <button
             type="button"
             onClick={(e) => {
@@ -668,7 +693,6 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                         emp.fixedRestDays,
                       )
                     : null;
-                const blockLabel = block?.short ?? null;
 
                 return (
                   <DayCell
@@ -681,7 +705,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                     shifts={shifts}
                     rolesMap={rolesMap}
                     conflictKeys={conflictKeys}
-                    blockLabel={blockLabel}
+                    block={block}
                     activeServices={activeServices}
                     onCellClick={onCellClick}
                   />
