@@ -1,8 +1,5 @@
 import { Edit3, ShieldCheck, Trash2 } from "lucide-react";
-import {
-  FALLBACK_ROLE_COLOR,
-  FALLBACK_ROLE_TEXT_COLOR,
-} from "../../styles/palette";
+import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type { Employee, RolesMap } from "../../types";
 import { DAYS, formatHours } from "../../utils/time";
 import {
@@ -57,7 +54,7 @@ export function TeamCardsGrid({
                     className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shadow-inner shrink-0"
                     style={{
                       backgroundColor: `${primaryRole?.color ?? FALLBACK_ROLE_COLOR}26`,
-                      color: primaryRole?.color ?? FALLBACK_ROLE_TEXT_COLOR,
+                      color: primaryRole?.color ?? "var(--rp-text-secondary)",
                       border: `1px solid ${primaryRole?.color ?? FALLBACK_ROLE_COLOR}55`,
                     }}
                   >

@@ -37,7 +37,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 ## Design Tokens, Recipes & Theming
 
 - **`src/styles/tokens.css`**: centralized semantic CSS custom properties (`--rp-*` for surfaces, borders, typography, brand accent, toast/banner feedback, and rest-hatch patterns) across `:root` (light), `.dark`, and `@media print`, bridged to Tailwind CSS v4 via `@theme inline` (`bg-app`, `bg-surface`, `bg-subtle`, `bg-muted`, `bg-hover`, `border-border`, `border-border-strong`, `text-fg`, `text-fg-secondary`, `text-fg-muted`, `bg-accent`, `bg-today`, etc.).
-- **`src/styles/palette.ts`**: pure JS color tokens (`FALLBACK_ROLE_COLOR`, `FALLBACK_ROLE_TEXT_COLOR`, `FALLBACK_ACCENT_COLOR`, `CONFLICT_COLOR`, `ROLE_COLOR_PALETTE`) used for dynamic role styling and fallbacks.
+- **`src/styles/palette.ts`**: pure JS hex color tokens (`FALLBACK_ROLE_COLOR`, `ROLE_COLOR_PALETTE`) used for dynamic role styling and hex-alpha tints.
 - **`src/index.css`**: imports Tailwind v4 and `tokens.css`, enables `@custom-variant dark (&:where(.dark, .dark *));`, styles thin scrollbars, and provides reusable `@layer components` recipes (`.rp-card`, `.rp-card-subtle`, `.rp-modal-panel`, `.rp-grid-frame`, `.rp-input`, `.rp-input-sm`, `.rp-btn-primary`, `.rp-btn-secondary`, `.rp-btn-danger`, `.rp-rest-hatch`).
 - **`src/hooks/useTheme.ts`**: persists `"light"` (default) or `"dark"` in `localStorage["restoplan_theme"]` and toggles the `.dark` class on `<html>`.
 

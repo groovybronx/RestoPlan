@@ -28,6 +28,7 @@
   --rp-today-pill: #2563eb;
 
   /* Feedback / Toast / Banner */
+  --rp-danger: #ef4444;
   --rp-toast-success-bg: rgba(6, 78, 59, 0.92);
   --rp-toast-success-border: rgba(16, 185, 129, 0.4);
   --rp-toast-info-bg: rgba(30, 41, 59, 0.95);
@@ -96,6 +97,7 @@
 
   --color-today: var(--rp-today-bg);
   --color-today-pill: var(--rp-today-pill);
+  --color-danger: var(--rp-danger);
 }
 
 @media print {

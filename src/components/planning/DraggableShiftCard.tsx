@@ -2,7 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { AlertCircle, Moon, Sun } from "lucide-react";
 import { STATUS_META } from "../../data/defaults";
-import { CONFLICT_COLOR, FALLBACK_ROLE_COLOR } from "../../styles/palette";
+import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type { Role, Shift } from "../../types";
 import { calculateDurationHours, formatHours } from "../../utils/time";
 import type { DragPayload } from "./employeeGridHelpers";
@@ -41,8 +41,8 @@ export function DraggableShiftCard({
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.35 : 1,
         backgroundColor: `${color}22`,
-        boxShadow: `inset 3.5px 0 0 ${hasConflict ? CONFLICT_COLOR : color}`,
-        borderColor: hasConflict ? CONFLICT_COLOR : `${color}55`,
+        boxShadow: `inset 3.5px 0 0 ${hasConflict ? "var(--rp-danger)" : color}`,
+        borderColor: hasConflict ? "var(--rp-danger)" : `${color}55`,
       }
     : {
         transform: CSS.Translate.toString(transform),
