@@ -17,6 +17,7 @@ interface TeamViewProps {
   roles: Role[];
   rolesMap: RolesMap;
   employeeHours: Record<string, number>;
+  weekFactor: number;
   onCreateEmployee: () => void;
   onEditEmployee: (employee: Employee) => void;
   onDeleteEmployee: (employeeId: string) => void;
@@ -28,6 +29,7 @@ export function TeamView({
   roles,
   rolesMap,
   employeeHours,
+  weekFactor,
   onCreateEmployee,
   onEditEmployee,
   onDeleteEmployee,
@@ -37,7 +39,7 @@ export function TeamView({
   const [category, setCategory] = useState<CategoryFilter>("ALL");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [search, setSearch] = useState<string>("");
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [sortBy, setSortBy] = useState<SortField>("name");
 
   const filtered = useMemo(
@@ -50,6 +52,7 @@ export function TeamView({
         sortBy,
         rolesMap,
         employeeHours,
+        weekFactor,
       }),
     [
       employees,
@@ -60,6 +63,7 @@ export function TeamView({
       sortBy,
       rolesMap,
       employeeHours,
+      weekFactor,
     ],
   );
 
@@ -89,20 +93,6 @@ export function TeamView({
           <div className="flex items-center bg-surface border border-border rounded-xl p-1 text-xs">
             <button
               type="button"
-              onClick={() => setViewMode("cards")}
-              aria-label="Vue cartes"
-              aria-pressed={viewMode === "cards"}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
-                viewMode === "cards"
-                  ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                  : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Cartes
-            </button>
-            <button
-              type="button"
               onClick={() => setViewMode("table")}
               aria-label="Vue tableau"
               aria-pressed={viewMode === "table"}
@@ -114,6 +104,20 @@ export function TeamView({
             >
               <Table2 className="w-3.5 h-3.5" />
               Tableau
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              aria-label="Vue cartes"
+              aria-pressed={viewMode === "cards"}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
+                viewMode === "cards"
+                  ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                  : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Cartes
             </button>
           </div>
 
@@ -153,6 +157,7 @@ export function TeamView({
           employees={filtered}
           rolesMap={rolesMap}
           employeeHours={employeeHours}
+          weekFactor={weekFactor}
           onEditEmployee={onEditEmployee}
           onDeleteEmployee={onDeleteEmployee}
           onOpenEmployeeDetail={onOpenEmployeeDetail}
@@ -162,6 +167,7 @@ export function TeamView({
           employees={filtered}
           rolesMap={rolesMap}
           employeeHours={employeeHours}
+          weekFactor={weekFactor}
           onEditEmployee={onEditEmployee}
           onDeleteEmployee={onDeleteEmployee}
           onOpenEmployeeDetail={onOpenEmployeeDetail}

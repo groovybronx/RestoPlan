@@ -8,6 +8,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 2. [Data Model & Persistence](./data-model-and-persistence.md) — TypeScript contracts, Dexie IndexedDB schema (`v3`), shift templates, metadata flags (locks & publication), snapshots, and versioned JSON import/export.
 3. [Scheduling, Rules & Analytics](./scheduling-and-rules.md) — Auto-scheduler, configurable French HCR labour rules (rest, amplitude, meal breaks), absences, fixed rest days, smart candidate ranking, alerts, and strict drag-and-drop validation.
 4. [UI/UX, Views & Theming](./ui-ux-and-theming.md) — Sidebar navigation, unified top toolbar, Day/Week/Month views, Team/Settings/Onboarding views, shift templates, centralized design tokens (`tokens.css` / `palette.ts`), component recipes, accessibility, and printing.
+5. [Notice d'utilisation (FR)](./GUIDE_UTILISATEUR.md) — End-user guide covering the interface, planning workflows, employee visibility filters, auto-scheduling, seasonal templates, HCR rules, backups, and printing.
 
 ## Quick Commands
 
@@ -16,7 +17,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 | `npm run dev`       | Start Vite dev server                                                |
 | `npm run typecheck` | Type-check with `tsc --noEmit`                                       |
 | `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                     |
-| `npm test`          | Run Vitest unit & invariant suite (`183` tests across `13` files)    |
+| `npm test`          | Run Vitest unit & invariant suite (`198` tests across `14` files)    |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle |
 
 ## Repository Conventions

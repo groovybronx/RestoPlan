@@ -59,11 +59,11 @@ src/
     ├── PeriodToolbar.tsx           # Sticky period navigation, undo/redo, auto-plan, publish
     ├── AppMainContent.tsx          # Active tab & planning mode router
     ├── AppOverlays.tsx             # Modal, drawer, confirmation & toast host
-    ├── PlanningByEmployeeView.tsx  # Weekly employee grid with @dnd-kit/core DnD (→ planning/)
+    ├── PlanningByEmployeeView.tsx  # Weekly employee grid with DnD & per-employee visibility toggles (→ planning/)
     ├── PlanningByRoleView.tsx      # Weekly role-centric grid with quick assign
     ├── DayTimelineView.tsx         # Daily hourly timeline (08h → 02h)
     ├── MonthOverviewView.tsx       # Monthly calendar coverage overview
-    ├── TeamView.tsx                # Staff roster workspace: cards & table (→ team/)
+    ├── TeamView.tsx                # Staff roster workspace: table (default) & cards, period-scaled deltas (→ team/)
     ├── StatsView.tsx               # Hours, contract vs extra, and role coverage statistics
     ├── SettingsView.tsx            # Establishment, HCR rules, hours & link to Templates (→ settings/)
     ├── WeekTemplatesModal.tsx      # Preview & apply week templates onto the active week
@@ -231,7 +231,7 @@ Implemented in [`src/components/PlanningByEmployeeView.tsx`](./src/components/Pl
 
 ## 9. Testing Strategy
 
-Unit and invariant tests run with Vitest (`npm test`, `189` tests across `14` files):
+Unit and invariant tests run with Vitest (`npm test`, `198` tests across `14` files):
 
 - `src/utils/__tests__/time.test.ts` — date, duration, meal break, and amplitude helpers.
 - `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, fixed rest days, and strict `validateShiftDrop` rules.

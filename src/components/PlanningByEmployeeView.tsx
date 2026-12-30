@@ -96,7 +96,37 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
   onOpenEmployeeDetail,
 }: PlanningByEmployeeViewProps) {
   const [activeDrag, setActiveDrag] = useState<DragPayload | null>(null);
+  const [hiddenEmployeeIds, setHiddenEmployeeIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
   const todayIso = useMemo(() => formatDateISO(new Date()), []);
+
+  const allEmployeeIds = useMemo(
+    () => [...salleEmployees, ...cuisineEmployees].map((e) => e.id),
+    [salleEmployees, cuisineEmployees],
+  );
+
+  const visibleEmployeeCount = useMemo(
+    () => allEmployeeIds.filter((id) => !hiddenEmployeeIds.has(id)).length,
+    [allEmployeeIds, hiddenEmployeeIds],
+  );
+
+  const handleToggleEmployeeVisibility = (employeeId: string): void => {
+    setHiddenEmployeeIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(employeeId)) next.delete(employeeId);
+      else next.add(employeeId);
+      return next;
+    });
+  };
+
+  const handleShowAllEmployees = (): void => {
+    setHiddenEmployeeIds(new Set());
+  };
+
+  const handleHideAllEmployees = (): void => {
+    setHiddenEmployeeIds(new Set(allEmployeeIds));
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -111,8 +141,14 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
     totalWeekHours,
     totalVacantCount,
   } = useMemo(
-    () => buildPlanningGridMetrics(weekDates, weekShifts, analytics),
-    [weekDates, weekShifts, analytics],
+    () =>
+      buildPlanningGridMetrics(
+        weekDates,
+        weekShifts,
+        analytics,
+        hiddenEmployeeIds,
+      ),
+    [weekDates, weekShifts, analytics, hiddenEmployeeIds],
   );
 
   const handleDragStart = (event: DragStartEvent): void => {
@@ -213,6 +249,10 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               lockedDateSet={lockedDateSet}
               isWeekPublished={isWeekPublished}
               onToggleLockDate={onToggleLockDate}
+              visibleEmployeeCount={visibleEmployeeCount}
+              totalEmployeeCount={allEmployeeIds.length}
+              onShowAllEmployees={handleShowAllEmployees}
+              onHideAllEmployees={handleHideAllEmployees}
             />
 
             <tbody>
@@ -244,6 +284,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 rolesMap={rolesMap}
                 conflictKeys={conflictKeys}
                 employeeHours={analytics.employeeHours}
+                hiddenEmployeeIds={hiddenEmployeeIds}
+                onToggleEmployeeVisibility={handleToggleEmployeeVisibility}
                 onCellClick={onCellClick}
                 onOpenEmployeeDetail={onOpenEmployeeDetail}
               />
@@ -263,6 +305,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 rolesMap={rolesMap}
                 conflictKeys={conflictKeys}
                 employeeHours={analytics.employeeHours}
+                hiddenEmployeeIds={hiddenEmployeeIds}
+                onToggleEmployeeVisibility={handleToggleEmployeeVisibility}
                 onCellClick={onCellClick}
                 onOpenEmployeeDetail={onOpenEmployeeDetail}
               />

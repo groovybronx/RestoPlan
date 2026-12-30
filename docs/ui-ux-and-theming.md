@@ -13,14 +13,15 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 ## Planning Views & Modals
 
 - **`src/components/PlanningByEmployeeView.tsx`** (`WEEK` / `EMPLOYEE`, modularized under `src/components/planning/`):
-  - Corner `Employés | Postes` toggle.
+  - Corner `Employés | Postes` toggle with `Tout` / `Aucun` employee visibility filter controls and visible counter (`X/N affichés`).
+  - Per-employee visibility switch (`role="switch"`) on every row to isolate one or more employees' schedules: hidden rows dim their identity, clear/compact their day cells, display `—` in `Total`, update department `visible/total` badges, and are excluded from print (`print:hidden`).
   - `Non assignés` row at the top displaying `understaffedSlots`; chips are clickable (`QuickAssignModal`) and draggable onto employees.
   - One cell per day per employee with stacked pastel shift cards (left role accent bar, start–end time, effective duration, `Sun`/`Moon` Midi/Soir icon, conflict `!` badge, hover `+` action on empty unlocked cells).
   - Blocked slots (absences and fixed rest days) render distinct badges, icons, and `.rp-rest-hatch` styling.
   - Department-tinted initials avatars (`SALLE` sky / `CUISINE` amber).
   - Per-day lock/unlock toggle (`Lock` / `LockOpen`).
   - Sticky right `Total` column showing worked hours (`HHhMM`) and delta vs weekly contract (`+`/`-`/`OK`/`Extra`).
-  - Sticky bottom `Heures travaillées` footer showing daily headcount, daily hours, and grand week total.
+  - Sticky bottom `Heures travaillées` footer showing daily headcount, daily hours, and grand week total recalculated dynamically for currently visible employees.
 - **`src/components/PlanningByRoleView.tsx`** (`WEEK` / `ROLE`): role-centric matrix with quick-assign buttons for understaffed slots and per-day locks.
 - **`src/components/DayTimelineView.tsx`** (`DAY`): hourly timeline (`08h → 02h`) with proportionally positioned shift bars, click-to-create/edit, per-day lock toggle, and hourly headcount footer.
 - **`src/components/MonthOverviewView.tsx`** (`MONTH`): monthly calendar overview jumping straight into any week.
@@ -29,7 +30,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 
 ## Team, Settings & Onboarding Views
 
-- **`src/components/TeamView.tsx`** (modularized under `src/components/team/`): redesigned roster workspace with `cards` / `table` view toggle, status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`).
+- **`src/components/TeamView.tsx`** (modularized under `src/components/team/`): redesigned roster workspace defaulting to `table` view (with `table` / `cards` toggle), status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`). Contract targets and deltas in `TeamTable`, `TeamCardsGrid`, and delta sorting scale to the active period via `analytics.weekFactor` (`getPeriodContractHours()` / `getContractDelta()`), with `tabular-nums` 3-column alignment in the `Planifié / Contrat` table column.
 - **`src/components/EmployeeDetailDrawer.tsx`** (modularized under `src/components/employee-drawer/`): 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, `fixedRestDays` configuration, absence management, and shift-book sharing/printing.
 - **`src/components/SettingsView.tsx`** (modularized under `src/components/settings/`): live-saved establishment settings, operation mode, configurable HCR vigilance rules (daily rest, daily amplitude, meal break deduction, weekly/consecutive rest), role management (including `isManager`), and per-half-day opening/headcount matrix.
 - **`src/components/OnboardingWizard.tsx`** (modularized under `src/components/onboarding/`): 3-step initial setup (restaurant & HCR rules, default/custom roles, optional first employees) plus JSON backup import or demo dataset loader.
@@ -44,6 +45,6 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 ## Accessibility & Print
 
 - All modals and drawers use `src/components/Modal.tsx` (`<dialog>`).
-- Icon-only controls carry descriptive `aria-label` attributes.
+- Icon-only controls and per-employee visibility switches (`role="switch"`) carry descriptive `aria-label` attributes.
 - Drag & drop supports both `PointerSensor` (6px activation distance) and `KeyboardSensor`.
-- `@media print` forces light-mode tokens, hides `.no-print` chrome (sidebar, toolbar, lock icons), and renders `.print-clean` tables.
+- `@media print` forces light-mode tokens, hides `.no-print` chrome (sidebar, toolbar, lock icons, visibility switches) and filtered-out employee rows (`print:hidden`), and renders `.print-clean` tables.

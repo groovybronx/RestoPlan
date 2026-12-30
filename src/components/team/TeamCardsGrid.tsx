@@ -17,6 +17,7 @@ interface TeamCardsGridProps {
   employees: Employee[];
   rolesMap: RolesMap;
   employeeHours: Record<string, number>;
+  weekFactor: number;
   onEditEmployee: (employee: Employee) => void;
   onDeleteEmployee: (employeeId: string) => void;
   onOpenEmployeeDetail: (employeeId: string) => void;
@@ -26,6 +27,7 @@ export function TeamCardsGrid({
   employees,
   rolesMap,
   employeeHours,
+  weekFactor,
   onEditEmployee,
   onDeleteEmployee,
   onOpenEmployeeDetail,
@@ -40,7 +42,7 @@ export function TeamCardsGrid({
         const dept = primaryRole?.department ?? "SALLE";
         const manager = isEmployeeManager(emp, rolesMap);
         const planned = employeeHours[emp.id] ?? 0;
-        const delta = getContractDelta(emp, planned);
+        const delta = getContractDelta(emp, planned, weekFactor);
 
         return (
           <div

@@ -10,6 +10,7 @@ import {
 import {
   getContractDelta,
   getEmployeePrimaryRole,
+  getPeriodContractHours,
   isEmployeeManager,
 } from "./teamHelpers";
 
@@ -17,6 +18,7 @@ interface TeamTableProps {
   employees: Employee[];
   rolesMap: RolesMap;
   employeeHours: Record<string, number>;
+  weekFactor: number;
   onEditEmployee: (employee: Employee) => void;
   onDeleteEmployee: (employeeId: string) => void;
   onOpenEmployeeDetail: (employeeId: string) => void;
@@ -26,6 +28,7 @@ export function TeamTable({
   employees,
   rolesMap,
   employeeHours,
+  weekFactor,
   onEditEmployee,
   onDeleteEmployee,
   onOpenEmployeeDetail,
@@ -39,7 +42,9 @@ export function TeamTable({
               <th className="py-2.5 px-4 font-semibold">Équipier</th>
               <th className="py-2.5 px-3 font-semibold">Statut</th>
               <th className="py-2.5 px-3 font-semibold">Secteur / Poste</th>
-              <th className="py-2.5 px-3 font-semibold">Planifié / Contrat</th>
+              <th className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                Planifié / Contrat
+              </th>
               <th className="py-2.5 px-3 font-semibold">Plafonds</th>
               <th className="py-2.5 px-3 font-semibold">Repos fixes</th>
               <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
@@ -51,7 +56,11 @@ export function TeamTable({
               const dept = primaryRole?.department ?? "SALLE";
               const manager = isEmployeeManager(emp, rolesMap);
               const planned = employeeHours[emp.id] ?? 0;
-              const delta = getContractDelta(emp, planned);
+              const periodContractHours = getPeriodContractHours(
+                emp,
+                weekFactor,
+              );
+              const delta = getContractDelta(emp, planned, weekFactor);
 
               return (
                 <tr
@@ -88,22 +97,25 @@ export function TeamTable({
                       </span>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3">
-                    <span className="font-semibold text-fg">
-                      {formatHours(planned)}
-                    </span>
-                    {emp.weeklyContractHours && (
-                      <span className="text-slate-500">
-                        {" "}
-                        / {emp.weeklyContractHours}h
+                  <td className="py-2.5 px-3 whitespace-nowrap">
+                    <div className="inline-grid grid-cols-[4rem_4.75rem_4.5rem] items-baseline gap-x-1.5 tabular-nums">
+                      <span className="font-semibold text-fg text-right">
+                        {formatHours(planned)}
                       </span>
-                    )}
-                    {delta !== null && (
-                      <ContractDeltaBadge
-                        delta={delta}
-                        className="ml-1.5 text-[11px]"
-                      />
-                    )}
+                      <span className="text-slate-500">
+                        {periodContractHours !== null
+                          ? `/ ${formatHours(periodContractHours)}`
+                          : ""}
+                      </span>
+                      <span className="text-right">
+                        {delta !== null && (
+                          <ContractDeltaBadge
+                            delta={delta}
+                            className="text-[11px]"
+                          />
+                        )}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 text-[11px] text-fg-muted">
                     {emp.maxHoursPerDay}h/j · {emp.maxHoursPerWeek}h/s
