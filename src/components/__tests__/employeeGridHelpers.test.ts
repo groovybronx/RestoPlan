@@ -249,5 +249,41 @@ describe("employeeGridHelpers", () => {
       ]);
       expect(metrics.totalWeekHours).toBe(12.5);
     });
+
+    it("excludes hidden employees from dailySummary and totalWeekHours", () => {
+      const weekDates = [makeDateInfo("2026-06-01", 0)];
+      const weekShifts = [
+        makeShift({
+          id: "s1",
+          employeeId: "emp-1",
+          date: "2026-06-01",
+          startTime: "11:00",
+          endTime: "15:00",
+          status: "WORKED",
+        }),
+        makeShift({
+          id: "s2",
+          employeeId: "emp-2",
+          date: "2026-06-01",
+          startTime: "18:00",
+          endTime: "23:00",
+          status: "WORKED",
+        }),
+      ];
+
+      const metrics = buildPlanningGridMetrics(
+        weekDates,
+        weekShifts,
+        { alerts: [], understaffedSlots: [] },
+        new Set(["emp-2"]),
+      );
+
+      expect(metrics.dailySummary).toEqual([
+        { iso: "2026-06-01", count: 1, hours: 4 },
+      ]);
+      expect(metrics.totalWeekHours).toBe(4);
+      // shiftsByEmpDate still retains all shifts so toggling back on is instant
+      expect(metrics.shiftsByEmpDate.get("emp-2_2026-06-01")).toHaveLength(1);
+    });
   });
 });

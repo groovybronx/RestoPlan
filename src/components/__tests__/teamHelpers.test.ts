@@ -5,6 +5,7 @@ import {
   formatSignedHours,
   getContractDelta,
   getEmployeePrimaryRole,
+  getPeriodContractHours,
   isEmployeeManager,
   type FilterAndSortOptions,
 } from "../team/teamHelpers";
@@ -161,12 +162,38 @@ describe("teamHelpers", () => {
     });
   });
 
+  describe("getPeriodContractHours", () => {
+    it("scales weekly contract hours by weekFactor rounded to 1 decimal", () => {
+      expect(getPeriodContractHours(EMPLOYEES[0])).toBe(35);
+      // 31-day month: 39 * (31 / 7) = 172.714... -> 172.7
+      expect(getPeriodContractHours(EMPLOYEES[1], 31 / 7)).toBe(172.7);
+      // 31-day month: 35 * (31 / 7) = 155
+      expect(getPeriodContractHours(EMPLOYEES[0], 31 / 7)).toBe(155);
+      // Single day: 35 * (1 / 7) = 5
+      expect(getPeriodContractHours(EMPLOYEES[0], 1 / 7)).toBe(5);
+    });
+
+    it("returns null for extras or contracts without weeklyContractHours", () => {
+      expect(getPeriodContractHours(EMPLOYEES[2], 31 / 7)).toBeNull();
+      expect(
+        getPeriodContractHours({ ...EMPLOYEES[0], weeklyContractHours: 0 }, 4),
+      ).toBeNull();
+    });
+  });
+
   describe("getContractDelta", () => {
     it("computes rounded difference between planned and contract hours", () => {
       expect(getContractDelta(EMPLOYEES[0], 38.5)).toBe(3.5);
       expect(getContractDelta(EMPLOYEES[1], 35)).toBe(-4);
       expect(getContractDelta(EMPLOYEES[3], 24)).toBe(0);
       expect(getContractDelta(EMPLOYEES[0], 35.336)).toBe(0.34);
+    });
+
+    it("computes delta against monthly scaled contract hours when weekFactor is provided", () => {
+      // 31-day month: 39h/week -> 172.7h/month; 175.5 - 172.7 = +2.8
+      expect(getContractDelta(EMPLOYEES[1], 175.5, 31 / 7)).toBe(2.8);
+      // 31-day month: 35h/week -> 155h/month; 4.5 - 155 = -150.5
+      expect(getContractDelta(EMPLOYEES[0], 4.5, 31 / 7)).toBe(-150.5);
     });
 
     it("returns null for extras or contracts without weeklyContractHours", () => {
@@ -304,6 +331,25 @@ describe("teamHelpers", () => {
           .map((e) => e.id)
           .sort(),
       ).toEqual(["e3", "e5"]);
+    });
+
+    it("sorts by contract delta using weekFactor for monthly views", () => {
+      const monthlyHours: Record<string, number> = {
+        e1: 160, // 35 * 31/7 = 155 -> +5
+        e2: 170, // 39 * 31/7 = 172.7 -> -2.7
+        e3: 80, // extra -> null
+        e4: 110, // 24 * 31/7 = 106.3 -> +3.7
+        e5: 40, // extra -> null
+      };
+      const res = filterAndSortEmployees(
+        EMPLOYEES,
+        makeOptions({
+          sortBy: "delta",
+          employeeHours: monthlyHours,
+          weekFactor: 31 / 7,
+        }),
+      );
+      expect(res.slice(0, 3).map((e) => e.id)).toEqual(["e2", "e4", "e1"]);
     });
 
     it("does not mutate the input employees array", () => {

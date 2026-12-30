@@ -184,6 +184,7 @@ export function AppMainContent({
           roles={db.roles}
           rolesMap={derived.rolesMap}
           employeeHours={derived.analytics.employeeHours}
+          weekFactor={derived.analytics.weekFactor}
           onCreateEmployee={onCreateEmployee}
           onEditEmployee={onEditEmployee}
           onDeleteEmployee={team.requestDeleteEmployee}

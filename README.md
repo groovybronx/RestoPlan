@@ -4,7 +4,8 @@ Local-first restaurant staff scheduling app. Plan weekly shifts per employee or 
 
 ## Features
 
-- **Weekly planning** by employee (drag & drop via `@dnd-kit/core`) and by role, plus a monthly coverage overview.
+- **Multi-period planning**: daily hourly timeline (`08h → 02h`), weekly planning by employee (drag & drop via `@dnd-kit/core`, per-employee visibility toggles with `Tout` / `Aucun` quick filters and dynamic footer totals) and by role, plus a monthly coverage overview.
+- **Team & extras workspace**: table view by default (with cards toggle), multi-criteria filters & sorting, period-scaled planned vs. contract hours and deltas (`Jour` / `Semaine` / `Mois`), ranked skills, fixed rest days, and individual schedule export/print.
 - **Week templates & annual seasons**: drag-and-drop **Template Studio** to design reusable hybrid week templates (by role, custom shift times, per-slot open/closed overrides, optional pre-assigned staff), live preview before replacing a week, and a **52-week Annual Seasons Calendar** with contract-capacity vs. staffing-need forecasting.
 - **Auto-scheduler**: `autoPlanWeek`, `fillGapsWithExtras`, `copyPreviousWeekShifts` (propagating exact template shift times).
 - **Labour rules**: minimum daily rest between evening and lunch services, weekly rest days (optionally consecutive), max hours per day/week, contract hours vs. extras.
@@ -53,13 +54,19 @@ src/
 
 The dependency graph is acyclic: `types.ts` and `utils/time.ts` are leaf foundations, `domain/` and `storage/` never import UI code. See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams and data flow.
 
+## Documentation
+
+- **[Notice d'utilisation (FR)](./docs/GUIDE_UTILISATEUR.md)** — End-user guide with screenshots covering the interface, planning workflows, employee visibility filters, seasonal templates, HCR rules, and backups.
+- **[Documentation Index](./docs/README.md)** — Architecture, data model & persistence, scheduling rules, and UI/UX theming guides.
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Technical overview, dependency diagram, and project layout.
+
 ## Data and Privacy
 
 Everything is stored locally in IndexedDB. Use **Import / Export** to back up, move between browsers, or merge data. Clearing site data erases the database, so export regularly.
 
 ## Testing
 
-`npm test` runs 189 Vitest unit and invariant tests across 14 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-rest rules, time utilities, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and IndexedDB schema migrations are not yet covered by automated tests.
+`npm test` runs 198 Vitest unit and invariant tests across 14 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-rest rules, time utilities, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and IndexedDB schema migrations are not yet covered by automated tests.
 
 ## License
 

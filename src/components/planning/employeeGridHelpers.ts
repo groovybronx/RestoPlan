@@ -75,6 +75,7 @@ export function buildPlanningGridMetrics(
   weekDates: readonly DateInfo[],
   weekShifts: readonly Shift[],
   analytics: Pick<ScheduleAnalytics, "alerts" | "understaffedSlots">,
+  hiddenEmployeeIds?: ReadonlySet<string>,
 ): PlanningGridMetrics {
   const shiftsByEmpDate = new Map<string, Shift[]>();
   for (const s of weekShifts) {
@@ -104,7 +105,11 @@ export function buildPlanningGridMetrics(
     const empSet = new Set<string>();
     let hours = 0;
     for (const s of weekShifts) {
-      if (s.date === d.iso && s.status === "WORKED") {
+      if (
+        s.date === d.iso &&
+        s.status === "WORKED" &&
+        !hiddenEmployeeIds?.has(s.employeeId)
+      ) {
         empSet.add(s.employeeId);
         hours += calculateDurationHours(s.startTime, s.endTime);
       }

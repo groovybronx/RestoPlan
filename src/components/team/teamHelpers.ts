@@ -14,6 +14,7 @@ export interface FilterAndSortOptions {
   sortBy: SortField;
   rolesMap: RolesMap;
   employeeHours: Record<string, number>;
+  weekFactor?: number;
 }
 
 export function getEmployeePrimaryRole(
@@ -28,12 +29,22 @@ export function isEmployeeManager(emp: Employee, rolesMap: RolesMap): boolean {
   return emp.skills.some((sk) => Boolean(rolesMap[sk.roleId]?.isManager));
 }
 
+export function getPeriodContractHours(
+  emp: Employee,
+  weekFactor = 1,
+): number | null {
+  if (emp.status !== "CONTRACT" || !emp.weeklyContractHours) return null;
+  return Math.round(emp.weeklyContractHours * weekFactor * 10) / 10;
+}
+
 export function getContractDelta(
   emp: Employee,
   planned: number,
+  weekFactor = 1,
 ): number | null {
-  if (emp.status !== "CONTRACT" || !emp.weeklyContractHours) return null;
-  return Math.round((planned - emp.weeklyContractHours) * 100) / 100;
+  const contractHours = getPeriodContractHours(emp, weekFactor);
+  if (contractHours === null) return null;
+  return Math.round((planned - contractHours) * 100) / 100;
 }
 
 export function formatSignedHours(delta: number): string {
@@ -54,6 +65,7 @@ export function filterAndSortEmployees(
     sortBy,
     rolesMap,
     employeeHours,
+    weekFactor = 1,
   } = options;
   const query = search.trim().toLowerCase();
 
@@ -96,8 +108,8 @@ export function filterAndSortEmployees(
       case "hours":
         return bPlanned - aPlanned;
       case "delta": {
-        const aDelta = getContractDelta(a, aPlanned) ?? Infinity;
-        const bDelta = getContractDelta(b, bPlanned) ?? Infinity;
+        const aDelta = getContractDelta(a, aPlanned, weekFactor) ?? Infinity;
+        const bDelta = getContractDelta(b, bPlanned, weekFactor) ?? Infinity;
         return aDelta - bDelta;
       }
       case "name":
