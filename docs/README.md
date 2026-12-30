@@ -16,7 +16,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 | `npm run dev`       | Start Vite dev server                                                |
 | `npm run typecheck` | Type-check with `tsc --noEmit`                                       |
 | `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                     |
-| `npm test`          | Run Vitest unit & invariant suite (`117` tests across `8` files)     |
+| `npm test`          | Run Vitest unit & invariant suite (`183` tests across `13` files)    |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle |
 
 ## Repository Conventions

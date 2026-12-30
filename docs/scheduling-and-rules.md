@@ -62,7 +62,7 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `117` tests across `8` test files:
+Run `npm test` (Vitest) to execute `183` tests across `13` test files:
 
 - `src/utils/__tests__/time.test.ts`
 - `src/domain/__tests__/absences.test.ts`
@@ -72,3 +72,8 @@ Run `npm test` (Vitest) to execute `117` tests across `8` test files:
 - `src/domain/__tests__/schedulerInvariants.test.ts` (property-based invariants)
 - `src/domain/__tests__/shiftBook.test.ts`
 - `src/storage/__tests__/importExport.test.ts`
+- `src/hooks/__tests__/usePlanningDerivedState.test.ts`
+- `src/components/__tests__/employeeGridHelpers.test.ts`
+- `src/components/__tests__/employeeDrawerHelpers.test.ts`
+- `src/components/__tests__/onboardingHelpers.test.ts`
+- `src/components/__tests__/teamHelpers.test.ts`
