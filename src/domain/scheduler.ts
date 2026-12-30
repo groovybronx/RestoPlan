@@ -20,6 +20,7 @@ import {
 } from "../utils/time";
 import { isEmployeeBlockedOnSlot } from "./absences";
 import {
+  type ExpectedSlotsGetter,
   getLongestConsecutiveRestUnits,
   getRequiredRestUnits,
   type HalfDayConfigGetter,
@@ -464,6 +465,7 @@ export function fillGapsWithExtras(
   weekDates: DateInfo[],
   activeServices: ServiceType[],
   getHalfDayConfig: HalfDayConfigGetter,
+  getExpectedSlots?: ExpectedSlotsGetter,
 ): FillExtrasResult {
   const extras = db.employees.filter((e) => e.active && e.status === "EXTRA");
   if (extras.length === 0) {
@@ -481,15 +483,30 @@ export function fillGapsWithExtras(
     for (const srv of activeServices) {
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
       if (!cfg.isOpen) continue;
-      const dur = getEffectiveSlotHours(db, cfg);
 
       for (const role of db.roles) {
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
         if (needed <= 0) continue;
 
         let assigned = book.assignedCount(dObj.iso, srv, role.id);
+        const expectedSlots = getExpectedSlots
+          ? getExpectedSlots(dObj.iso, dObj.dayOfWeek, srv, role.id)
+          : [];
 
         while (assigned < needed) {
+          const nextExpected = expectedSlots[assigned];
+          const slotStart = nextExpected?.startTime ?? cfg.startTime;
+          const slotEnd = nextExpected?.endTime ?? cfg.endTime;
+          const slotBreak = nextExpected?.breakMinutes;
+          const slotDur = calculateEffectiveDurationHours(
+            slotStart,
+            slotEnd,
+            resolveShiftBreakMinutes(
+              slotBreak,
+              db.settings.enableMealBreak,
+              db.settings.defaultBreakMinutes,
+            ),
+          );
           const candidates = extras
             .filter((emp) => {
               if (book.isBooked(emp.id, dObj.iso, srv)) return false;
@@ -505,11 +522,11 @@ export function fillGapsWithExtras(
                 return false;
               }
               if (!emp.skills.some((sk) => sk.roleId === role.id)) return false;
-              if (book.weeklyHours(emp.id) + dur > emp.maxHoursPerWeek) {
+              if (book.weeklyHours(emp.id) + slotDur > emp.maxHoursPerWeek) {
                 return false;
               }
               if (
-                book.dailyHours(emp.id, dObj.iso) + dur >
+                book.dailyHours(emp.id, dObj.iso) + slotDur >
                 emp.maxHoursPerDay
               ) {
                 return false;
@@ -521,8 +538,8 @@ export function fillGapsWithExtras(
                   emp.id,
                   dObj,
                   srv,
-                  cfg.startTime,
-                  cfg.endTime,
+                  slotStart,
+                  slotEnd,
                 )
               ) {
                 return false;
@@ -533,8 +550,8 @@ export function fillGapsWithExtras(
                   book,
                   emp.id,
                   dObj.iso,
-                  cfg.startTime,
-                  cfg.endTime,
+                  slotStart,
+                  slotEnd,
                 )
               ) {
                 return false;
@@ -550,7 +567,7 @@ export function fillGapsWithExtras(
 
           if (candidates.length === 0) break;
           const chosen = candidates[0];
-          book.add({
+          const newExtraShift: Shift = {
             id: generateId("sh_ext"),
             weekKey: wk,
             date: dObj.iso,
@@ -558,11 +575,15 @@ export function fillGapsWithExtras(
             employeeId: chosen.id,
             roleId: role.id,
             department: role.department,
-            startTime: cfg.startTime,
-            endTime: cfg.endTime,
+            startTime: slotStart,
+            endTime: slotEnd,
             status: "WORKED",
             isAutoFilledExtra: true,
-          });
+          };
+          if (slotBreak !== undefined) {
+            newExtraShift.breakMinutes = slotBreak;
+          }
+          book.add(newExtraShift);
           assigned++;
           addedCount++;
         }
@@ -579,6 +600,7 @@ export function autoPlanWeek(
   weekDates: DateInfo[],
   activeServices: ServiceType[],
   getHalfDayConfig: HalfDayConfigGetter,
+  getExpectedSlots?: ExpectedSlotsGetter,
 ): Shift[] {
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
   const wk = formatDateISO(activeMonday);
@@ -787,13 +809,41 @@ export function autoPlanWeek(
   ): void => {
     for (const req of sortedRequirements) {
       let assigned = book.assignedCount(req.dObj.iso, req.srv, req.role.id);
+      const expectedSlots = getExpectedSlots
+        ? getExpectedSlots(
+            req.dObj.iso,
+            req.dObj.dayOfWeek,
+            req.srv,
+            req.role.id,
+          )
+        : [];
 
       while (assigned < req.needed) {
+        const nextExpected = expectedSlots[assigned];
+        const effectiveReq: SlotRequirement = nextExpected
+          ? {
+              ...req,
+              cfg: {
+                ...req.cfg,
+                startTime: nextExpected.startTime,
+                endTime: nextExpected.endTime,
+              },
+              dur: calculateEffectiveDurationHours(
+                nextExpected.startTime,
+                nextExpected.endTime,
+                resolveShiftBreakMinutes(
+                  nextExpected.breakMinutes,
+                  db.settings.enableMealBreak,
+                  db.settings.defaultBreakMinutes,
+                ),
+              ),
+            }
+          : req;
         const candidates = pool
           .filter((emp) =>
             canAssignEmployee(
               emp,
-              req,
+              effectiveReq,
               isExtra,
               allowContractTopUp,
               ignoreReservedRest,
@@ -807,7 +857,7 @@ export function autoPlanWeek(
 
         if (candidates.length === 0) break;
         const chosen = candidates[0];
-        book.add({
+        const createdShift: Shift = {
           id: generateId(isExtra ? "sh_ext" : "sh_auto"),
           weekKey: wk,
           date: req.dObj.iso,
@@ -815,11 +865,15 @@ export function autoPlanWeek(
           employeeId: chosen.id,
           roleId: req.role.id,
           department: req.role.department,
-          startTime: req.cfg.startTime,
-          endTime: req.cfg.endTime,
+          startTime: effectiveReq.cfg.startTime,
+          endTime: effectiveReq.cfg.endTime,
           status: "WORKED",
           isAutoFilledExtra: isExtra,
-        });
+        };
+        if (nextExpected?.breakMinutes !== undefined) {
+          createdShift.breakMinutes = nextExpected.breakMinutes;
+        }
+        book.add(createdShift);
         assigned++;
       }
     }

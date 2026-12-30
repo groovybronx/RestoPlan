@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  CalendarRange,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -40,6 +41,9 @@ interface PeriodToolbarProps {
   onCopyPreviousWeek: () => void;
   onFillGaps: () => void;
   onAutoPlan: () => void;
+  activeWeekTemplateName: string;
+  activeWeekTemplateColor: string;
+  onOpenWeekTemplates: () => void;
   onOpenImportExport: () => void;
   onExportJSON: () => void;
   onReopenOnboarding: () => void;
@@ -71,6 +75,9 @@ export function PeriodToolbar({
   onCopyPreviousWeek,
   onFillGaps,
   onAutoPlan,
+  activeWeekTemplateName,
+  activeWeekTemplateColor,
+  onOpenWeekTemplates,
   onOpenImportExport,
   onExportJSON,
   onReopenOnboarding,
@@ -241,21 +248,39 @@ export function PeriodToolbar({
             </div>
 
             {periodMode === "WEEK" && (
-              <button
-                type="button"
-                onClick={onAutoPlan}
-                disabled={isWeekPublished}
-                title={
-                  isWeekPublished
-                    ? "Semaine publiée : repassez en brouillon pour auto-planifier"
-                    : "Auto-planifier la semaine"
-                }
-                aria-label="Auto-planifier la semaine"
-                className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-accent disabled:opacity-40 disabled:pointer-events-none transition-colors"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span className="hidden lg:inline">Auto-planifier</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenWeekTemplates}
+                  title={`Modèle actif : ${activeWeekTemplateName} — Cliquer pour prévisualiser ou changer`}
+                  aria-label={`Modèle de la semaine : ${activeWeekTemplateName}`}
+                  className="h-8 px-2 sm:px-2.5 rounded-lg border border-border bg-surface/70 hover:bg-hover flex items-center gap-1.5 text-xs font-medium text-fg transition-colors max-w-[180px]"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: activeWeekTemplateColor }}
+                  />
+                  <span className="hidden lg:inline truncate">
+                    {activeWeekTemplateName}
+                  </span>
+                  <CalendarRange className="w-3.5 h-3.5 text-fg-muted shrink-0 lg:hidden" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onAutoPlan}
+                  disabled={isWeekPublished}
+                  title={
+                    isWeekPublished
+                      ? "Semaine publiée : repassez en brouillon pour auto-planifier"
+                      : "Auto-planifier la semaine"
+                  }
+                  aria-label="Auto-planifier la semaine"
+                  className="h-8 px-2 sm:px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-accent disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span className="hidden lg:inline">Auto-planifier</span>
+                </button>
+              </>
             )}
           </>
         )}

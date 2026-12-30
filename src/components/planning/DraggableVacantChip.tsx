@@ -26,6 +26,10 @@ export function DraggableVacantChip({
     });
 
   const color = role?.color ?? FALLBACK_ROLE_COLOR;
+  const firstExpected = slot.expectedShifts?.[0];
+  const timeHint = firstExpected
+    ? `${firstExpected.startTime}–${firstExpected.endTime}`
+    : null;
 
   return (
     <div
@@ -42,7 +46,7 @@ export function DraggableVacantChip({
       title={
         isLocked
           ? "Journée verrouillée"
-          : `${slot.missing} ${role?.name ?? "poste"}(s) vacant(s) (${slot.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour assigner ou glisser vers un employé`
+          : `${slot.missing} ${role?.name ?? "poste"}(s) vacant(s) (${slot.service === "MIDI" ? "Midi" : "Soir"}${timeHint ? ` ${timeHint}` : ""}) — Cliquer pour assigner ou glisser vers un employé`
       }
       className={`rounded-md border border-dashed px-2 py-1 text-[10px] font-medium flex items-center justify-between gap-1 select-none transition-colors ${
         isLocked
@@ -50,13 +54,20 @@ export function DraggableVacantChip({
           : "cursor-grab active:cursor-grabbing hover:bg-hover"
       }`}
     >
-      <span className="flex items-center gap-1 truncate text-fg">
-        {slot.service === "MIDI" ? (
-          <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-        ) : (
-          <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+      <span className="flex flex-col min-w-0">
+        <span className="flex items-center gap-1 truncate text-fg">
+          {slot.service === "MIDI" ? (
+            <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+          ) : (
+            <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
+          )}
+          <span className="truncate">{role?.name ?? "Poste"}</span>
+        </span>
+        {timeHint && (
+          <span className="text-[9px] text-fg-muted tabular-nums pl-3.5">
+            {timeHint}
+          </span>
         )}
-        <span className="truncate">{role?.name ?? "Poste"}</span>
       </span>
       <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 tabular-nums">
         -{slot.missing}

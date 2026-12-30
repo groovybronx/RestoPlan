@@ -1,14 +1,20 @@
 import { useCallback, useMemo } from "react";
 import {
   computeAnalytics,
+  type ExpectedSlotsGetter,
   type HalfDayConfigGetter,
 } from "../domain/analytics";
+import {
+  buildExpectedSlotsGetterForTemplate,
+  buildHalfDayConfigGetterForTemplate,
+  resolveTemplateForWeek,
+} from "../domain/weekTemplates";
 import type {
   CalendarWeek,
   Database,
   DateInfo,
   Employee,
-  HalfDayConfig,
+  ExpectedShiftSlot,
   PeriodMode,
   Role,
   RolesMap,
@@ -16,6 +22,7 @@ import type {
   ServiceType,
   Shift,
   ShiftInput,
+  WeekTemplate,
 } from "../types";
 import {
   DAYS,
@@ -35,7 +42,11 @@ export interface PlanningDerivedState {
   salleRoles: Role[];
   cuisineRoles: Role[];
   activeServices: ServiceType[];
+  activeWeekTemplate: WeekTemplate;
   getHalfDayConfig: HalfDayConfigGetter;
+  getHalfDayConfigForWeek: (weekKey: string) => HalfDayConfigGetter;
+  getTemplateForWeek: (weekKey: string) => WeekTemplate;
+  getExpectedSlots: ExpectedSlotsGetter;
   activeMonday: Date;
   weekDates: DateInfo[];
   monthWeeks: CalendarWeek[];
@@ -141,6 +152,7 @@ interface CreateSlotShiftInputParams {
   employees: Employee[];
   rolesMap: RolesMap;
   getHalfDayConfig: HalfDayConfigGetter;
+  expectedShift?: ExpectedShiftSlot;
 }
 
 export function createSlotShiftInput({
@@ -151,23 +163,28 @@ export function createSlotShiftInput({
   employees,
   rolesMap,
   getHalfDayConfig,
+  expectedShift,
 }: CreateSlotShiftInputParams): ShiftInput {
   const cfg = getHalfDayConfig(
     getDayOfWeekIndex(parseISODate(dateIso)),
     service,
   );
   const emp = employees.find((e) => e.id === employeeId);
-  return {
+  const input: ShiftInput = {
     employeeId,
     date: dateIso,
     service,
     roleId,
     department: rolesMap[roleId]?.department ?? "SALLE",
-    startTime: cfg.startTime,
-    endTime: cfg.endTime,
+    startTime: expectedShift?.startTime ?? cfg.startTime,
+    endTime: expectedShift?.endTime ?? cfg.endTime,
     status: "WORKED",
     isAutoFilledExtra: emp?.status === "EXTRA",
   };
+  if (expectedShift?.breakMinutes !== undefined) {
+    input.breakMinutes = expectedShift.breakMinutes;
+  }
+  return input;
 }
 
 interface UsePlanningDerivedStateParams {
@@ -205,32 +222,45 @@ export function usePlanningDerivedState({
     [db.settings.operationMode],
   );
 
-  const getHalfDayConfig = useCallback<HalfDayConfigGetter>(
-    (dayOfWeek: number, service: ServiceType): HalfDayConfig =>
-      db.settings.scheduleConfig.find(
-        (c) => c.dayOfWeek === dayOfWeek && c.service === service,
-      ) ?? {
-        dayOfWeek,
-        service,
-        isOpen: true,
-        startTime:
-          service === "MIDI"
-            ? db.settings.defaultMidiStart
-            : db.settings.defaultSoirStart,
-        endTime:
-          service === "MIDI"
-            ? db.settings.defaultMidiEnd
-            : db.settings.defaultSoirEnd,
-        requiredHeadcount: {},
-      },
-    [db.settings],
-  );
-
   const activeMonday = useMemo(
     () => getMondayOfWeek(currentDate),
     [currentDate],
   );
   const weekDates = useMemo(() => getWeekDates(activeMonday), [activeMonday]);
+  const activeWeekKey = useMemo(
+    () => getISOWeekKey(activeMonday),
+    [activeMonday],
+  );
+
+  const getTemplateForWeek = useCallback(
+    (weekKey: string): WeekTemplate => resolveTemplateForWeek(db, weekKey),
+    [db],
+  );
+
+  const activeWeekTemplate = useMemo(
+    () => getTemplateForWeek(activeWeekKey),
+    [getTemplateForWeek, activeWeekKey],
+  );
+
+  const getHalfDayConfigForWeek = useCallback(
+    (weekKey: string): HalfDayConfigGetter =>
+      buildHalfDayConfigGetterForTemplate(
+        resolveTemplateForWeek(db, weekKey),
+        db.settings,
+      ),
+    [db],
+  );
+
+  const getHalfDayConfig = useMemo<HalfDayConfigGetter>(
+    () => buildHalfDayConfigGetterForTemplate(activeWeekTemplate, db.settings),
+    [activeWeekTemplate, db.settings],
+  );
+
+  const getExpectedSlots = useMemo<ExpectedSlotsGetter>(
+    () => buildExpectedSlotsGetterForTemplate(activeWeekTemplate),
+    [activeWeekTemplate],
+  );
+
   const monthWeeks = useMemo(
     () =>
       getMonthCalendarWeeks(currentDate.getFullYear(), currentDate.getMonth()),
@@ -265,10 +295,6 @@ export function usePlanningDerivedState({
     [periodMode, currentDate, weekDates],
   );
 
-  const activeWeekKey = useMemo(
-    () => getISOWeekKey(activeMonday),
-    [activeMonday],
-  );
   const isWeekPublished = useMemo(
     () => isWeekPublishedInDb(db, activeWeekKey),
     [db, activeWeekKey],
@@ -309,6 +335,7 @@ export function usePlanningDerivedState({
         weekShifts,
         activeServices,
         getHalfDayConfig,
+        getExpectedSlots,
       }),
     [
       db,
@@ -319,6 +346,7 @@ export function usePlanningDerivedState({
       weekShifts,
       activeServices,
       getHalfDayConfig,
+      getExpectedSlots,
     ],
   );
 
@@ -327,7 +355,11 @@ export function usePlanningDerivedState({
     salleRoles,
     cuisineRoles,
     activeServices,
+    activeWeekTemplate,
     getHalfDayConfig,
+    getHalfDayConfigForWeek,
+    getTemplateForWeek,
+    getExpectedSlots,
     activeMonday,
     weekDates,
     monthWeeks,

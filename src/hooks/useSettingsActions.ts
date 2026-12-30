@@ -9,8 +9,6 @@ import type {
 import { generateId } from "../utils/time";
 import type { ShowToast } from "./useToast";
 
-const MAX_HEADCOUNT = 20;
-
 interface UseSettingsActionsParams {
   setDb: React.Dispatch<React.SetStateAction<Database>>;
   showToast: ShowToast;
@@ -36,34 +34,6 @@ export function useSettingsActions({
         scheduleConfig: prev.settings.scheduleConfig.map((c) =>
           c.dayOfWeek === dayOfWeek && c.service === service
             ? { ...c, ...patch }
-            : c,
-        ),
-      },
-    }));
-  };
-
-  const updateHeadcount = (
-    dayOfWeek: number,
-    service: ServiceType,
-    roleId: string,
-    value: string,
-  ): void => {
-    const parsed = value.trim() === "" ? 0 : Number(value);
-    if (!Number.isFinite(parsed)) {
-      showToast("Effectif invalide : saisissez un nombre.", "error");
-      return;
-    }
-    const num = Math.max(0, Math.min(MAX_HEADCOUNT, Math.round(parsed)));
-    setDb((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        scheduleConfig: prev.settings.scheduleConfig.map((c) =>
-          c.dayOfWeek === dayOfWeek && c.service === service
-            ? {
-                ...c,
-                requiredHeadcount: { ...c.requiredHeadcount, [roleId]: num },
-              }
             : c,
         ),
       },
@@ -108,7 +78,6 @@ export function useSettingsActions({
   return {
     updateSettings,
     updateHalfDayConfig,
-    updateHeadcount,
     updateRole,
     addShiftTemplate,
     deleteShiftTemplate,

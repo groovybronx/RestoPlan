@@ -13,6 +13,7 @@ import type {
   Settings,
   Shift,
   ShiftTemplate,
+  WeekTemplate,
 } from "../types";
 import { generateId } from "../utils/time";
 import { validateDatabasePayload } from "./importExport";
@@ -32,6 +33,7 @@ class RestoPlanDexie extends Dexie {
   shifts!: Table<Shift, string>;
   absences!: Table<Absence, string>;
   shiftTemplates!: Table<ShiftTemplate, string>;
+  weekTemplates!: Table<WeekTemplate, string>;
   snapshots!: Table<DatabaseSnapshot, string>;
   meta!: Table<MetaEntry, string>;
 
@@ -69,6 +71,17 @@ class RestoPlanDexie extends Dexie {
       snapshots: "id, createdAt",
       meta: "key",
     });
+    this.version(4).stores({
+      settings: "id",
+      roles: "id, department, sortOrder",
+      employees: "id, status, active",
+      shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
+      absences: "id, employeeId, startDate, endDate, type",
+      shiftTemplates: "id, name, service, roleId",
+      weekTemplates: "id, name, createdAt",
+      snapshots: "id, createdAt",
+      meta: "key",
+    });
   }
 }
 
@@ -77,6 +90,8 @@ export const restoPlanDexie = new RestoPlanDexie();
 export const ONBOARDING_META_KEY = "onboarding_completed";
 const LOCKED_DATES_META_KEY = "locked_dates";
 const PUBLISHED_WEEKS_META_KEY = "published_weeks";
+const WEEK_TEMPLATE_ASSIGNMENTS_META_KEY = "week_template_assignments";
+const PUBLISHED_WEEK_TEMPLATES_META_KEY = "published_week_templates";
 
 interface MetaArrayResult {
   values: string[];
@@ -98,6 +113,66 @@ function parseStringArrayMeta(raw: string | undefined): MetaArrayResult {
     console.error("Invalid string array in IndexedDB meta table:", error);
     return { values: [], corrupted: true };
   }
+}
+
+function parseStringRecordMeta(raw: string | undefined): {
+  values: Record<string, string>;
+  corrupted: boolean;
+} {
+  if (!raw) return { values: {}, corrupted: false };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed) &&
+      Object.values(parsed).every((v) => typeof v === "string")
+    ) {
+      return { values: parsed as Record<string, string>, corrupted: false };
+    }
+    return { values: {}, corrupted: true };
+  } catch (error) {
+    console.error("Invalid string record in IndexedDB meta table:", error);
+    return { values: {}, corrupted: true };
+  }
+}
+
+function parsePublishedTemplatesMeta(raw: string | undefined): {
+  values: Record<string, WeekTemplate>;
+  corrupted: boolean;
+} {
+  if (!raw) return { values: {}, corrupted: false };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed)
+    ) {
+      return {
+        values: parsed as Record<string, WeekTemplate>,
+        corrupted: false,
+      };
+    }
+    return { values: {}, corrupted: true };
+  } catch (error) {
+    console.error(
+      "Invalid published templates in IndexedDB meta table:",
+      error,
+    );
+    return { values: {}, corrupted: true };
+  }
+}
+
+function normalizeStoredWeekTemplate(tpl: WeekTemplate): WeekTemplate {
+  return {
+    ...tpl,
+    color: tpl.color || "#6366f1",
+    shifts: tpl.shifts.map((s) => ({
+      ...s,
+      id: s.id || generateId("wtsh"),
+    })),
+  };
 }
 
 export async function isOnboardingCompleted(): Promise<boolean> {
@@ -157,9 +232,12 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     shifts,
     absences,
     shiftTemplates,
+    weekTemplates,
     onboardingDone,
     lockedDatesMeta,
     publishedWeeksMeta,
+    assignmentsMeta,
+    publishedTemplatesMeta,
   ] = await Promise.all([
     restoPlanDexie.settings.toArray(),
     restoPlanDexie.roles.toArray(),
@@ -167,9 +245,12 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     restoPlanDexie.shifts.toArray(),
     restoPlanDexie.absences.toArray(),
     restoPlanDexie.shiftTemplates.toArray(),
+    restoPlanDexie.weekTemplates.toArray(),
     isOnboardingCompleted(),
     restoPlanDexie.meta.get(LOCKED_DATES_META_KEY),
     restoPlanDexie.meta.get(PUBLISHED_WEEKS_META_KEY),
+    restoPlanDexie.meta.get(WEEK_TEMPLATE_ASSIGNMENTS_META_KEY),
+    restoPlanDexie.meta.get(PUBLISHED_WEEK_TEMPLATES_META_KEY),
   ]);
 
   if (
@@ -182,9 +263,19 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     }
     const lockedMeta = parseStringArrayMeta(lockedDatesMeta?.value);
     const publishedMeta = parseStringArrayMeta(publishedWeeksMeta?.value);
+    const assignmentsParsed = parseStringRecordMeta(assignmentsMeta?.value);
+    const publishedTemplatesParsed = parsePublishedTemplatesMeta(
+      publishedTemplatesMeta?.value,
+    );
     const corruptedFields: string[] = [];
     if (lockedMeta.corrupted) corruptedFields.push("jours verrouillés");
     if (publishedMeta.corrupted) corruptedFields.push("semaines publiées");
+    if (assignmentsParsed.corrupted) {
+      corruptedFields.push("attributions de modèles");
+    }
+    if (publishedTemplatesParsed.corrupted) {
+      corruptedFields.push("modèles publiés");
+    }
     return {
       database: {
         settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
@@ -193,6 +284,15 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         shifts,
         absences,
         shiftTemplates,
+        weekTemplates: weekTemplates
+          .map(normalizeStoredWeekTemplate)
+          .sort((a, b) => {
+            if (a.isDefault && !b.isDefault) return -1;
+            if (!a.isDefault && b.isDefault) return 1;
+            return b.createdAt.localeCompare(a.createdAt);
+          }),
+        weekTemplateAssignments: assignmentsParsed.values,
+        publishedWeekTemplates: publishedTemplatesParsed.values,
         lockedDates: lockedMeta.values,
         publishedWeeks: publishedMeta.values,
       },
@@ -236,6 +336,7 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
       restoPlanDexie.shiftTemplates,
+      restoPlanDexie.weekTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -263,6 +364,11 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
         await restoPlanDexie.shiftTemplates.bulkPut(db.shiftTemplates);
       }
 
+      await restoPlanDexie.weekTemplates.clear();
+      if (db.weekTemplates && db.weekTemplates.length > 0) {
+        await restoPlanDexie.weekTemplates.bulkPut(db.weekTemplates);
+      }
+
       await restoPlanDexie.meta.put({
         key: LOCKED_DATES_META_KEY,
         value: JSON.stringify(db.lockedDates ?? []),
@@ -270,6 +376,14 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       await restoPlanDexie.meta.put({
         key: PUBLISHED_WEEKS_META_KEY,
         value: JSON.stringify(db.publishedWeeks ?? []),
+      });
+      await restoPlanDexie.meta.put({
+        key: WEEK_TEMPLATE_ASSIGNMENTS_META_KEY,
+        value: JSON.stringify(db.weekTemplateAssignments ?? {}),
+      });
+      await restoPlanDexie.meta.put({
+        key: PUBLISHED_WEEK_TEMPLATES_META_KEY,
+        value: JSON.stringify(db.publishedWeekTemplates ?? {}),
       });
     },
   );
@@ -325,6 +439,7 @@ export async function clearDatabaseAsync(): Promise<void> {
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
       restoPlanDexie.shiftTemplates,
+      restoPlanDexie.weekTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -335,9 +450,12 @@ export async function clearDatabaseAsync(): Promise<void> {
         restoPlanDexie.shifts.clear(),
         restoPlanDexie.absences.clear(),
         restoPlanDexie.shiftTemplates.clear(),
+        restoPlanDexie.weekTemplates.clear(),
         restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
         restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
         restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),
+        restoPlanDexie.meta.delete(WEEK_TEMPLATE_ASSIGNMENTS_META_KEY),
+        restoPlanDexie.meta.delete(PUBLISHED_WEEK_TEMPLATES_META_KEY),
       ]);
     },
   );

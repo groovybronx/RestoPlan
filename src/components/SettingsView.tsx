@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { ArrowRight, CalendarRange, Clock } from "lucide-react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import type {
   DayInfo,
@@ -9,7 +9,6 @@ import type {
   Settings,
 } from "../types";
 import { HcrRulesCard } from "./settings/HcrRulesCard";
-import { HeadcountMatrixSection } from "./settings/HeadcountMatrixSection";
 import { ManagerRolesSection } from "./settings/ManagerRolesSection";
 import { OpeningHoursSection } from "./settings/OpeningHoursSection";
 
@@ -26,13 +25,8 @@ interface SettingsViewProps {
     service: ServiceType,
     patch: Partial<HalfDayConfig>,
   ) => void;
-  updateHeadcount: (
-    dayOfWeek: number,
-    service: ServiceType,
-    roleId: string,
-    value: string,
-  ) => void;
   updateRole: (roleId: string, patch: Partial<Role>) => void;
+  onOpenTemplatesTab: () => void;
 }
 
 const OPERATION_MODES: Array<{
@@ -54,8 +48,8 @@ export function SettingsView({
   getHalfDayConfig,
   updateSettings,
   updateHalfDayConfig,
-  updateHeadcount,
   updateRole,
+  onOpenTemplatesTab,
 }: SettingsViewProps) {
   const allRoles = [...salleRoles, ...cuisineRoles];
 
@@ -129,14 +123,32 @@ export function SettingsView({
         updateHalfDayConfig={updateHalfDayConfig}
       />
 
-      <HeadcountMatrixSection
-        operationMode={settings.operationMode}
-        days={days}
-        roles={allRoles}
-        activeServices={activeServices}
-        getHalfDayConfig={getHalfDayConfig}
-        updateHeadcount={updateHeadcount}
-      />
+      <div className="rp-card p-5 flex flex-wrap items-center justify-between gap-4 border-accent/30 bg-accent/5">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+            <CalendarRange className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-fg">
+              Effectifs cibles & Semaines types
+            </h3>
+            <p className="text-xs text-fg-muted mt-0.5 max-w-xl">
+              Les effectifs cibles par service et par poste sont désormais
+              définis dans vos <strong>Modèles de semaines</strong>{" "}
+              (glisser-déposer avec horaires précis par créneau) et attribuables
+              sur toute l&apos;année dans le calendrier des saisons.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenTemplatesTab}
+          className="h-9 px-4 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+        >
+          Ouvrir Modèles & Saisons
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       <ManagerRolesSection roles={allRoles} updateRole={updateRole} />
     </div>

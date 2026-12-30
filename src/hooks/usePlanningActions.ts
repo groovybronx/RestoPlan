@@ -1,17 +1,27 @@
 import { useState } from "react";
 import { validateShiftDrop } from "../domain/absences";
-import type { HalfDayConfigGetter } from "../domain/analytics";
+import type {
+  ExpectedSlotsGetter,
+  HalfDayConfigGetter,
+} from "../domain/analytics";
 import {
   autoPlanWeek,
   copyPreviousWeekShifts,
   fillGapsWithExtras,
 } from "../domain/scheduler";
+import {
+  applyWeekTemplateToWeek,
+  createWeekTemplateFromShifts,
+  resolveTemplateForWeek,
+  TEMPLATE_COLOR_PALETTE,
+} from "../domain/weekTemplates";
 import type {
   DateInfo,
   Database,
   ServiceType,
   Shift,
   ShiftInput,
+  WeekTemplate,
 } from "../types";
 import {
   generateId,
@@ -34,6 +44,7 @@ interface UsePlanningActionsParams {
   weekShifts: Shift[];
   activeServices: ServiceType[];
   getHalfDayConfig: HalfDayConfigGetter;
+  getExpectedSlots: ExpectedSlotsGetter;
   /** Called after a shift has been saved or deleted from the shift modal. */
   onShiftModalDone: () => void;
 }
@@ -61,6 +72,7 @@ export function usePlanningActions({
   weekShifts,
   activeServices,
   getHalfDayConfig,
+  getExpectedSlots,
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
@@ -86,14 +98,27 @@ export function usePlanningActions({
     pushUndo();
     setDb((prev) => {
       const current = new Set(prev.publishedWeeks ?? []);
-      if (current.has(weekKey)) current.delete(weekKey);
-      else current.add(weekKey);
-      return { ...prev, publishedWeeks: Array.from(current) };
+      const nextPublishedTemplates = { ...(prev.publishedWeekTemplates ?? {}) };
+      if (current.has(weekKey)) {
+        current.delete(weekKey);
+        delete nextPublishedTemplates[weekKey];
+      } else {
+        current.add(weekKey);
+        // Freeze the active template snapshot so future edits never mutate published weeks
+        nextPublishedTemplates[weekKey] = structuredClone(
+          resolveTemplateForWeek(prev, weekKey),
+        );
+      }
+      return {
+        ...prev,
+        publishedWeeks: Array.from(current),
+        publishedWeekTemplates: nextPublishedTemplates,
+      };
     });
     showToast(
       isPublished
         ? "Planning repassé en brouillon (édition autorisée)."
-        : "Planning publié et verrouillé.",
+        : "Planning publié et verrouillé (besoins figés).",
       "success",
       undoAction,
     );
@@ -211,6 +236,7 @@ export function usePlanningActions({
       weekDates,
       activeServices,
       getHalfDayConfig,
+      getExpectedSlots,
     );
     if (!result.hasExtras) {
       showToast("Aucun équipier EXTRA disponible.", "error");
@@ -249,6 +275,7 @@ export function usePlanningActions({
         weekDates,
         activeServices,
         getHalfDayConfig,
+        getExpectedSlots,
       ),
     }));
     showToast(
@@ -277,6 +304,271 @@ export function usePlanningActions({
   const confirmAutoPlan = (): void => {
     setPendingAutoPlan(false);
     void runAutoPlanWeek();
+  };
+
+  const handleSaveWeekTemplate = (
+    name: string,
+    description?: string,
+  ): WeekTemplate | null => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      showToast("Veuillez saisir un nom pour l'emploi du temps type.", "error");
+      return null;
+    }
+    const workedShifts = weekShifts.filter((s) => s.status === "WORKED");
+    if (workedShifts.length === 0) {
+      showToast(
+        "Aucun créneau travaillé sur cette semaine : impossible d'enregistrer un modèle vide.",
+        "error",
+      );
+      return null;
+    }
+    const colorIdx =
+      (db.weekTemplates ?? []).length % TEMPLATE_COLOR_PALETTE.length;
+    const created = createWeekTemplateFromShifts({
+      name: trimmed,
+      description,
+      color: TEMPLATE_COLOR_PALETTE[colorIdx],
+      weekShifts: workedShifts,
+      settings: db.settings,
+    });
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: [created, ...(prev.weekTemplates ?? [])],
+    }));
+    showToast(
+      `Modèle « ${created.name} » enregistré (${created.shifts.length} créneaux).`,
+      "success",
+      undoAction,
+    );
+    return created;
+  };
+
+  const handleRenameWeekTemplate = (
+    templateId: string,
+    name: string,
+    description?: string,
+  ): boolean => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      showToast("Le nom du modèle ne peut pas être vide.", "error");
+      return false;
+    }
+    const trimmedDesc = description?.trim();
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: (prev.weekTemplates ?? []).map((tpl) => {
+        if (tpl.id !== templateId) return tpl;
+        const updated: WeekTemplate = {
+          ...tpl,
+          name: trimmed,
+        };
+        if (trimmedDesc) {
+          updated.description = trimmedDesc;
+        } else {
+          delete updated.description;
+        }
+        return updated;
+      }),
+    }));
+    showToast(`Modèle renommé en « ${trimmed} ».`, "success", undoAction);
+    return true;
+  };
+
+  const handleUpsertWeekTemplate = (template: WeekTemplate): void => {
+    pushUndo();
+    setDb((prev) => {
+      const list = prev.weekTemplates ?? [];
+      const exists = list.some((t) => t.id === template.id);
+      const nextList = exists
+        ? list.map((t) => (t.id === template.id ? template : t))
+        : [template, ...list];
+      return { ...prev, weekTemplates: nextList };
+    });
+  };
+
+  const handleSetDefaultWeekTemplate = (templateId: string): void => {
+    const target = (db.weekTemplates ?? []).find((t) => t.id === templateId);
+    if (!target) return;
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: (prev.weekTemplates ?? []).map((t) => ({
+        ...t,
+        isDefault: t.id === templateId,
+      })),
+    }));
+    showToast(
+      `« ${target.name} » défini comme modèle par défaut.`,
+      "success",
+      undoAction,
+    );
+  };
+
+  const handleDuplicateWeekTemplate = (
+    templateId: string,
+  ): WeekTemplate | null => {
+    const source = (db.weekTemplates ?? []).find((t) => t.id === templateId);
+    if (!source) return null;
+    const colorIdx =
+      (db.weekTemplates ?? []).length % TEMPLATE_COLOR_PALETTE.length;
+    const copy: WeekTemplate = {
+      ...structuredClone(source),
+      id: generateId("wtpl"),
+      name: `${source.name} (copie)`,
+      color: TEMPLATE_COLOR_PALETTE[colorIdx],
+      isDefault: false,
+      createdAt: new Date().toISOString(),
+      shifts: source.shifts.map((s) => ({ ...s, id: generateId("wtsh") })),
+    };
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: [copy, ...(prev.weekTemplates ?? [])],
+    }));
+    showToast(`Modèle « ${copy.name} » dupliqué.`, "success", undoAction);
+    return copy;
+  };
+
+  const handleAssignWeekTemplate = (
+    weekKeys: string[],
+    templateId: string | null,
+  ): void => {
+    if (weekKeys.length === 0) return;
+    const publishedSet = new Set(db.publishedWeeks ?? []);
+    const editableWeeks = weekKeys.filter((wk) => !publishedSet.has(wk));
+    if (editableWeeks.length === 0) {
+      showToast(
+        "Toutes les semaines sélectionnées sont publiées et verrouillées.",
+        "error",
+      );
+      return;
+    }
+    const targetTpl = templateId
+      ? (db.weekTemplates ?? []).find((t) => t.id === templateId)
+      : null;
+
+    pushUndo();
+    setDb((prev) => {
+      const nextAssignments = { ...(prev.weekTemplateAssignments ?? {}) };
+      for (const wk of editableWeeks) {
+        if (!templateId || targetTpl?.isDefault) {
+          delete nextAssignments[wk];
+        } else {
+          nextAssignments[wk] = templateId;
+        }
+      }
+      return { ...prev, weekTemplateAssignments: nextAssignments };
+    });
+
+    const skippedPublished = weekKeys.length - editableWeeks.length;
+    const label = targetTpl ? `« ${targetTpl.name} »` : "Modèle par défaut";
+    const suffix =
+      skippedPublished > 0
+        ? ` (${skippedPublished} semaine${skippedPublished > 1 ? "s" : ""} publiée${skippedPublished > 1 ? "s" : ""} ignorée${skippedPublished > 1 ? "s" : ""})`
+        : "";
+    showToast(
+      `${label} attribué à ${editableWeeks.length} semaine${editableWeeks.length > 1 ? "s" : ""}${suffix}.`,
+      "success",
+      undoAction,
+    );
+  };
+
+  const handleDeleteWeekTemplate = (templateId: string): void => {
+    const existing = (db.weekTemplates ?? []).find((t) => t.id === templateId);
+    if (existing?.isDefault) {
+      showToast(
+        "Impossible de supprimer le modèle par défaut. Définissez d'abord un autre modèle par défaut.",
+        "error",
+      );
+      return;
+    }
+    pushUndo();
+    setDb((prev) => {
+      const nextAssignments = { ...(prev.weekTemplateAssignments ?? {}) };
+      for (const [wk, tplId] of Object.entries(nextAssignments)) {
+        if (tplId === templateId) delete nextAssignments[wk];
+      }
+      return {
+        ...prev,
+        weekTemplates: (prev.weekTemplates ?? []).filter(
+          (t) => t.id !== templateId,
+        ),
+        weekTemplateAssignments: nextAssignments,
+      };
+    });
+    showToast(
+      existing
+        ? `Modèle « ${existing.name} » supprimé.`
+        : "Modèle de semaine supprimé.",
+      "info",
+      undoAction,
+    );
+  };
+
+  const handleApplyWeekTemplate = async (
+    template: WeekTemplate,
+  ): Promise<boolean> => {
+    if (!ensureWeekUnlocked()) return false;
+    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
+      showToast(
+        "Déverrouillez les journées de la semaine avant d'appliquer un modèle.",
+        "error",
+      );
+      return false;
+    }
+
+    try {
+      await saveSnapshotNow(`Sauvegarde auto avant modèle "${template.name}"`);
+    } catch (error) {
+      console.error("Snapshot before applying week template failed:", error);
+      showToast(
+        "Sauvegarde de sécurité impossible : application du modèle annulée.",
+        "error",
+      );
+      return false;
+    }
+
+    const result = applyWeekTemplateToWeek({
+      template,
+      db,
+      activeMonday,
+      weekDates,
+      activeServices,
+    });
+
+    pushUndo();
+    setDb((prev) => {
+      const nextAssignments = { ...(prev.weekTemplateAssignments ?? {}) };
+      if (template.isDefault) {
+        delete nextAssignments[activeWeekKey];
+      } else {
+        nextAssignments[activeWeekKey] = template.id;
+      }
+      return {
+        ...prev,
+        shifts: result.shifts,
+        weekTemplateAssignments: nextAssignments,
+      };
+    });
+
+    const parts: string[] = [
+      `Modèle « ${template.name} » appliqué (${result.preview.plannedShifts.length} créneau${result.preview.plannedShifts.length > 1 ? "x" : ""})`,
+    ];
+    if (result.preview.totalMissingPositions > 0) {
+      parts.push(
+        `${result.preview.totalMissingPositions} poste${result.preview.totalMissingPositions > 1 ? "s" : ""} à pourvoir`,
+      );
+    }
+    if (result.preview.skippedAbsences.length > 0) {
+      parts.push(
+        `${result.preview.skippedAbsences.length} absence${result.preview.skippedAbsences.length > 1 ? "s" : ""} respectée${result.preview.skippedAbsences.length > 1 ? "s" : ""}`,
+      );
+    }
+    showToast(`${parts.join(" · ")}.`, "success", undoAction);
+    return true;
   };
 
   const handleShiftDrop = (
@@ -387,6 +679,14 @@ export function usePlanningActions({
     handleDeleteShift,
     handleFillGapsWithExtras,
     handleAutoPlanWeek,
+    handleSaveWeekTemplate,
+    handleUpsertWeekTemplate,
+    handleSetDefaultWeekTemplate,
+    handleDuplicateWeekTemplate,
+    handleAssignWeekTemplate,
+    handleRenameWeekTemplate,
+    handleDeleteWeekTemplate,
+    handleApplyWeekTemplate,
     handleShiftDrop,
     toggleLockDate,
     togglePublishWeek,

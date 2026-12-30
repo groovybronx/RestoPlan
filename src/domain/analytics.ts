@@ -1,6 +1,7 @@
 import type {
   Database,
   DateInfo,
+  ExpectedShiftSlot,
   HalfDayConfig,
   PeriodMode,
   RoleStat,
@@ -24,6 +25,13 @@ export type HalfDayConfigGetter = (
   dayOfWeek: number,
   service: ServiceType,
 ) => HalfDayConfig;
+
+export type ExpectedSlotsGetter = (
+  dateIso: string,
+  dayOfWeek: number,
+  service: ServiceType,
+  roleId: string,
+) => ExpectedShiftSlot[];
 
 export interface WeekRestMetrics {
   totalSlots: number;
@@ -128,6 +136,7 @@ export interface AnalyticsInput {
   weekShifts: Shift[];
   activeServices: ServiceType[];
   getHalfDayConfig: HalfDayConfigGetter;
+  getExpectedSlots?: ExpectedSlotsGetter;
 }
 
 export function computeAnalytics({
@@ -139,6 +148,7 @@ export function computeAnalytics({
   weekShifts,
   activeServices,
   getHalfDayConfig,
+  getExpectedSlots,
 }: AnalyticsInput): ScheduleAnalytics {
   const dateByIso = new Map(periodDates.map((d) => [d.iso, d]));
   const employeeById = new Map(db.employees.map((e) => [e.id, e]));
@@ -203,8 +213,34 @@ export function computeAnalytics({
         const needed = cfg.requiredHeadcount[role.id] ?? 0;
         if (needed > 0) {
           roleStats[role.id].neededSlots += needed;
-          roleStats[role.id].neededHours += needed * dur;
-          totalNeededHours += needed * dur;
+          const exactSlots = getExpectedSlots
+            ? getExpectedSlots(dObj.iso, dObj.dayOfWeek, srv, role.id)
+            : [];
+          if (exactSlots.length > 0) {
+            let slotHours = 0;
+            for (let i = 0; i < needed; i++) {
+              const ex = exactSlots[i];
+              if (ex) {
+                const brk = resolveShiftBreakMinutes(
+                  ex.breakMinutes,
+                  db.settings.enableMealBreak,
+                  db.settings.defaultBreakMinutes,
+                );
+                slotHours += calculateEffectiveDurationHours(
+                  ex.startTime,
+                  ex.endTime,
+                  brk,
+                );
+              } else {
+                slotHours += dur;
+              }
+            }
+            roleStats[role.id].neededHours += slotHours;
+            totalNeededHours += slotHours;
+          } else {
+            roleStats[role.id].neededHours += needed * dur;
+            totalNeededHours += needed * dur;
+          }
         }
       }
     }
@@ -442,6 +478,33 @@ export function computeAnalytics({
 
         if (assigned < needed) {
           const missing = needed - assigned;
+          let expectedShifts: ExpectedShiftSlot[] | undefined;
+          if (getExpectedSlots) {
+            const allExpected = getExpectedSlots(
+              dObj.iso,
+              dObj.dayOfWeek,
+              srv,
+              role.id,
+            );
+            if (allExpected.length > 0) {
+              const remaining = [...allExpected];
+              const matchingAssigned = periodShifts.filter(
+                (s) =>
+                  s.status === "WORKED" &&
+                  s.date === dObj.iso &&
+                  s.service === srv &&
+                  s.roleId === role.id,
+              );
+              for (const s of matchingAssigned) {
+                const exactIdx = remaining.findIndex(
+                  (r) => r.startTime === s.startTime && r.endTime === s.endTime,
+                );
+                if (exactIdx >= 0) remaining.splice(exactIdx, 1);
+                else if (remaining.length > 0) remaining.shift();
+              }
+              expectedShifts = remaining.slice(0, missing);
+            }
+          }
           understaffedSlots.push({
             dateIso: dObj.iso,
             service: srv,
@@ -449,6 +512,9 @@ export function computeAnalytics({
             needed,
             assigned,
             missing,
+            ...(expectedShifts && expectedShifts.length > 0
+              ? { expectedShifts }
+              : {}),
           });
           if (periodMode === "WEEK") {
             const serviceLabel =
