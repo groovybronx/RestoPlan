@@ -61,6 +61,8 @@ export default function App() {
   const [showAlertsDrawer, setShowAlertsDrawer] = useState<boolean>(false);
   const [showImportExportModal, setShowImportExportModal] =
     useState<boolean>(false);
+  const [showWeekTemplatesModal, setShowWeekTemplatesModal] =
+    useState<boolean>(false);
   const [pendingResetOnboarding, setPendingResetOnboarding] =
     useState<boolean>(false);
 
@@ -331,6 +333,8 @@ export default function App() {
           onCopyPreviousWeek={planning.handleCopyPreviousWeek}
           onFillGaps={planning.handleFillGapsWithExtras}
           onAutoPlan={planning.handleAutoPlanWeek}
+          weekTemplateCount={(db.weekTemplates ?? []).length}
+          onOpenWeekTemplates={() => setShowWeekTemplatesModal(true)}
           onOpenImportExport={() => setShowImportExportModal(true)}
           onExportJSON={handleExportJSON}
           onReopenOnboarding={() => setPendingResetOnboarding(true)}
@@ -376,6 +380,8 @@ export default function App() {
         }
         showImportExportModal={showImportExportModal}
         onCloseImportExportModal={() => setShowImportExportModal(false)}
+        showWeekTemplatesModal={showWeekTemplatesModal}
+        onCloseWeekTemplatesModal={() => setShowWeekTemplatesModal(false)}
         snapshots={snapshots}
         onExportJson={handleExportJSON}
         onParseImportJson={parseImportJsonText}

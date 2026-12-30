@@ -6,12 +6,17 @@ import {
   copyPreviousWeekShifts,
   fillGapsWithExtras,
 } from "../domain/scheduler";
+import {
+  applyWeekTemplateToWeek,
+  createWeekTemplateFromShifts,
+} from "../domain/weekTemplates";
 import type {
   DateInfo,
   Database,
   ServiceType,
   Shift,
   ShiftInput,
+  WeekTemplate,
 } from "../types";
 import {
   generateId,
@@ -279,6 +284,146 @@ export function usePlanningActions({
     void runAutoPlanWeek();
   };
 
+  const handleSaveWeekTemplate = (
+    name: string,
+    description?: string,
+  ): WeekTemplate | null => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      showToast("Veuillez saisir un nom pour l'emploi du temps type.", "error");
+      return null;
+    }
+    const workedShifts = weekShifts.filter((s) => s.status === "WORKED");
+    if (workedShifts.length === 0) {
+      showToast(
+        "Aucun créneau travaillé sur cette semaine : impossible d'enregistrer un modèle vide.",
+        "error",
+      );
+      return null;
+    }
+    const created = createWeekTemplateFromShifts({
+      name: trimmed,
+      description,
+      weekShifts: workedShifts,
+    });
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: [created, ...(prev.weekTemplates ?? [])],
+    }));
+    showToast(
+      `Modèle « ${created.name} » enregistré (${created.shifts.length} créneaux).`,
+      "success",
+      undoAction,
+    );
+    return created;
+  };
+
+  const handleRenameWeekTemplate = (
+    templateId: string,
+    name: string,
+    description?: string,
+  ): boolean => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      showToast("Le nom du modèle ne peut pas être vide.", "error");
+      return false;
+    }
+    const trimmedDesc = description?.trim();
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: (prev.weekTemplates ?? []).map((tpl) => {
+        if (tpl.id !== templateId) return tpl;
+        const updated: WeekTemplate = {
+          ...tpl,
+          name: trimmed,
+        };
+        if (trimmedDesc) {
+          updated.description = trimmedDesc;
+        } else {
+          delete updated.description;
+        }
+        return updated;
+      }),
+    }));
+    showToast(`Modèle renommé en « ${trimmed} ».`, "success", undoAction);
+    return true;
+  };
+
+  const handleDeleteWeekTemplate = (templateId: string): void => {
+    const existing = (db.weekTemplates ?? []).find((t) => t.id === templateId);
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      weekTemplates: (prev.weekTemplates ?? []).filter(
+        (t) => t.id !== templateId,
+      ),
+    }));
+    showToast(
+      existing
+        ? `Modèle « ${existing.name} » supprimé.`
+        : "Modèle de semaine supprimé.",
+      "info",
+      undoAction,
+    );
+  };
+
+  const handleApplyWeekTemplate = async (
+    template: WeekTemplate,
+  ): Promise<boolean> => {
+    if (!ensureWeekUnlocked()) return false;
+    if (weekDates.some((d) => isDateLockedInDb(db, d.iso))) {
+      showToast(
+        "Déverrouillez les journées de la semaine avant d'appliquer un modèle.",
+        "error",
+      );
+      return false;
+    }
+
+    try {
+      await saveSnapshotNow(`Sauvegarde auto avant modèle "${template.name}"`);
+    } catch (error) {
+      console.error("Snapshot before applying week template failed:", error);
+      showToast(
+        "Sauvegarde de sécurité impossible : application du modèle annulée.",
+        "error",
+      );
+      return false;
+    }
+
+    const result = applyWeekTemplateToWeek({
+      template,
+      db,
+      activeMonday,
+      weekDates,
+      activeServices,
+      getHalfDayConfig,
+    });
+
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      shifts: result.shifts,
+    }));
+
+    const parts: string[] = [
+      `Modèle « ${template.name} » appliqué (${result.preview.plannedShifts.length} créneau${result.preview.plannedShifts.length > 1 ? "x" : ""})`,
+    ];
+    if (result.preview.totalMissingPositions > 0) {
+      parts.push(
+        `${result.preview.totalMissingPositions} poste${result.preview.totalMissingPositions > 1 ? "s" : ""} à pourvoir`,
+      );
+    }
+    if (result.preview.skippedAbsences.length > 0) {
+      parts.push(
+        `${result.preview.skippedAbsences.length} absence${result.preview.skippedAbsences.length > 1 ? "s" : ""} respectée${result.preview.skippedAbsences.length > 1 ? "s" : ""}`,
+      );
+    }
+    showToast(`${parts.join(" · ")}.`, "success", undoAction);
+    return true;
+  };
+
   const handleShiftDrop = (
     shift: Shift,
     targetEmployeeId: string,
@@ -387,6 +532,10 @@ export function usePlanningActions({
     handleDeleteShift,
     handleFillGapsWithExtras,
     handleAutoPlanWeek,
+    handleSaveWeekTemplate,
+    handleRenameWeekTemplate,
+    handleDeleteWeekTemplate,
+    handleApplyWeekTemplate,
     handleShiftDrop,
     toggleLockDate,
     togglePublishWeek,

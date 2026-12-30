@@ -3,6 +3,7 @@ import type {
   Absence,
   AbsenceType,
   Database,
+  Department,
   Employee,
   HalfDayConfig,
   ImportMergeHints,
@@ -15,7 +16,9 @@ import type {
   ServiceType,
   Settings,
   Shift,
+  ShiftStatus,
   ShiftTemplate,
+  WeekTemplate,
 } from "../types";
 
 const VALID_ABSENCE_TYPES: ReadonlySet<string> = new Set<AbsenceType>([
@@ -33,6 +36,18 @@ const VALID_OPERATION_MODES: ReadonlySet<string> = new Set<OperationMode>([
 const VALID_SERVICES: ReadonlySet<string> = new Set<ServiceType>([
   "MIDI",
   "SOIR",
+]);
+
+const VALID_DEPARTMENTS: ReadonlySet<string> = new Set<Department>([
+  "SALLE",
+  "CUISINE",
+]);
+
+const VALID_SHIFT_STATUSES: ReadonlySet<string> = new Set<ShiftStatus>([
+  "WORKED",
+  "REST",
+  "CP",
+  "AM",
 ]);
 
 function isFiniteNumber(value: unknown): value is number {
@@ -434,6 +449,54 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     };
   }
 
+  if (raw.weekTemplates !== undefined && !Array.isArray(raw.weekTemplates)) {
+    return {
+      ok: false,
+      error: "Le champ 'weekTemplates' doit être un tableau.",
+    };
+  }
+  const rawWeekTemplates = Array.isArray(raw.weekTemplates)
+    ? raw.weekTemplates
+    : [];
+  const isValidWeekTemplateShift = (s: unknown): boolean =>
+    isRecord(s) &&
+    isFiniteNumber(s.dayOfWeek) &&
+    Number.isInteger(s.dayOfWeek) &&
+    s.dayOfWeek >= 0 &&
+    s.dayOfWeek <= 6 &&
+    isString(s.service) &&
+    VALID_SERVICES.has(s.service) &&
+    isString(s.employeeId) &&
+    isString(s.roleId) &&
+    isString(s.department) &&
+    VALID_DEPARTMENTS.has(s.department) &&
+    isTimeString(s.startTime) &&
+    isTimeString(s.endTime) &&
+    isString(s.status) &&
+    VALID_SHIFT_STATUSES.has(s.status) &&
+    (s.breakMinutes === undefined ||
+      (isFiniteNumber(s.breakMinutes) && s.breakMinutes >= 0));
+
+  if (
+    rawWeekTemplates.some(
+      (t) =>
+        !hasId(t) ||
+        !isRecord(t) ||
+        !isString(t.name) ||
+        t.name.trim().length === 0 ||
+        (t.description !== undefined && !isString(t.description)) ||
+        !isString(t.createdAt) ||
+        !Array.isArray(t.shifts) ||
+        !t.shifts.every(isValidWeekTemplateShift),
+    )
+  ) {
+    return {
+      ok: false,
+      error:
+        "Chaque modèle de semaine doit posséder 'id', 'name', 'createdAt' et une liste de créneaux valides.",
+    };
+  }
+
   const settingsResult = validateSettingsPatch(raw.settings);
   if (!settingsResult.ok) {
     return settingsResult;
@@ -468,6 +531,7 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
     shiftTemplates: rawShiftTemplates as ShiftTemplate[],
+    weekTemplates: rawWeekTemplates as WeekTemplate[],
     lockedDates: Array.from(new Set(rawLockedDates as string[])),
     publishedWeeks: Array.from(new Set(rawPublishedWeeks as string[])),
   };
@@ -541,6 +605,10 @@ export function applyDatabaseImport(
     shiftTemplates: mergeById(
       current.shiftTemplates ?? [],
       incoming.shiftTemplates ?? [],
+    ),
+    weekTemplates: mergeById(
+      current.weekTemplates ?? [],
+      incoming.weekTemplates ?? [],
     ),
     lockedDates: Array.from(
       new Set([

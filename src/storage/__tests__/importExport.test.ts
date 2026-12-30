@@ -241,4 +241,52 @@ describe("importExport", () => {
     );
     expect(badLockedDate.ok).toBe(false);
   });
+
+  it("round-trips weekTemplates through JSON export/import and merges by id", () => {
+    const db = createEmptyDatabase();
+    db.weekTemplates = [
+      {
+        id: "wtpl_1",
+        name: "Basse saison",
+        createdAt: "2026-01-01T10:00:00.000Z",
+        shifts: [
+          {
+            dayOfWeek: 0,
+            service: "MIDI",
+            employeeId: "emp_1",
+            roleId: "role_srv",
+            department: "SALLE",
+            startTime: "11:00",
+            endTime: "15:00",
+            status: "WORKED",
+          },
+        ],
+      },
+    ];
+
+    const exported = serializeDatabaseExport(db);
+    const parsed = parseImportJsonText(exported);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.database.weekTemplates).toHaveLength(1);
+    expect(parsed.database.weekTemplates?.[0].name).toBe("Basse saison");
+
+    const merged = applyDatabaseImport(
+      {
+        ...db,
+        weekTemplates: [
+          {
+            id: "wtpl_2",
+            name: "Haute saison",
+            createdAt: "2026-01-02T10:00:00.000Z",
+            shifts: [],
+          },
+        ],
+      },
+      parsed.database,
+      "merge",
+      parsed.mergeHints,
+    );
+    expect(merged.weekTemplates).toHaveLength(2);
+  });
 });

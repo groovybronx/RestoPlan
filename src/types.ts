@@ -104,6 +104,26 @@ export interface ShiftTemplate {
   breakMinutes?: number;
 }
 
+export interface WeekTemplateShift {
+  dayOfWeek: number; // 0 = Monday .. 6 = Sunday
+  service: ServiceType;
+  employeeId: string;
+  roleId: string;
+  department: Department;
+  startTime: string;
+  endTime: string;
+  breakMinutes?: number;
+  status: ShiftStatus;
+}
+
+export interface WeekTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string; // ISO timestamp
+  shifts: WeekTemplateShift[];
+}
+
 export type ShiftInput = Omit<Shift, "id" | "weekKey">;
 
 export interface HalfDayConfig {
@@ -150,6 +170,7 @@ export interface Database {
   shifts: Shift[];
   absences: Absence[];
   shiftTemplates?: ShiftTemplate[];
+  weekTemplates?: WeekTemplate[];
   lockedDates?: string[];
   publishedWeeks?: string[];
 }

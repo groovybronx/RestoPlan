@@ -13,6 +13,7 @@ import type {
   Settings,
   Shift,
   ShiftTemplate,
+  WeekTemplate,
 } from "../types";
 import { generateId } from "../utils/time";
 import { validateDatabasePayload } from "./importExport";
@@ -32,6 +33,7 @@ class RestoPlanDexie extends Dexie {
   shifts!: Table<Shift, string>;
   absences!: Table<Absence, string>;
   shiftTemplates!: Table<ShiftTemplate, string>;
+  weekTemplates!: Table<WeekTemplate, string>;
   snapshots!: Table<DatabaseSnapshot, string>;
   meta!: Table<MetaEntry, string>;
 
@@ -66,6 +68,17 @@ class RestoPlanDexie extends Dexie {
       absences: "id, employeeId, startDate, endDate, type",
       unavailabilities: null,
       shiftTemplates: "id, name, service, roleId",
+      snapshots: "id, createdAt",
+      meta: "key",
+    });
+    this.version(4).stores({
+      settings: "id",
+      roles: "id, department, sortOrder",
+      employees: "id, status, active",
+      shifts: "id, weekKey, date, employeeId, roleId, [employeeId+date]",
+      absences: "id, employeeId, startDate, endDate, type",
+      shiftTemplates: "id, name, service, roleId",
+      weekTemplates: "id, name, createdAt",
       snapshots: "id, createdAt",
       meta: "key",
     });
@@ -157,6 +170,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     shifts,
     absences,
     shiftTemplates,
+    weekTemplates,
     onboardingDone,
     lockedDatesMeta,
     publishedWeeksMeta,
@@ -167,6 +181,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     restoPlanDexie.shifts.toArray(),
     restoPlanDexie.absences.toArray(),
     restoPlanDexie.shiftTemplates.toArray(),
+    restoPlanDexie.weekTemplates.toArray(),
     isOnboardingCompleted(),
     restoPlanDexie.meta.get(LOCKED_DATES_META_KEY),
     restoPlanDexie.meta.get(PUBLISHED_WEEKS_META_KEY),
@@ -193,6 +208,9 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         shifts,
         absences,
         shiftTemplates,
+        weekTemplates: weekTemplates.sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt),
+        ),
         lockedDates: lockedMeta.values,
         publishedWeeks: publishedMeta.values,
       },
@@ -236,6 +254,7 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
       restoPlanDexie.shiftTemplates,
+      restoPlanDexie.weekTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -261,6 +280,11 @@ export async function saveDatabaseAsync(db: Database): Promise<void> {
       await restoPlanDexie.shiftTemplates.clear();
       if (db.shiftTemplates && db.shiftTemplates.length > 0) {
         await restoPlanDexie.shiftTemplates.bulkPut(db.shiftTemplates);
+      }
+
+      await restoPlanDexie.weekTemplates.clear();
+      if (db.weekTemplates && db.weekTemplates.length > 0) {
+        await restoPlanDexie.weekTemplates.bulkPut(db.weekTemplates);
       }
 
       await restoPlanDexie.meta.put({
@@ -325,6 +349,7 @@ export async function clearDatabaseAsync(): Promise<void> {
       restoPlanDexie.shifts,
       restoPlanDexie.absences,
       restoPlanDexie.shiftTemplates,
+      restoPlanDexie.weekTemplates,
       restoPlanDexie.meta,
     ],
     async () => {
@@ -335,6 +360,7 @@ export async function clearDatabaseAsync(): Promise<void> {
         restoPlanDexie.shifts.clear(),
         restoPlanDexie.absences.clear(),
         restoPlanDexie.shiftTemplates.clear(),
+        restoPlanDexie.weekTemplates.clear(),
         restoPlanDexie.meta.delete(ONBOARDING_META_KEY),
         restoPlanDexie.meta.delete(LOCKED_DATES_META_KEY),
         restoPlanDexie.meta.delete(PUBLISHED_WEEKS_META_KEY),

@@ -1,5 +1,8 @@
 import type { PlanningDerivedState } from "../hooks/usePlanningDerivedState";
-import type { usePlanningActions } from "../hooks/usePlanningActions";
+import {
+  isDateLockedInDb,
+  type usePlanningActions,
+} from "../hooks/usePlanningActions";
 import type { useSettingsActions } from "../hooks/useSettingsActions";
 import type { useTeamActions } from "../hooks/useTeamActions";
 import type {
@@ -22,6 +25,7 @@ import { ImportExportModal } from "./ImportExportModal";
 import { QuickAssignModal } from "./QuickAssignModal";
 import { ShiftModal } from "./ShiftModal";
 import { ToastView } from "./ToastView";
+import { WeekTemplatesModal } from "./WeekTemplatesModal";
 
 type PlanningActions = ReturnType<typeof usePlanningActions>;
 type TeamActions = ReturnType<typeof useTeamActions>;
@@ -44,6 +48,8 @@ export interface AppOverlaysProps {
   onEmployeeCopySuccess: () => void;
   showImportExportModal: boolean;
   onCloseImportExportModal: () => void;
+  showWeekTemplatesModal: boolean;
+  onCloseWeekTemplatesModal: () => void;
   snapshots: DatabaseSnapshot[];
   onExportJson: () => void;
   onParseImportJson: (text: string) => ParseImportOutcome;
@@ -80,6 +86,8 @@ export function AppOverlays({
   onEmployeeCopySuccess,
   showImportExportModal,
   onCloseImportExportModal,
+  showWeekTemplatesModal,
+  onCloseWeekTemplatesModal,
   snapshots,
   onExportJson,
   onParseImportJson,
@@ -186,6 +194,28 @@ export function AppOverlays({
           onCreateSnapshot={onCreateSnapshot}
           onRestoreSnapshot={onRestoreSnapshot}
           onDeleteSnapshot={onDeleteSnapshot}
+        />
+      )}
+
+      {showWeekTemplatesModal && (
+        <WeekTemplatesModal
+          db={db}
+          activeMonday={derived.activeMonday}
+          weekDates={derived.weekDates}
+          weekShifts={derived.weekShifts}
+          periodLabel={derived.periodLabel}
+          activeServices={derived.activeServices}
+          rolesMap={derived.rolesMap}
+          isWeekPublished={derived.isWeekPublished}
+          hasLockedDates={derived.weekDates.some((d) =>
+            isDateLockedInDb(db, d.iso),
+          )}
+          getHalfDayConfig={derived.getHalfDayConfig}
+          onSaveTemplate={planning.handleSaveWeekTemplate}
+          onRenameTemplate={planning.handleRenameWeekTemplate}
+          onDeleteTemplate={planning.handleDeleteWeekTemplate}
+          onApplyTemplate={planning.handleApplyWeekTemplate}
+          onClose={onCloseWeekTemplatesModal}
         />
       )}
 
