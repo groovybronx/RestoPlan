@@ -391,7 +391,7 @@ export function OnboardingWizard({
                       className={`p-3 rounded-xl border text-left transition-all ${
                         operationMode === mode.id
                           ? "bg-indigo-500/15 border-indigo-500 text-slate-900 dark:text-white"
-                          : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
+                          : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
                       }`}
                     >
                       <div className="text-xs font-bold">{mode.label}</div>

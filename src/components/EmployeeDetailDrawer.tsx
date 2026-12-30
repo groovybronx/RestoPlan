@@ -337,7 +337,7 @@ export function EmployeeDetailDrawer({
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "overview"
                   ? "border-indigo-500 text-slate-900 dark:text-white"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -354,7 +354,7 @@ export function EmployeeDetailDrawer({
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "profile"
                   ? "border-indigo-500 text-slate-900 dark:text-white"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               <UserCog className="w-3.5 h-3.5" />
@@ -366,7 +366,7 @@ export function EmployeeDetailDrawer({
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "absences"
                   ? "border-indigo-500 text-slate-900 dark:text-white"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               }`}
             >
               <CalendarOff className="w-3.5 h-3.5" />
@@ -387,7 +387,9 @@ export function EmployeeDetailDrawer({
             <>
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400">Planifié</div>
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400">
+                    Planifié
+                  </div>
                   <div className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                     {formatHours(totalH)}
                   </div>
@@ -401,7 +403,9 @@ export function EmployeeDetailDrawer({
                   </div>
                 </div>
                 <div className="bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-center">
-                  <div className="text-[10px] text-slate-600 dark:text-slate-400">Repos (sem.)</div>
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400">
+                    Repos (sem.)
+                  </div>
                   <div className="text-base font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                     {analytics.employeeRestDays[employee.id] ?? 0}j
                   </div>
@@ -702,7 +706,7 @@ export function EmployeeDetailDrawer({
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
                           active
                             ? "text-slate-900 dark:text-white"
-                            : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
+                            : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
                         }`}
                         style={
                           active

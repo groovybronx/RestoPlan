@@ -186,7 +186,7 @@ export function ImportExportModal({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     importMode === "merge"
                       ? "bg-indigo-500/15 border-indigo-500 text-slate-900 dark:text-white"
-                      : "bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
+                      : "bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
                   }`}
                 >
                   <div className="text-xs font-bold">Fusionner par ID</div>
@@ -201,7 +201,7 @@ export function ImportExportModal({
                   className={`p-3 rounded-xl border text-left transition-all ${
                     importMode === "replace"
                       ? "bg-rose-500/15 border-rose-500 text-slate-900 dark:text-white"
-                      : "bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:border-slate-700"
+                      : "bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
                   }`}
                 >
                   <div className="text-xs font-bold">

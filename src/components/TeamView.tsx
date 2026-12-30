@@ -64,7 +64,7 @@ export function TeamView({
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
                   filter === f.id
                     ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:text-slate-200"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 }`}
               >
                 {f.label}
@@ -96,7 +96,7 @@ export function TeamView({
           return (
             <div
               key={emp.id}
-              className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-slate-300 dark:border-slate-700 transition-all flex flex-col justify-between gap-4"
+              className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
