@@ -65,7 +65,23 @@ export function OnboardingWizard({
     DEFAULT_SETTINGS.defaultSoirEnd,
   );
   const [enableDailyRestRule, setEnableDailyRestRule] = useState<boolean>(true);
-  const [minWeeklyRestDays, setMinWeeklyRestDays] = useState<number>(2);
+  const [minDailyRestHours, setMinDailyRestHours] = useState<number>(
+    DEFAULT_SETTINGS.minDailyRestHours,
+  );
+  const [enableDailyAmplitudeRule, setEnableDailyAmplitudeRule] =
+    useState<boolean>(DEFAULT_SETTINGS.enableDailyAmplitudeRule);
+  const [maxDailyAmplitudeHours, setMaxDailyAmplitudeHours] = useState<number>(
+    DEFAULT_SETTINGS.maxDailyAmplitudeHours,
+  );
+  const [enableMealBreak, setEnableMealBreak] = useState<boolean>(
+    DEFAULT_SETTINGS.enableMealBreak,
+  );
+  const [defaultBreakMinutes, setDefaultBreakMinutes] = useState<number>(
+    DEFAULT_SETTINGS.defaultBreakMinutes,
+  );
+  const [minWeeklyRestDays, setMinWeeklyRestDays] = useState<number>(
+    DEFAULT_SETTINGS.minWeeklyRestDays,
+  );
   const [requireConsecutiveRestDays, setRequireConsecutiveRestDays] =
     useState<boolean>(false);
 
@@ -254,6 +270,11 @@ export function OnboardingWizard({
           defaultSoirStart,
           defaultSoirEnd,
           enableDailyRestRule,
+          minDailyRestHours: Math.max(0, minDailyRestHours),
+          enableDailyAmplitudeRule,
+          maxDailyAmplitudeHours: Math.max(1, maxDailyAmplitudeHours),
+          enableMealBreak,
+          defaultBreakMinutes: Math.max(0, Math.round(defaultBreakMinutes)),
           minWeeklyRestDays: Math.max(0, Math.min(3, minWeeklyRestDays)),
           requireConsecutiveRestDays,
           scheduleConfig: updatedSchedule,
@@ -468,8 +489,136 @@ export function OnboardingWizard({
                     onChange={(e) => setEnableDailyRestRule(e.target.checked)}
                     className="rounded border-slate-600"
                   />
-                  Alerter si repos quotidien &lt; 11h
+                  Alerter si repos quotidien &lt; {minDailyRestHours}h
                 </label>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <span>Repos :</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={24}
+                    step={0.5}
+                    value={minDailyRestHours}
+                    onChange={(e) =>
+                      setMinDailyRestHours(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">h</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableDailyAmplitudeRule}
+                    onChange={(e) =>
+                      setEnableDailyAmplitudeRule(e.target.checked)
+                    }
+                    className="rounded border-slate-600"
+                  />
+                  Amplitude max
+                </label>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <input
+                    type="number"
+                    min={1}
+                    max={24}
+                    step={0.5}
+                    value={maxDailyAmplitudeHours}
+                    onChange={(e) =>
+                      setMaxDailyAmplitudeHours(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">h</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableMealBreak}
+                    onChange={(e) => setEnableMealBreak(e.target.checked)}
+                    className="rounded border-slate-600"
+                  />
+                  Pause repas
+                </label>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <input
+                    type="number"
+                    min={0}
+                    max={180}
+                    step={5}
+                    value={defaultBreakMinutes}
+                    onChange={(e) =>
+                      setDefaultBreakMinutes(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">
+                    min
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <span>Repos :</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={24}
+                    step={0.5}
+                    value={minDailyRestHours}
+                    onChange={(e) =>
+                      setMinDailyRestHours(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">h</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableDailyAmplitudeRule}
+                    onChange={(e) =>
+                      setEnableDailyAmplitudeRule(e.target.checked)
+                    }
+                    className="rounded border-slate-600"
+                  />
+                  Amplitude max
+                </label>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <input
+                    type="number"
+                    min={1}
+                    max={24}
+                    step={0.5}
+                    value={maxDailyAmplitudeHours}
+                    onChange={(e) =>
+                      setMaxDailyAmplitudeHours(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">h</span>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={enableMealBreak}
+                    onChange={(e) => setEnableMealBreak(e.target.checked)}
+                    className="rounded border-slate-600"
+                  />
+                  Pause repas
+                </label>
+                <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <input
+                    type="number"
+                    min={0}
+                    max={180}
+                    step={5}
+                    value={defaultBreakMinutes}
+                    onChange={(e) =>
+                      setDefaultBreakMinutes(Number(e.target.value))
+                    }
+                    className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white text-center"
+                  />
+                  <span className="text-slate-600 dark:text-slate-400">min</span>
+                </div>
                 <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                   <span>Repos hebdo min. :</span>
                   <input

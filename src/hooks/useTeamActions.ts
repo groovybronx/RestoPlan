@@ -1,11 +1,5 @@
 import { useState } from "react";
-import type {
-  Absence,
-  Database,
-  Employee,
-  EmployeeDraft,
-  RecurringUnavailability,
-} from "../types";
+import type { Absence, Database, Employee, EmployeeDraft } from "../types";
 import { generateId } from "../utils/time";
 import type { ShowToast } from "./useToast";
 import type { UndoControls } from "./useUndoableDb";
@@ -29,11 +23,8 @@ export function describeEmployeeDeletion(
   const absences = db.absences.filter(
     (a) => a.employeeId === employeeId,
   ).length;
-  const unavailabilities = db.unavailabilities.filter(
-    (u) => u.employeeId === employeeId,
-  ).length;
   const name = emp ? `${emp.firstName} ${emp.lastName}` : "Cet équipier";
-  return `${name} sera supprimé avec ${shifts} créneau(x), ${absences} absence(s) et ${unavailabilities} indisponibilité(s). L'action reste annulable.`;
+  return `${name} sera supprimé avec ${shifts} créneau(x) et ${absences} absence(s). L'action reste annulable.`;
 }
 
 export function useTeamActions({
@@ -60,28 +51,6 @@ export function useTeamActions({
       absences: prev.absences.filter((a) => a.id !== absenceId),
     }));
     showToast("Absence supprimée.", "info");
-  };
-
-  const handleAddUnavailability = (
-    item: Omit<RecurringUnavailability, "id">,
-  ): void => {
-    const created: RecurringUnavailability = {
-      ...item,
-      id: generateId("unav"),
-    };
-    setDb((prev) => ({
-      ...prev,
-      unavailabilities: [...prev.unavailabilities, created],
-    }));
-    showToast("Indisponibilité récurrente ajoutée.");
-  };
-
-  const handleDeleteUnavailability = (id: string): void => {
-    setDb((prev) => ({
-      ...prev,
-      unavailabilities: prev.unavailabilities.filter((u) => u.id !== id),
-    }));
-    showToast("Indisponibilité supprimée.", "info");
   };
 
   const handleSaveEmployee = (empData: EmployeeDraft): void => {
@@ -118,9 +87,6 @@ export function useTeamActions({
       employees: prev.employees.filter((e) => e.id !== empId),
       shifts: prev.shifts.filter((s) => s.employeeId !== empId),
       absences: prev.absences.filter((a) => a.employeeId !== empId),
-      unavailabilities: prev.unavailabilities.filter(
-        (u) => u.employeeId !== empId,
-      ),
     }));
     setPendingDeleteEmployeeId(null);
     showToast("Équipier supprimé.", "info", undoAction);
@@ -136,8 +102,6 @@ export function useTeamActions({
     confirmDeleteEmployee,
     handleAddAbsence,
     handleDeleteAbsence,
-    handleAddUnavailability,
-    handleDeleteUnavailability,
     handleSaveEmployee,
   };
 }

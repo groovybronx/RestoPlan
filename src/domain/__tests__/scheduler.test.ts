@@ -52,14 +52,6 @@ function makeDb(): Database {
         endDate: "2026-12-28",
       },
     ],
-    unavailabilities: [
-      {
-        id: "unav_e",
-        employeeId: "emp_e",
-        dayOfWeek: 0,
-        service: "SOIR",
-      },
-    ],
   };
 }
 
@@ -76,7 +68,7 @@ describe("scheduler and analytics with absences", () => {
   const monday = parseISODate("2026-12-28");
   const weekDates = getWeekDates(monday);
 
-  it("autoPlanWeek skips absent contract employee and unavailable extra", () => {
+  it("autoPlanWeek skips absent contract employee and fills with extra", () => {
     const db = makeDb();
     const planned = autoPlanWeek(
       db,
@@ -92,11 +84,14 @@ describe("scheduler and analytics with absences", () => {
       (s) => s.date === "2026-12-28" && s.service === "SOIR",
     );
     expect(midiShift?.employeeId).toBe("emp_e");
-    expect(soirShift).toBeUndefined();
+    expect(soirShift?.employeeId).toBe("emp_e");
   });
 
-  it("fillGapsWithExtras respects recurring unavailability", () => {
+  it("fillGapsWithExtras skips employees on fixed rest days", () => {
     const db = makeDb();
+    db.employees = db.employees.map((e) =>
+      e.id === "emp_e" ? { ...e, fixedRestDays: [0] } : e,
+    );
     const result = fillGapsWithExtras(
       db,
       monday,
@@ -104,9 +99,7 @@ describe("scheduler and analytics with absences", () => {
       ["MIDI", "SOIR"],
       getCfg,
     );
-    expect(result.addedCount).toBe(1);
-    expect(result.shifts[0].service).toBe("MIDI");
-    expect(result.shifts[0].employeeId).toBe("emp_e");
+    expect(result.addedCount).toBe(0);
   });
 
   it("computeAnalytics emits ERROR alert when worked shift overlaps absence", () => {
@@ -211,7 +204,6 @@ describe("weekly and consecutive rest enforcement", () => {
       ],
       shifts: [],
       absences: [],
-      unavailabilities: [],
     };
   }
 
@@ -355,6 +347,7 @@ describe("weekly and consecutive rest enforcement", () => {
       settings: {
         ...base.settings,
         operationMode: "COUPURE",
+        enableMealBreak: false,
         minWeeklyRestDays: 2,
         requireConsecutiveRestDays: true,
       },
@@ -393,7 +386,6 @@ describe("weekly and consecutive rest enforcement", () => {
       ],
       shifts: [],
       absences: [],
-      unavailabilities: [],
     };
 
     const planned = autoPlanWeek(
@@ -431,6 +423,7 @@ describe("weekly and consecutive rest enforcement", () => {
       settings: {
         ...base.settings,
         operationMode: "COUPURE",
+        enableMealBreak: false,
         minWeeklyRestDays: 2,
         requireConsecutiveRestDays: true,
       },
@@ -458,7 +451,6 @@ describe("weekly and consecutive rest enforcement", () => {
       ],
       shifts: [],
       absences: [],
-      unavailabilities: [],
     };
 
     const fourAndHalfCfg = (
@@ -546,7 +538,6 @@ describe("weekly and consecutive rest enforcement", () => {
       ],
       shifts: [],
       absences: [],
-      unavailabilities: [],
     };
 
     // 00:00 -> 10:30 is only 10h30 (< 11h)
@@ -650,5 +641,17 @@ describe("weekly and consecutive rest enforcement", () => {
       (a) => a.id.startsWith("rest_w_") || a.id.startsWith("rest_consec_"),
     );
     expect(restViolations).toEqual([]);
+    // Default restaurant hours (10:30-15:00 + 18:00-00:00 = 13h30 amplitude)
+    // must still allow double shifts when enableDailyAmplitudeRule is false.
+    const daysWithTwoShifts = new Set<string>();
+    const byEmpDate = new Map<string, number>();
+    for (const s of planned) {
+      if (s.status !== "WORKED") continue;
+      const key = `${s.employeeId}|${s.date}`;
+      const count = (byEmpDate.get(key) ?? 0) + 1;
+      byEmpDate.set(key, count);
+      if (count >= 2) daysWithTwoShifts.add(key);
+    }
+    expect(daysWithTwoShifts.size).toBeGreaterThan(0);
   });
 });

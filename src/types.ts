@@ -53,6 +53,7 @@ export interface Role {
   department: Department;
   color: string;
   sortOrder: number;
+  isManager?: boolean;
 }
 
 export interface EmployeeSkill {
@@ -69,6 +70,7 @@ export interface Employee {
   maxHoursPerDay: number;
   maxHoursPerWeek: number;
   skills: EmployeeSkill[];
+  fixedRestDays?: number[]; // 0 = Monday .. 6 = Sunday
   active: boolean;
 }
 
@@ -87,8 +89,19 @@ export interface Shift {
   department: Department;
   startTime: string;
   endTime: string;
+  breakMinutes?: number;
   status: ShiftStatus;
   isAutoFilledExtra?: boolean;
+}
+
+export interface ShiftTemplate {
+  id: string;
+  name: string;
+  service: ServiceType;
+  roleId?: string;
+  startTime: string;
+  endTime: string;
+  breakMinutes?: number;
 }
 
 export type ShiftInput = Omit<Shift, "id" | "weekKey">;
@@ -108,6 +121,10 @@ export interface Settings {
   operationMode: OperationMode;
   enableDailyRestRule: boolean;
   minDailyRestHours: number;
+  enableDailyAmplitudeRule: boolean;
+  maxDailyAmplitudeHours: number;
+  enableMealBreak: boolean;
+  defaultBreakMinutes: number;
   minWeeklyRestDays: number;
   requireConsecutiveRestDays: boolean;
   defaultMidiStart: string;
@@ -126,21 +143,13 @@ export interface Absence {
   note?: string;
 }
 
-export interface RecurringUnavailability {
-  id: string;
-  employeeId: string;
-  dayOfWeek: number; // 0 = Monday .. 6 = Sunday
-  service: ServiceType;
-  note?: string;
-}
-
 export interface Database {
   settings: Settings;
   roles: Role[];
   employees: Employee[];
   shifts: Shift[];
   absences: Absence[];
-  unavailabilities: RecurringUnavailability[];
+  shiftTemplates?: ShiftTemplate[];
   lockedDates?: string[];
   publishedWeeks?: string[];
 }

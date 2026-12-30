@@ -275,8 +275,14 @@ export default function App() {
     });
   };
 
-  const { updateSettings, updateHalfDayConfig, updateHeadcount } =
-    useSettingsActions({ setDb, showToast });
+  const {
+    updateSettings,
+    updateHalfDayConfig,
+    updateHeadcount,
+    updateRole,
+    addShiftTemplate,
+    deleteShiftTemplate,
+  } = useSettingsActions({ setDb, showToast });
 
   const team = useTeamActions({
     db,
@@ -572,6 +578,7 @@ export default function App() {
           {activeTab === "team" && (
             <TeamView
               employees={db.employees}
+              roles={db.roles}
               rolesMap={rolesMap}
               employeeHours={analytics.employeeHours}
               onCreateEmployee={() =>
@@ -638,6 +645,7 @@ export default function App() {
               updateSettings={updateSettings}
               updateHalfDayConfig={updateHalfDayConfig}
               updateHeadcount={updateHeadcount}
+              updateRole={updateRole}
             />
           )}
         </main>
@@ -654,6 +662,11 @@ export default function App() {
             shiftModal.service,
           )}
           operationMode={db.settings.operationMode}
+          enableMealBreak={db.settings.enableMealBreak}
+          defaultBreakMinutes={db.settings.defaultBreakMinutes}
+          shiftTemplates={db.shiftTemplates ?? []}
+          onAddShiftTemplate={addShiftTemplate}
+          onDeleteShiftTemplate={deleteShiftTemplate}
           onClose={() => setShiftModal(null)}
           onSave={planning.handleSaveShift}
           onDelete={planning.handleDeleteShift}
@@ -666,6 +679,8 @@ export default function App() {
           role={rolesMap[quickAssignModal.roleId]}
           employees={db.employees.filter((e) => e.active)}
           allShifts={db.shifts}
+          absences={db.absences}
+          settings={db.settings}
           config={getHalfDayConfig(
             getDayOfWeekIndex(parseISODate(quickAssignModal.dateIso)),
             quickAssignModal.service,
@@ -724,15 +739,15 @@ export default function App() {
           periodLabel={periodLabel}
           periodShifts={periodShifts}
           absences={db.absences}
-          unavailabilities={db.unavailabilities}
-          activeServices={activeServices}
+          closedDays={[0, 1, 2, 3, 4, 5, 6].filter(
+            (d) =>
+              !activeServices.some((srv) => getHalfDayConfig(d, srv).isOpen),
+          )}
           analytics={analytics}
           operationMode={db.settings.operationMode}
           onSaveEmployee={team.handleSaveEmployee}
           onAddAbsence={team.handleAddAbsence}
           onDeleteAbsence={team.handleDeleteAbsence}
-          onAddUnavailability={team.handleAddUnavailability}
-          onDeleteUnavailability={team.handleDeleteUnavailability}
           onClose={() => setEmployeeDrawer(null)}
           onCopySuccess={() =>
             showToast("Planning individuel copié (prêt pour WhatsApp/SMS).")
@@ -773,6 +788,9 @@ export default function App() {
           alerts={analytics.alerts}
           onClose={() => setShowAlertsDrawer(false)}
           enableDailyRestRule={db.settings.enableDailyRestRule}
+          minDailyRestHours={db.settings.minDailyRestHours}
+          enableDailyAmplitudeRule={db.settings.enableDailyAmplitudeRule}
+          maxDailyAmplitudeHours={db.settings.maxDailyAmplitudeHours}
           minWeeklyRestDays={db.settings.minWeeklyRestDays}
         />
       )}

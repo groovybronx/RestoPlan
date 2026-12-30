@@ -6,6 +6,9 @@ interface AlertsDrawerProps {
   alerts: ScheduleAlert[];
   onClose: () => void;
   enableDailyRestRule: boolean;
+  minDailyRestHours: number;
+  enableDailyAmplitudeRule: boolean;
+  maxDailyAmplitudeHours: number;
   minWeeklyRestDays: number;
 }
 
@@ -13,6 +16,9 @@ export function AlertsDrawer({
   alerts,
   onClose,
   enableDailyRestRule,
+  minDailyRestHours,
+  enableDailyAmplitudeRule,
+  maxDailyAmplitudeHours,
   minWeeklyRestDays,
 }: AlertsDrawerProps) {
   return (
@@ -37,11 +43,17 @@ export function AlertsDrawer({
           </button>
         </div>
 
-        <div className="px-5 py-3 bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between">
+        <div className="px-5 py-3 bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
           <span>
-            Repos quotidien 11h :{" "}
+            Repos {minDailyRestHours}h :{" "}
             <strong className="text-slate-800 dark:text-slate-200">
               {enableDailyRestRule ? "Activé" : "Désactivé"}
+            </strong>
+          </span>
+          <span>
+            Amplitude max {maxDailyAmplitudeHours}h :{" "}
+            <strong className="text-slate-800 dark:text-slate-200">
+              {enableDailyAmplitudeRule ? "Activée" : "Désactivée"}
             </strong>
           </span>
           <span>

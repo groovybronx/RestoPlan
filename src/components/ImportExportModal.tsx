@@ -283,8 +283,7 @@ export function ImportExportModal({
                       {parsedImport.counts.roles} postes ·{" "}
                       {parsedImport.counts.employees} employés ·{" "}
                       {parsedImport.counts.shifts} shifts ·{" "}
-                      {parsedImport.counts.absences} absences ·{" "}
-                      {parsedImport.counts.unavailabilities} indisponibilités
+                      {parsedImport.counts.absences} absences
                     </p>
                   </div>
                 </div>

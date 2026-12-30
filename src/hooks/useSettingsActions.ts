@@ -1,4 +1,12 @@
-import type { Database, HalfDayConfig, ServiceType, Settings } from "../types";
+import type {
+  Database,
+  HalfDayConfig,
+  Role,
+  ServiceType,
+  Settings,
+  ShiftTemplate,
+} from "../types";
+import { generateId } from "../utils/time";
 import type { ShowToast } from "./useToast";
 
 const MAX_HEADCOUNT = 20;
@@ -62,5 +70,47 @@ export function useSettingsActions({
     }));
   };
 
-  return { updateSettings, updateHalfDayConfig, updateHeadcount };
+  const updateRole = (roleId: string, patch: Partial<Role>): void => {
+    setDb((prev) => ({
+      ...prev,
+      roles: prev.roles.map((r) => (r.id === roleId ? { ...r, ...patch } : r)),
+    }));
+  };
+
+  const addShiftTemplate = (template: Omit<ShiftTemplate, "id">): void => {
+    const trimmedName = template.name.trim();
+    if (!trimmedName) {
+      showToast("Veuillez saisir un nom pour le modèle de shift.", "error");
+      return;
+    }
+    const created: ShiftTemplate = {
+      ...template,
+      id: generateId("tpl"),
+      name: trimmedName,
+    };
+    setDb((prev) => ({
+      ...prev,
+      shiftTemplates: [...(prev.shiftTemplates ?? []), created],
+    }));
+    showToast(`Modèle « ${trimmedName} » enregistré.`);
+  };
+
+  const deleteShiftTemplate = (templateId: string): void => {
+    setDb((prev) => ({
+      ...prev,
+      shiftTemplates: (prev.shiftTemplates ?? []).filter(
+        (t) => t.id !== templateId,
+      ),
+    }));
+    showToast("Modèle de shift supprimé.", "info");
+  };
+
+  return {
+    updateSettings,
+    updateHalfDayConfig,
+    updateHeadcount,
+    updateRole,
+    addShiftTemplate,
+    deleteShiftTemplate,
+  };
 }

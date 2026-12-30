@@ -19,6 +19,7 @@ export const DEFAULT_ROLES: Role[] = [
     department: "SALLE",
     color: "#6366F1",
     sortOrder: 1,
+    isManager: true,
   },
   {
     id: "barman",
@@ -48,6 +49,7 @@ export const DEFAULT_ROLES: Role[] = [
     department: "CUISINE",
     color: "#EF4444",
     sortOrder: 5,
+    isManager: true,
   },
   {
     id: "chef_de_partie",
@@ -151,6 +153,10 @@ export const DEFAULT_SETTINGS: Settings = {
   operationMode: "COUPURE",
   enableDailyRestRule: false,
   minDailyRestHours: 11,
+  enableDailyAmplitudeRule: false,
+  maxDailyAmplitudeHours: 13,
+  enableMealBreak: true,
+  defaultBreakMinutes: 30,
   minWeeklyRestDays: 2,
   requireConsecutiveRestDays: false,
   defaultMidiStart: "10:30",

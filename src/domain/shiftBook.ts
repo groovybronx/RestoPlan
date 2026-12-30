@@ -26,24 +26,28 @@ function removeValue(list: number[], value: number): void {
 export class ShiftBook {
   readonly shifts: Shift[];
   private readonly weekDateSet: ReadonlySet<string>;
+  private readonly durationFn: (shift: Shift) => number;
   private readonly durations: number[] = [];
   private readonly byEmployee = new Map<string, number[]>();
   private readonly bySlot = new Map<string, number[]>();
   private readonly assigned = new Map<string, number>();
 
-  constructor(shifts: Shift[], weekDateSet: ReadonlySet<string>) {
+  constructor(
+    shifts: Shift[],
+    weekDateSet: ReadonlySet<string>,
+    durationFn?: (shift: Shift) => number,
+  ) {
     this.shifts = shifts;
     this.weekDateSet = weekDateSet;
+    this.durationFn =
+      durationFn ?? ((s) => calculateDurationHours(s.startTime, s.endTime));
     shifts.forEach((shift, idx) => {
       this.index(shift, idx);
     });
   }
 
   private index(shift: Shift, idx: number): void {
-    this.durations[idx] = calculateDurationHours(
-      shift.startTime,
-      shift.endTime,
-    );
+    this.durations[idx] = this.durationFn(shift);
     this.attachEmployee(shift.employeeId, shift.date, shift.service, idx);
     if (shift.status === "WORKED") {
       const key = `${shift.date}|${shift.service}|${shift.roleId}`;
