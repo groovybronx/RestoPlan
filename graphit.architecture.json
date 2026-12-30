@@ -1,0 +1,74 @@
+{
+  "$schema": "https://raw.githubusercontent.com/magic5644/Graph-It-Live/main/schemas/architecture.schema.json",
+  "elements": {
+    "types": { "path": "src/types.ts" },
+    "utils": { "path": ["src/utils/**", "!src/utils/__tests__/**"] },
+    "data": { "path": "src/data/**" },
+    "domain": { "path": ["src/domain/**", "!src/domain/__tests__/**"] },
+    "storage": { "path": ["src/storage/**", "!src/storage/__tests__/**"] },
+    "hooks": { "path": "src/hooks/**" },
+    "components": { "path": "src/components/**" },
+    "entry": { "path": ["src/main.tsx", "src/App.tsx"] },
+    "tests": { "path": "src/**/__tests__/**" }
+  },
+  "rules": [
+    {
+      "name": "types-are-leaf",
+      "from": "types",
+      "forbid": [
+        "utils",
+        "data",
+        "domain",
+        "storage",
+        "hooks",
+        "components",
+        "entry",
+        "tests"
+      ],
+      "severity": "error",
+      "reason": "src/types.ts is a pure leaf contract module and must not import higher layers."
+    },
+    {
+      "name": "utils-only-types",
+      "from": "utils",
+      "allowOnly": ["types"],
+      "severity": "error",
+      "reason": "src/utils/** must remain pure foundation helpers depending only on types."
+    },
+    {
+      "name": "data-no-upward-imports",
+      "from": "data",
+      "forbid": ["domain", "storage", "hooks", "components", "entry", "tests"],
+      "severity": "error",
+      "reason": "Seed data in src/data/** must not depend on domain, storage, hooks, or UI."
+    },
+    {
+      "name": "domain-pure",
+      "from": "domain",
+      "forbid": ["storage", "hooks", "components", "entry", "tests"],
+      "severity": "error",
+      "reason": "src/domain/** contains pure business logic and must never import React UI, hooks, or storage."
+    },
+    {
+      "name": "storage-no-ui-or-domain",
+      "from": "storage",
+      "forbid": ["domain", "hooks", "components", "entry", "tests"],
+      "severity": "error",
+      "reason": "src/storage/** owns persistence and serialization; it must not depend on domain, hooks, or UI."
+    },
+    {
+      "name": "hooks-no-ui",
+      "from": "hooks",
+      "forbid": ["components", "entry", "tests"],
+      "severity": "error",
+      "reason": "src/hooks/** orchestrates state and actions without importing UI components or App.tsx."
+    },
+    {
+      "name": "components-no-storage-or-entry",
+      "from": "components",
+      "forbid": ["storage", "entry", "tests"],
+      "severity": "error",
+      "reason": "UI components should access persistence through hooks/App, not directly from src/storage/**."
+    }
+  ]
+}
