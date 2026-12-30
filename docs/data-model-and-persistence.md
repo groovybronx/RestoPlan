@@ -4,27 +4,31 @@ All user data stays locally in the browser using **Dexie.js (IndexedDB)** with n
 
 ## Core Collections (`src/types.ts`)
 
-| Collection         | Type                                | Key Fields                                                                                                                                        |
-| ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `settings`         | `Settings`                          | `id`, `restaurantName`, `operationMode` (`COUPURE`, `CONTINU`, `MIXTE`), rest rules, `scheduleConfig`                                             |
-| `roles`            | `Role[]`                            | `id`, `name`, `department` (`SALLE`, `CUISINE`), `color`, `sortOrder`                                                                             |
-| `employees`        | `Employee[]`                        | `id`, `firstName`, `lastName`, `status` (`CONTRACT`, `EXTRA`), `weeklyContractHours`, hour caps, ranked `skills`, `active`                        |
-| `shifts`           | `Shift[]`                           | `id`, `weekKey`, `date`, `service` (`MIDI`, `SOIR`), `employeeId`, `roleId`, `department`, `startTime`, `endTime`, `status`, `isAutoFilledExtra?` |
-| `absences`         | `Absence[]`                         | `id`, `employeeId`, `type` (`CONGE_PAYE`, `MALADIE`, `REPOS_EXC`), `startDate`, `endDate`, `note?`                                                |
-| `unavailabilities` | `RecurringUnavailability[]`         | `id`, `employeeId`, `dayOfWeek` (`0`..`6`), `service` (`MIDI`, `SOIR`), `note?`                                                                   |
-| `lockedDates`      | `string[]` (optional on `Database`) | ISO date strings (`YYYY-MM-DD`) locked against edits and drops                                                                                    |
-| `publishedWeeks`   | `string[]` (optional on `Database`) | ISO Monday week keys (`YYYY-MM-DD`) published and strictly locked                                                                                 |
+| Collection       | Type                                       | Key Fields                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settings`       | `Settings`                                 | `id`, `restaurantName`, `operationMode` (`COUPURE`, `CONTINU`, `MIXTE`), `enableDailyRestRule`, `minDailyRestHours`, `enableDailyAmplitudeRule`, `maxDailyAmplitudeHours`, `enableMealBreak`, `defaultBreakMinutes`, `minWeeklyRestDays`, `requireConsecutiveRestDays`, default service hours, `scheduleConfig` |
+| `roles`          | `Role[]`                                   | `id`, `name`, `department` (`SALLE`, `CUISINE`), `color`, `sortOrder`, `isManager?`                                                                                                                                                                                                                             |
+| `employees`      | `Employee[]`                               | `id`, `firstName`, `lastName`, `status` (`CONTRACT`, `EXTRA`), `weeklyContractHours`, `maxHoursPerDay`, `maxHoursPerWeek`, ranked `skills`, `fixedRestDays?` (`0` = Monday .. `6` = Sunday), `active`                                                                                                           |
+| `shifts`         | `Shift[]`                                  | `id`, `weekKey`, `date`, `service` (`MIDI`, `SOIR`), `employeeId`, `roleId`, `department`, `startTime`, `endTime`, `breakMinutes?`, `status` (`WORKED`, `REST`, `CP`, `AM`), `isAutoFilledExtra?`                                                                                                               |
+| `absences`       | `Absence[]`                                | `id`, `employeeId`, `type` (`CONGE_PAYE`, `MALADIE`, `REPOS_EXC`), `startDate`, `endDate`, `note?`                                                                                                                                                                                                              |
+| `shiftTemplates` | `ShiftTemplate[]` (optional on `Database`) | `id`, `name`, `service` (`MIDI`, `SOIR`), `roleId?`, `startTime`, `endTime`, `breakMinutes?`                                                                                                                                                                                                                    |
+| `lockedDates`    | `string[]` (optional on `Database`)        | ISO date strings (`YYYY-MM-DD`) locked against edits and drops                                                                                                                                                                                                                                                  |
+| `publishedWeeks` | `string[]` (optional on `Database`)        | ISO Monday week keys (`YYYY-MM-DD`) published and strictly locked                                                                                                                                                                                                                                               |
 
 ## IndexedDB Schema (`src/storage/database.ts`)
 
-- Database name: `restoplan_indexeddb` (Dexie `version(1)`).
-- Tables:
+- Database name: `restoplan_indexeddb` (Dexie `version(3)`).
+- Schema evolution:
+  - `version(1)`: initial tables (`settings`, `roles`, `employees`, `shifts`, `absences`, `unavailabilities`, `snapshots`, `meta`).
+  - `version(2)`: added `shiftTemplates`.
+  - `version(3)`: removed `unavailabilities` (`unavailabilities: null`), replaced by per-employee `fixedRestDays`.
+- Active tables in `version(3)`:
   - `settings` (`id`)
   - `roles` (`id, department, sortOrder`)
   - `employees` (`id, status, active`)
   - `shifts` (`id, weekKey, date, employeeId, roleId, [employeeId+date]`)
   - `absences` (`id, employeeId, startDate, endDate, type`)
-  - `unavailabilities` (`id, employeeId, dayOfWeek, service`)
+  - `shiftTemplates` (`id, name, service, roleId`)
   - `snapshots` (`id, createdAt`)
   - `meta` (`key`)
 - Metadata keys stored in `meta`:
@@ -32,13 +36,13 @@ All user data stays locally in the browser using **Dexie.js (IndexedDB)** with n
   - `locked_dates`: JSON-serialized `string[]` of locked ISO dates.
   - `published_weeks`: JSON-serialized `string[]` of published week keys.
 
-Storing `locked_dates` and `published_weeks` inside `meta` preserves backwards compatibility without requiring a breaking IndexedDB schema migration.
+Storing `locked_dates` and `published_weeks` inside `meta` preserves backwards compatibility without requiring an extra schema migration. If either metadata entry is corrupted, `loadDatabaseAsync()` resets it safely to `[]` and returns a non-fatal user-facing `warning` instead of failing silently.
 
 ## Legacy Migration & Onboarding
 
 - On startup, `loadDatabaseAsync()` checks IndexedDB first.
 - If empty, it attempts a validated migration from legacy `localStorage` (`STORAGE_KEY`). Invalid legacy payloads are never overwritten silently; a user-facing warning is returned.
-- If no legacy data exists, `needsOnboarding: true` launches `OnboardingWizard` (3-step empty setup, JSON import, or optional demo dataset).
+- If no legacy data exists, `needsOnboarding: true` launches `OnboardingWizard` (3-step setup, JSON import, or optional demo dataset).
 
 ## Snapshots
 
@@ -47,8 +51,11 @@ Storing `locked_dates` and `published_weeks` inside `meta` preserves backwards c
 
 ## JSON Import / Export (`src/storage/importExport.ts`)
 
-- `validateDatabasePayload()` strictly validates object shapes, required IDs, `absence.type`, `settings` fields, and `lockedDates`/`publishedWeeks` string arrays.
-- Older JSON backups without `lockedDates` or `publishedWeeks` remain importable and default safely to empty arrays.
+- `EXPORT_SCHEMA_VERSION = 1`: `serializeDatabaseExport()` includes `schemaVersion` in every JSON export.
+  - Older unversioned exports are accepted as schema version `0`.
+  - Payloads with a higher `schemaVersion` than supported are rejected with an explicit upgrade message.
+- `validateDatabasePayload()` strictly validates object shapes, ISO dates, `HH:MM` times, required IDs, `absence.type`, `settings` fields (including configurable HCR rule toggles and thresholds), `shiftTemplates`, `fixedRestDays`, `breakMinutes`, and `lockedDates`/`publishedWeeks` string arrays.
+- Older JSON backups without `shiftTemplates`, `lockedDates`, or `publishedWeeks` remain importable and default safely to empty arrays.
 - Supported import modes:
-  - `merge`: merges collections by `id` and unions `lockedDates` / `publishedWeeks`.
+  - `merge`: merges collections by `id`, unions `lockedDates` / `publishedWeeks`, and uses `ImportMergeHints` (`settingsPatch`, `hasRoles`) so omitted optional sections do not overwrite customized local settings or roles with defaults.
   - `replace`: replaces the full database after taking a safety snapshot.

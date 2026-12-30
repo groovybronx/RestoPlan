@@ -4,10 +4,10 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 
 ## Table of Contents
 
-1. [Architecture & Dependency Flow](./architecture.md) — Layer boundaries, module map, hooks orchestration, and acyclic dependency diagram.
-2. [Data Model & Persistence](./data-model-and-persistence.md) — TypeScript contracts, Dexie IndexedDB schema, metadata flags (locks & publication), snapshots, and JSON import/export.
-3. [Scheduling, Rules & Analytics](./scheduling-and-rules.md) — Auto-scheduler, French HCR labour rules, absences, recurring unavailabilities, alerts, and strict drag-and-drop validation.
-4. [UI/UX, Views & Theming](./ui-ux-and-theming.md) — Sidebar navigation, unified top toolbar, Day/Week/Month views, unassigned-slot drag-and-drop, light/dark semantic tokens, accessibility, and printing.
+1. [Architecture & Dependency Flow](./architecture.md) — Layer boundaries, enforced Graph-It architecture rules, module map, hooks orchestration, and acyclic dependency diagram.
+2. [Data Model & Persistence](./data-model-and-persistence.md) — TypeScript contracts, Dexie IndexedDB schema (`v3`), shift templates, metadata flags (locks & publication), snapshots, and versioned JSON import/export.
+3. [Scheduling, Rules & Analytics](./scheduling-and-rules.md) — Auto-scheduler, configurable French HCR labour rules (rest, amplitude, meal breaks), absences, fixed rest days, smart candidate ranking, alerts, and strict drag-and-drop validation.
+4. [UI/UX, Views & Theming](./ui-ux-and-theming.md) — Sidebar navigation, unified top toolbar, Day/Week/Month views, Team/Settings/Onboarding views, shift templates, centralized design tokens (`tokens.css` / `palette.ts`), component recipes, accessibility, and printing.
 
 ## Quick Commands
 
@@ -16,7 +16,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 | `npm run dev`       | Start Vite dev server                                                |
 | `npm run typecheck` | Type-check with `tsc --noEmit`                                       |
 | `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                     |
-| `npm test`          | Run Vitest unit & invariant suite (`107` tests across `6` files)     |
+| `npm test`          | Run Vitest unit & invariant suite (`117` tests across `8` files)     |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle |
 
 ## Repository Conventions
@@ -24,4 +24,4 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 - **Strict TypeScript**: zero `any`; `unknown` only at untrusted I/O boundaries (JSON parsing) with immediate type-guard narrowing.
 - **No silent fallbacks**: persistence and validation errors surface explicitly through `StorageErrorBanner` and `ToastView`.
 - **Language**: code, comments, identifiers, docs, and commits in English; user-facing UI strings in French.
-- **Acyclic graph**: `src/types.ts` and `src/utils/time.ts` are pure leaf modules; `src/domain/` never imports React or storage code.
+- **Acyclic graph**: `src/types.ts`, `src/utils/time.ts`, and `src/styles/palette.ts` are pure leaf modules; `src/domain/` never imports React or storage code; layer rules are codified in `graphit.architecture.json`.

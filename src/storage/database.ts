@@ -1,8 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import {
-  buildDefaultShifts,
-  DEFAULT_EMPLOYEES,
-  DEFAULT_ROLES,
+  createEmptyDatabase,
   DEFAULT_SETTINGS,
   STORAGE_KEY,
 } from "../data/defaults";
@@ -100,30 +98,6 @@ function parseStringArrayMeta(raw: string | undefined): MetaArrayResult {
     console.error("Invalid string array in IndexedDB meta table:", error);
     return { values: [], corrupted: true };
   }
-}
-
-export function createEmptyDatabase(
-  settingsOverride?: Partial<Settings>,
-  rolesOverride?: Role[],
-  employeesOverride?: Employee[],
-): Database {
-  return {
-    settings: { ...DEFAULT_SETTINGS, ...settingsOverride },
-    roles: rolesOverride ?? DEFAULT_ROLES,
-    employees: employeesOverride ?? [],
-    shifts: [],
-    absences: [],
-  };
-}
-
-export function createDefaultDatabase(): Database {
-  return {
-    settings: DEFAULT_SETTINGS,
-    roles: DEFAULT_ROLES,
-    employees: DEFAULT_EMPLOYEES,
-    shifts: buildDefaultShifts(),
-    absences: [],
-  };
 }
 
 export async function isOnboardingCompleted(): Promise<boolean> {

@@ -5,7 +5,10 @@ import {
   parseImportJsonText,
   serializeDatabaseExport,
 } from "../importExport";
-import { createDefaultDatabase, createEmptyDatabase } from "../database";
+import {
+  createDefaultDatabase,
+  createEmptyDatabase,
+} from "../../data/defaults";
 
 describe("importExport", () => {
   it("preserves empty employees array when importing a fresh onboarded database", () => {

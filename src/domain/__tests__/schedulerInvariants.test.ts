@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultDatabase } from "../../storage/database";
+import { createDefaultDatabase } from "../../data/defaults";
 import type {
   Database,
   Employee,

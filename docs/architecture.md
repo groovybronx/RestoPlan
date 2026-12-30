@@ -4,14 +4,15 @@ RestoPlan keeps a strict, acyclic layered architecture with pure domain logic de
 
 ## Layer Map
 
-| Layer                 | Directory / Files                                                                                                                                      | Responsibility                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                          | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                    |
-| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningActions.ts`, `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts` | State hydration, Dexie persistence, undo/redo history, lock/publish guards, theme preference, toast feedback |
-| UI Components         | `src/components/*.tsx`                                                                                                                                 | Pure/memoized views, navigation shell, and accessible `<dialog>` modals/drawers                              |
-| Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `shiftBook.ts`                                                                               | Pure business logic for scheduling, labour rules, conflict detection, and shift export text                  |
-| Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                       | Dexie IndexedDB wrapper, legacy `localStorage` migration, rotating snapshots, strict JSON import/export      |
-| Pure Foundations      | `src/types.ts`, `src/utils/time.ts`                                                                                                                    | Shared types, calendar/date helpers, duration formatting, ISO week key & week number helpers                 |
+| Layer                 | Directory / Files                                                                                                                                      | Responsibility                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                          | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                                                       |
+| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningActions.ts`, `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts` | State hydration, Dexie persistence, undo/redo history, lock/publish guards, theme preference, toast feedback                                    |
+| UI Components         | `src/components/*.tsx`                                                                                                                                 | Pure/memoized views, navigation shell, and accessible `<dialog>` modals/drawers                                                                 |
+| Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `assignment.ts`, `shiftBook.ts`                                                              | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, conflict detection, and smart candidate ranking |
+| Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                       | Dexie IndexedDB (`v3`) wrapper, legacy `localStorage` migration, rotating snapshots, versioned strict JSON import/export                        |
+| Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                      | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, JS role palette, `.rp-*` recipes                                |
+| Pure Foundations      | `src/types.ts`, `src/utils/time.ts`                                                                                                                    | Shared types, calendar/date helpers, duration/meal-break/amplitude calculations, ISO week key & week number helpers                             |
 
 ## Dependency Diagram
 
@@ -26,27 +27,30 @@ flowchart TD
     subgraph UI["UI Components"]
         direction TB
         SHELL["AppSidebar + PeriodToolbar"]
-        VIEWS["DayTimelineView / PlanningByEmployeeView / PlanningByRoleView / MonthOverviewView"]
-        MODALS["ShiftModal / QuickAssignModal / EmployeeDetailDrawer / AlertsDrawer / ImportExportModal"]
+        VIEWS["Planning / DayTimeline / MonthOverview / Team / Stats / Settings"]
+        MODALS["ShiftModal / QuickAssignModal / EmployeeDetailDrawer / AlertsDrawer / ImportExportModal / OnboardingWizard"]
     end
 
     subgraph DOMAIN["Pure Domain"]
         direction TB
         SCHED["scheduler.ts"]
         ANA["analytics.ts"]
+        ASSIGN["assignment.ts"]
         ABS["absences.ts"]
+        BOOK["shiftBook.ts"]
     end
 
     subgraph STORAGE["Persistence"]
         direction TB
-        DB["database.ts (Dexie)"]
+        DB["database.ts (Dexie v3)"]
         IMP["importExport.ts"]
         DEF["data/defaults.ts"]
     end
 
-    subgraph CORE["Leaf Foundations"]
+    subgraph CORE["Leaf Foundations & Tokens"]
         direction TB
         TIME["utils/time.ts"]
+        PALETTE["styles/palette.ts"]
         TYPES["types.ts"]
     end
 
@@ -60,10 +64,17 @@ flowchart TD
     APP --> ANA
     VIEWS --> ABS
     VIEWS --> ANA
-    MODALS --> IMP
+    VIEWS --> PALETTE
+    MODALS --> ASSIGN
+    MODALS --> ABS
+    MODALS --> PALETTE
     SCHED --> ANA
     SCHED --> ABS
+    SCHED --> BOOK
+    ASSIGN --> ABS
+    ASSIGN --> TIME
     ANA --> ABS
+    BOOK --> TIME
     DB --> IMP
     DB --> DEF
     IMP --> DEF
@@ -73,6 +84,18 @@ flowchart TD
     DB --> TIME
     TIME --> TYPES
 ```
+
+## Enforced Architecture Rules (`graphit.architecture.json`)
+
+Layer boundaries are verified with `graph-it check-architecture` against `graphit.architecture.json` (0 cycles across 50 files / 151 import edges, 0 new violations; existing baseline exceptions are tracked in `graphit.architecture.baseline.json`):
+
+- `types-are-leaf`: `src/types.ts` cannot import any higher layer.
+- `utils-only-types`: `src/utils/**` may only depend on `src/types.ts`.
+- `data-no-upward-imports`: `src/data/**` cannot import domain, storage, hooks, or UI.
+- `domain-pure`: `src/domain/**` cannot import storage, hooks, components, or entry files (3 baseline exceptions for domain test fixtures importing `src/storage/database.ts`).
+- `storage-no-ui-or-domain`: `src/storage/**` cannot import domain, hooks, or UI.
+- `hooks-no-ui`: `src/hooks/**` cannot import UI components or `App.tsx`.
+- `components-no-storage-or-entry`: UI components should access persistence through hooks/`App.tsx` rather than importing `src/storage/**` directly (3 baseline exceptions: `ImportExportModal.tsx` and `OnboardingWizard.tsx`).
 
 ## Undo / Redo & Safety Guards
 

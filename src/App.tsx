@@ -28,7 +28,10 @@ import { useTeamActions } from "./hooks/useTeamActions";
 import { useTheme } from "./hooks/useTheme";
 import { useToast } from "./hooks/useToast";
 import { useUndoableDb } from "./hooks/useUndoableDb";
-import { serializeDatabaseExport } from "./storage/importExport";
+import {
+  parseImportJsonText,
+  serializeDatabaseExport,
+} from "./storage/importExport";
 import type {
   ActiveTab,
   Employee,
@@ -398,6 +401,7 @@ export default function App() {
             await loadDemoDatabase();
             showToast("Données de démonstration chargées.", "info");
           }}
+          onParseImportJson={parseImportJsonText}
           onImportJson={async (incoming) => {
             await importDatabase(incoming, "replace");
             showToast("Base importée avec succès.");
@@ -760,6 +764,7 @@ export default function App() {
           snapshots={snapshots}
           onClose={() => setShowImportExportModal(false)}
           onExportJson={handleExportJSON}
+          onParseImportJson={parseImportJsonText}
           onImportDatabase={async (incoming, mode, mergeHints) => {
             await importDatabase(incoming, mode, mergeHints);
             showToast(

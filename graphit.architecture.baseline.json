@@ -1,35 +1,4 @@
 {
   "version": 1,
-  "violations": [
-    {
-      "rule": "components-no-storage-or-entry",
-      "source": "src/components/ImportExportModal.tsx",
-      "target": "src/storage/importExport.ts"
-    },
-    {
-      "rule": "components-no-storage-or-entry",
-      "source": "src/components/OnboardingWizard.tsx",
-      "target": "src/storage/database.ts"
-    },
-    {
-      "rule": "components-no-storage-or-entry",
-      "source": "src/components/OnboardingWizard.tsx",
-      "target": "src/storage/importExport.ts"
-    },
-    {
-      "rule": "domain-pure",
-      "source": "src/domain/__tests__/analytics.test.ts",
-      "target": "src/storage/database.ts"
-    },
-    {
-      "rule": "domain-pure",
-      "source": "src/domain/__tests__/scheduler.test.ts",
-      "target": "src/storage/database.ts"
-    },
-    {
-      "rule": "domain-pure",
-      "source": "src/domain/__tests__/schedulerInvariants.test.ts",
-      "target": "src/storage/database.ts"
-    }
-  ]
+  "violations": []
 }
