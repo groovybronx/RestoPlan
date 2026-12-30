@@ -25,8 +25,6 @@ import type {
   WeekTemplate,
 } from "../types";
 import {
-  DAYS,
-  formatDateISO,
   getDayOfWeekIndex,
   getISOWeekKey,
   getMonthCalendarWeeks,
@@ -34,6 +32,7 @@ import {
   getMondayOfWeek,
   getWeekDates,
   parseISODate,
+  toDateInfo,
 } from "../utils/time";
 import { isWeekPublishedInDb } from "./usePlanningActions";
 
@@ -267,18 +266,10 @@ export function usePlanningDerivedState({
     [currentDate],
   );
 
-  const activeDateInfo = useMemo<DateInfo>(() => {
-    const dayOfWeek = getDayOfWeekIndex(currentDate);
-    return {
-      date: currentDate,
-      iso: formatDateISO(currentDate),
-      dayOfWeek,
-      label: DAYS[dayOfWeek].label,
-      short: DAYS[dayOfWeek].short,
-      dayNum: currentDate.getDate(),
-      monthShort: currentDate.toLocaleDateString("fr-FR", { month: "short" }),
-    };
-  }, [currentDate]);
+  const activeDateInfo = useMemo<DateInfo>(
+    () => toDateInfo(currentDate),
+    [currentDate],
+  );
 
   const periodDates = useMemo(
     () =>

@@ -1,3 +1,4 @@
+import { DEFAULT_TEMPLATE_COLOR } from "../data/defaults";
 import type {
   Database,
   DateInfo,
@@ -13,7 +14,7 @@ import type {
 } from "../types";
 import {
   addDays,
-  calculateEffectiveDurationHours,
+  calculateNetShiftHours,
   formatDateISO,
   generateId,
   getDayOfWeekIndex,
@@ -21,7 +22,6 @@ import {
   getISOWeekNumber,
   getMondayOfWeek,
   parseISODate,
-  resolveShiftBreakMinutes,
 } from "../utils/time";
 import { ABSENCE_TYPE_META, getEmployeeAbsenceForDate } from "./absences";
 import {
@@ -31,7 +31,7 @@ import {
 } from "./analytics";
 
 export const TEMPLATE_COLOR_PALETTE: readonly string[] = [
-  "#6366f1", // Indigo
+  DEFAULT_TEMPLATE_COLOR, // Indigo
   "#10b981", // Emerald
   "#f59e0b", // Amber
   "#ec4899", // Pink
@@ -41,7 +41,7 @@ export const TEMPLATE_COLOR_PALETTE: readonly string[] = [
   "#14b8a6", // Teal
 ];
 
-export const DEFAULT_TEMPLATE_COLOR = TEMPLATE_COLOR_PALETTE[0];
+export { DEFAULT_TEMPLATE_COLOR };
 
 export function templateSlotKey(
   dayOfWeek: number,
@@ -291,6 +291,45 @@ export function createWeekTemplateFromShifts(params: {
   return template;
 }
 
+interface TemplateWorkSummary {
+  totalHours: number;
+  totalSlots: number;
+  hoursByRole: Record<string, number>;
+}
+
+function summarizeTemplateWork(
+  template: WeekTemplate,
+  breakSettings: Pick<Settings, "enableMealBreak" | "defaultBreakMinutes">,
+  activeServices?: ServiceType[],
+  settings?: Settings,
+): TemplateWorkSummary {
+  let totalHours = 0;
+  let totalSlots = 0;
+  const hoursByRole: Record<string, number> = {};
+
+  for (const shift of template.shifts) {
+    if (shift.status !== "WORKED") continue;
+    if (activeServices && !activeServices.includes(shift.service)) continue;
+    if (
+      settings &&
+      !isTemplateSlotOpen(template, settings, shift.dayOfWeek, shift.service)
+    ) {
+      continue;
+    }
+    const h = calculateNetShiftHours(shift, breakSettings);
+    totalHours += h;
+    totalSlots += 1;
+    hoursByRole[shift.roleId] =
+      Math.round(((hoursByRole[shift.roleId] ?? 0) + h) * 10) / 10;
+  }
+
+  return {
+    totalHours: Math.round(totalHours * 10) / 10,
+    totalSlots,
+    hoursByRole,
+  };
+}
+
 /**
  * Computes total effective worked hours contained in a WeekTemplate.
  */
@@ -301,28 +340,12 @@ export function getWeekTemplateTotalHours(
   activeServices?: ServiceType[],
   settings?: Settings,
 ): number {
-  let total = 0;
-  for (const shift of template.shifts) {
-    if (shift.status !== "WORKED") continue;
-    if (activeServices && !activeServices.includes(shift.service)) continue;
-    if (
-      settings &&
-      !isTemplateSlotOpen(template, settings, shift.dayOfWeek, shift.service)
-    ) {
-      continue;
-    }
-    const breakMinutes = resolveShiftBreakMinutes(
-      shift.breakMinutes,
-      enableMealBreak,
-      defaultBreakMinutes,
-    );
-    total += calculateEffectiveDurationHours(
-      shift.startTime,
-      shift.endTime,
-      breakMinutes,
-    );
-  }
-  return Math.round(total * 10) / 10;
+  return summarizeTemplateWork(
+    template,
+    { enableMealBreak, defaultBreakMinutes },
+    activeServices,
+    settings,
+  ).totalHours;
 }
 
 export interface SkippedAbsenceEntry {
@@ -637,40 +660,16 @@ export function computeAnnualForecast(
       );
       const isPublished = publishedSet.has(weekKey);
 
-      let neededHours = 0;
-      let neededSlotsCount = 0;
-      const hoursByRole: Record<string, number> = {};
-
-      for (const shift of template.shifts) {
-        if (shift.status !== "WORKED") continue;
-        if (!activeServices.includes(shift.service)) continue;
-        if (
-          !isTemplateSlotOpen(
-            template,
-            db.settings,
-            shift.dayOfWeek,
-            shift.service,
-          )
-        ) {
-          continue;
-        }
-        const breakMinutes = resolveShiftBreakMinutes(
-          shift.breakMinutes,
-          db.settings.enableMealBreak,
-          db.settings.defaultBreakMinutes,
-        );
-        const h = calculateEffectiveDurationHours(
-          shift.startTime,
-          shift.endTime,
-          breakMinutes,
-        );
-        neededHours += h;
-        neededSlotsCount += 1;
-        hoursByRole[shift.roleId] =
-          Math.round(((hoursByRole[shift.roleId] ?? 0) + h) * 10) / 10;
-      }
-
-      neededHours = Math.round(neededHours * 10) / 10;
+      const {
+        totalHours: neededHours,
+        totalSlots: neededSlotsCount,
+        hoursByRole,
+      } = summarizeTemplateWork(
+        template,
+        db.settings,
+        activeServices,
+        db.settings,
+      );
       const deltaHours =
         Math.round((neededHours - contractCapacityPerWeek) * 10) / 10;
 

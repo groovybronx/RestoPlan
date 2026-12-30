@@ -1,9 +1,13 @@
-import { Edit3, ShieldCheck, Trash2 } from "lucide-react";
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type { Employee, RolesMap } from "../../types";
-import { DAYS, formatHours } from "../../utils/time";
+import { formatHours } from "../../utils/time";
+import { EmployeeStatusBadge } from "../EmployeeStatusBadge";
 import {
-  formatSignedHours,
+  ContractDeltaBadge,
+  EmployeeRowActions,
+  FixedRestDaysPills,
+} from "./TeamMemberParts";
+import {
   getContractDelta,
   getEmployeePrimaryRole,
   isEmployeeManager,
@@ -64,21 +68,7 @@ export function TeamTable({
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="flex flex-wrap items-center gap-1">
-                      {emp.status === "EXTRA" ? (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                          EXTRA
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-                          {emp.weeklyContractHours}h
-                        </span>
-                      )}
-                      {manager && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-800 dark:text-indigo-300">
-                          <ShieldCheck className="w-3 h-3" />
-                          Resp.
-                        </span>
-                      )}
+                      <EmployeeStatusBadge employee={emp} isManager={manager} />
                     </div>
                   </td>
                   <td className="py-2.5 px-3">
@@ -109,17 +99,10 @@ export function TeamTable({
                       </span>
                     )}
                     {delta !== null && (
-                      <span
-                        className={`ml-1.5 text-[11px] font-semibold ${
-                          delta > 0
-                            ? "text-amber-700 dark:text-amber-300"
-                            : delta < 0
-                              ? "text-sky-700 dark:text-sky-300"
-                              : "text-emerald-700 dark:text-emerald-300"
-                        }`}
-                      >
-                        {formatSignedHours(delta)}
-                      </span>
+                      <ContractDeltaBadge
+                        delta={delta}
+                        className="ml-1.5 text-[11px]"
+                      />
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-[11px] text-fg-muted">
@@ -128,38 +111,19 @@ export function TeamTable({
                   <td className="py-2.5 px-3">
                     {emp.fixedRestDays && emp.fixedRestDays.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
-                        {emp.fixedRestDays.map((dayIdx) => (
-                          <span
-                            key={dayIdx}
-                            className="px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 text-[10px] font-semibold"
-                          >
-                            {DAYS[dayIdx]?.short.slice(0, 2)}
-                          </span>
-                        ))}
+                        <FixedRestDaysPills fixedRestDays={emp.fixedRestDays} />
                       </div>
                     ) : (
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
                   <td className="py-2.5 px-4 text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onEditEmployee(emp)}
-                        aria-label={`Modifier ${emp.firstName} ${emp.lastName}`}
-                        className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteEmployee(emp.id)}
-                        aria-label={`Supprimer ${emp.firstName} ${emp.lastName}`}
-                        className="p-1.5 rounded-lg text-fg-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    <EmployeeRowActions
+                      employee={emp}
+                      onEdit={onEditEmployee}
+                      onDelete={onDeleteEmployee}
+                      iconSize="w-3.5 h-3.5"
+                    />
                   </td>
                 </tr>
               );

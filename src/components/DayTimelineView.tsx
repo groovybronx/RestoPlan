@@ -1,6 +1,6 @@
-import { Lock, LockOpen, Moon, Plus, Sun, Utensils, Wine } from "lucide-react";
+import { Lock, LockOpen, Moon, Plus, Sun } from "lucide-react";
 import { Fragment, memo, useMemo } from "react";
-import { FALLBACK_ROLE_COLOR } from "../styles/palette";
+import { FALLBACK_ROLE_COLOR, getRoleCardTintStyle } from "../styles/palette";
 import type {
   DateInfo,
   Department,
@@ -16,6 +16,10 @@ import {
   formatHoursHHMM,
   parseTimeToMinutes,
 } from "../utils/time";
+import { DepartmentSectionLabel } from "./planning/DepartmentSectionLabel";
+import { EmployeeIdentityButton } from "./planning/EmployeeIdentityButton";
+import { resolveDefaultService } from "./planning/employeeGridHelpers";
+import { PlanningModeToggle } from "./planning/PlanningModeToggle";
 
 interface DayTimelineViewProps {
   dateInfo: DateInfo;
@@ -78,16 +82,6 @@ function getShiftBarGeometry(
       (span / TOTAL_MINUTES) * 100,
     ),
   };
-}
-
-function getInitials(emp: Employee): string {
-  return `${emp.firstName.charAt(0)}${emp.lastName.charAt(0)}`.toUpperCase();
-}
-
-function getAvatarTone(department: Department): string {
-  return department === "CUISINE"
-    ? "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
-    : "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30";
 }
 
 export const DayTimelineView = memo(function DayTimelineView({
@@ -158,13 +152,12 @@ export const DayTimelineView = memo(function DayTimelineView({
     return (
       <Fragment key={department}>
         <div className="grid grid-cols-[200px_1fr_92px] bg-subtle border-b border-border">
-          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted flex items-center gap-1.5 sticky left-0 bg-subtle z-10 border-r border-border">
-            {department === "SALLE" ? (
-              <Wine className="w-3 h-3 text-sky-500" />
-            ) : (
-              <Utensils className="w-3 h-3 text-amber-500" />
-            )}
-            {title} · {employees.length}
+          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted flex items-center sticky left-0 bg-subtle z-10 border-r border-border">
+            <DepartmentSectionLabel
+              department={department}
+              label={title}
+              count={employees.length}
+            />
           </div>
           <div />
           <div className="border-l border-border" />
@@ -180,13 +173,10 @@ export const DayTimelineView = memo(function DayTimelineView({
             0,
           );
 
-          const defaultService: ServiceType =
-            activeServices.includes("MIDI") &&
-            !empShifts.some((s) => s.service === "MIDI")
-              ? "MIDI"
-              : activeServices.includes("SOIR")
-                ? "SOIR"
-                : (activeServices[0] ?? "MIDI");
+          const defaultService: ServiceType = resolveDefaultService(
+            activeServices,
+            empShifts,
+          );
 
           return (
             <div
@@ -194,29 +184,13 @@ export const DayTimelineView = memo(function DayTimelineView({
               className="grid grid-cols-[200px_1fr_92px] border-b border-border bg-surface hover:bg-hover/25 transition-colors min-h-[56px]"
             >
               {/* Employee column */}
-              <button
-                type="button"
+              <EmployeeIdentityButton
+                employee={emp}
+                department={department}
+                contractSuffix="/sem"
                 onClick={() => onOpenEmployeeDetail(emp.id)}
                 className="sticky left-0 z-10 bg-surface border-r border-border px-3 py-2 flex items-center gap-2.5 text-left hover:bg-hover transition-colors"
-              >
-                <div
-                  className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarTone(department)}`}
-                >
-                  {getInitials(emp)}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[12px] font-semibold text-fg truncate">
-                    {emp.firstName} {emp.lastName}
-                  </div>
-                  <div className="text-[10px] text-fg-muted">
-                    {emp.status === "EXTRA"
-                      ? "Extra"
-                      : emp.weeklyContractHours !== null
-                        ? `${emp.weeklyContractHours}h/sem`
-                        : "Contrat"}
-                  </div>
-                </div>
-              </button>
+              />
 
               {/* Timeline track */}
               <div
@@ -278,9 +252,10 @@ export const DayTimelineView = memo(function DayTimelineView({
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
-                          backgroundColor: `${color}26`,
-                          boxShadow: `inset 3.5px 0 0 ${color}`,
-                          borderColor: `${color}66`,
+                          ...getRoleCardTintStyle(color, {
+                            bgAlpha: "26",
+                            borderAlpha: "66",
+                          }),
                         }}
                         className="absolute top-2 bottom-2 rounded-md border px-2 py-1 text-left overflow-hidden flex flex-col justify-center hover:brightness-97 transition-all"
                         title={`${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"}`}
@@ -332,30 +307,10 @@ export const DayTimelineView = memo(function DayTimelineView({
           {/* Timeline header */}
           <div className="sticky top-0 z-20 grid grid-cols-[200px_1fr_92px] bg-surface border-b border-border">
             <div className="sticky left-0 z-30 bg-surface border-r border-border px-3 py-2 flex items-center justify-between">
-              <div className="flex items-center gap-3 text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => onPlanningModeChange("EMPLOYEE")}
-                  className={`font-semibold pb-1 border-b-2 ${
-                    planningMode === "EMPLOYEE"
-                      ? "text-fg border-blue-600"
-                      : "text-fg-muted border-transparent"
-                  }`}
-                >
-                  Employés
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onPlanningModeChange("ROLE")}
-                  className={`font-semibold pb-1 border-b-2 ${
-                    planningMode === "ROLE"
-                      ? "text-fg border-blue-600"
-                      : "text-fg-muted border-transparent"
-                  }`}
-                >
-                  Postes
-                </button>
-              </div>
+              <PlanningModeToggle
+                planningMode={planningMode}
+                onPlanningModeChange={onPlanningModeChange}
+              />
               <button
                 type="button"
                 disabled={isWeekPublished}

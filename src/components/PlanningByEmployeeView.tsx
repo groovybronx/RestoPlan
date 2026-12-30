@@ -12,7 +12,7 @@ import { Lock } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { validateShiftDrop } from "../domain/absences";
 import type { HalfDayConfigGetter } from "../domain/analytics";
-import { FALLBACK_ROLE_COLOR } from "../styles/palette";
+import { FALLBACK_ROLE_COLOR, getRoleCardTintStyle } from "../styles/palette";
 import type {
   Database,
   DateInfo,
@@ -280,10 +280,10 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
       <DragOverlay dropAnimation={null}>
         {activeDrag?.kind === "shift" && (
           <div
-            style={{
-              backgroundColor: `${rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ROLE_COLOR}33`,
-              boxShadow: `inset 3.5px 0 0 ${rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ROLE_COLOR}`,
-            }}
+            style={getRoleCardTintStyle(
+              rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ROLE_COLOR,
+              { bgAlpha: "33" },
+            )}
             className="rounded-md border border-blue-500/60 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-fg pointer-events-none"
           >
             {activeDrag.shift.startTime} - {activeDrag.shift.endTime} ·{" "}

@@ -1,4 +1,11 @@
-import type { CalendarWeek, DateInfo, DayInfo } from "../types";
+import type {
+  CalendarWeek,
+  DateInfo,
+  DayInfo,
+  OperationMode,
+  ServiceType,
+  Settings,
+} from "../types";
 
 export const DAYS: DayInfo[] = [
   { index: 0, label: "Lundi", short: "Lun" },
@@ -53,36 +60,35 @@ export function getISOWeekKey(date: Date): string {
   return formatDateISO(getMondayOfWeek(date));
 }
 
+export function toDateInfo(date: Date): DateInfo {
+  const dayOfWeek = getDayOfWeekIndex(date);
+  return {
+    date,
+    iso: formatDateISO(date),
+    dayOfWeek,
+    label: DAYS[dayOfWeek].label,
+    short: DAYS[dayOfWeek].short,
+    dayNum: date.getDate(),
+    monthShort: date.toLocaleDateString("fr-FR", { month: "short" }),
+  };
+}
+
 export function getWeekDates(mondayDate: Date): DateInfo[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = addDays(mondayDate, i);
-    return {
-      date: d,
-      iso: formatDateISO(d),
-      dayOfWeek: i,
-      label: DAYS[i].label,
-      short: DAYS[i].short,
-      dayNum: d.getDate(),
-      monthShort: d.toLocaleDateString("fr-FR", { month: "short" }),
-    };
-  });
+  return Array.from({ length: 7 }, (_, i) =>
+    toDateInfo(addDays(mondayDate, i)),
+  );
+}
+
+export function getWeekDateIsoSet(date: Date): Set<string> {
+  const monday = getMondayOfWeek(date);
+  return new Set(getWeekDates(monday).map((d) => d.iso));
 }
 
 export function getMonthDates(year: number, month: number): DateInfo[] {
   const lastDay = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: lastDay }, (_, i) => {
-    const d = new Date(year, month, i + 1);
-    const dayOfWeek = getDayOfWeekIndex(d);
-    return {
-      date: d,
-      iso: formatDateISO(d),
-      dayOfWeek,
-      label: DAYS[dayOfWeek].label,
-      short: DAYS[dayOfWeek].short,
-      dayNum: i + 1,
-      monthShort: d.toLocaleDateString("fr-FR", { month: "short" }),
-    };
-  });
+  return Array.from({ length: lastDay }, (_, i) =>
+    toDateInfo(new Date(year, month, i + 1)),
+  );
 }
 
 export function getMonthCalendarWeeks(
@@ -116,16 +122,38 @@ export function parseTimeToMinutes(timeStr: string): number {
   return hours * 60 + minutes;
 }
 
-export function calculateDurationHours(
+function toNormalizedIntervalMinutes(
   startTime: string,
   endTime: string,
-): number {
+): { start: number; end: number } {
   const start = parseTimeToMinutes(startTime);
   let end = parseTimeToMinutes(endTime);
   if (end <= start) {
     end += 24 * 60; // Crosses midnight (e.g., 18:00 -> 00:00 = 6h)
   }
+  return { start, end };
+}
+
+export function calculateDurationHours(
+  startTime: string,
+  endTime: string,
+): number {
+  const { start, end } = toNormalizedIntervalMinutes(startTime, endTime);
   return Math.round(((end - start) / 60) * 100) / 100;
+}
+
+/** Calculates rest minutes between a SOIR shift and the next day's MIDI shift. */
+export function calculateRestMinutesBetweenShifts(
+  soirStart: string,
+  soirEnd: string,
+  nextMidiStart: string,
+): number {
+  const { end: normalizedEnd } = toNormalizedIntervalMinutes(
+    soirStart,
+    soirEnd,
+  );
+  const nextStart = parseTimeToMinutes(nextMidiStart) + 24 * 60;
+  return nextStart - normalizedEnd;
 }
 
 /** Resolves effective break minutes for a worked shift (per-shift override wins). */
@@ -149,16 +177,29 @@ export function calculateEffectiveDurationHours(
   endTime: string,
   breakMinutes: number,
 ): number {
-  const start = parseTimeToMinutes(startTime);
-  let end = parseTimeToMinutes(endTime);
-  if (end <= start) {
-    end += 24 * 60;
-  }
+  const { start, end } = toNormalizedIntervalMinutes(startTime, endTime);
   const safeBreak = Number.isFinite(breakMinutes)
     ? Math.max(0, breakMinutes)
     : 0;
   const netMinutes = Math.max(0, end - start - safeBreak);
   return Math.round((netMinutes / 60) * 100) / 100;
+}
+
+/** Calculates net worked hours for a shift/slot using meal-break settings. */
+export function calculateNetShiftHours(
+  shift: { startTime: string; endTime: string; breakMinutes?: number },
+  breakSettings: Pick<Settings, "enableMealBreak" | "defaultBreakMinutes">,
+): number {
+  const breakMinutes = resolveShiftBreakMinutes(
+    shift.breakMinutes,
+    breakSettings.enableMealBreak,
+    breakSettings.defaultBreakMinutes,
+  );
+  return calculateEffectiveDurationHours(
+    shift.startTime,
+    shift.endTime,
+    breakMinutes,
+  );
 }
 
 /** Calculates total daily amplitude in hours (first start to last end, breaks/splits included). */
@@ -169,11 +210,7 @@ export function calculateDailyAmplitudeHours(
   let earliestStart = Infinity;
   let latestEnd = -Infinity;
   for (const s of shifts) {
-    const start = parseTimeToMinutes(s.startTime);
-    let end = parseTimeToMinutes(s.endTime);
-    if (end <= start) {
-      end += 24 * 60;
-    }
+    const { start, end } = toNormalizedIntervalMinutes(s.startTime, s.endTime);
     if (start < earliestStart) earliestStart = start;
     if (end > latestEnd) latestEnd = end;
   }
@@ -181,6 +218,21 @@ export function calculateDailyAmplitudeHours(
     return 0;
   }
   return Math.round(((latestEnd - earliestStart) / 60) * 100) / 100;
+}
+
+/** Formats a service label accounting for continuous operation mode. */
+export function formatServiceLabel(
+  service: ServiceType,
+  operationMode?: OperationMode,
+  format: "full" | "short" = "full",
+): string {
+  if (service === "MIDI") {
+    if (operationMode === "CONTINU") {
+      return format === "short" ? "C" : "Continu";
+    }
+    return format === "short" ? "M" : "Midi";
+  }
+  return format === "short" ? "S" : "Soir";
 }
 
 export function formatHours(hours: number): string {

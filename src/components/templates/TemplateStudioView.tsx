@@ -45,7 +45,12 @@ import type {
   WeekTemplate,
   WeekTemplateShift,
 } from "../../types";
-import { DAYS, formatHours, generateId } from "../../utils/time";
+import {
+  DAYS,
+  formatHours,
+  formatServiceLabel,
+  generateId,
+} from "../../utils/time";
 import { TemplateShiftEditorModal } from "./TemplateShiftEditorModal";
 
 interface TemplateStudioViewProps {
@@ -636,7 +641,7 @@ export function TemplateStudioView({
                 onChange={(e) =>
                   updateSelected((tpl) => ({ ...tpl, name: e.target.value }))
                 }
-                className="h-9 px-3 rounded-lg bg-surface-2 border border-border text-sm font-bold text-fg focus:outline-none focus:ring-2 focus:ring-accent/40 w-56"
+                className="h-9 px-3 rounded-lg bg-subtle border border-border text-sm font-bold text-fg focus:outline-none focus:ring-2 focus:ring-accent/40 w-56"
               />
               <input
                 type="text"
@@ -649,7 +654,7 @@ export function TemplateStudioView({
                   }))
                 }
                 placeholder="Description (ex. Terrasse ouverte, 7j/7…)"
-                className="h-9 px-3 rounded-lg bg-surface-2 border border-border text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent/40 flex-1 min-w-[180px]"
+                className="h-9 px-3 rounded-lg bg-subtle border border-border text-xs text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-accent/40 flex-1 min-w-[180px]"
               />
               <div
                 className="flex items-center gap-1"
@@ -885,11 +890,10 @@ export function TemplateStudioView({
                               <Moon className="w-3.5 h-3.5 text-indigo-500" />
                             )}
                             <span>
-                              {srv === "MIDI"
-                                ? db.settings.operationMode === "CONTINU"
-                                  ? "Continu"
-                                  : "Midi"
-                                : "Soir"}
+                              {formatServiceLabel(
+                                srv,
+                                db.settings.operationMode,
+                              )}
                             </span>
                           </div>
                         </th>
@@ -946,6 +950,7 @@ export function TemplateStudioView({
           shift={editingShift}
           roles={db.roles}
           employees={db.employees}
+          operationMode={db.settings.operationMode}
           enableMealBreak={db.settings.enableMealBreak}
           defaultBreakMinutes={db.settings.defaultBreakMinutes}
           onSave={handleSaveEditedShift}

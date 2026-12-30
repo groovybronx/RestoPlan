@@ -2,6 +2,7 @@ import type {
   Database,
   DateInfo,
   Employee,
+  ExpectedShiftSlot,
   HalfDayConfig,
   Role,
   ServiceType,
@@ -10,13 +11,12 @@ import type {
 import {
   addDays,
   calculateDailyAmplitudeHours,
-  calculateEffectiveDurationHours,
+  calculateNetShiftHours,
+  calculateRestMinutesBetweenShifts,
   formatDateISO,
   generateId,
   getWeekDates,
   parseISODate,
-  parseTimeToMinutes,
-  resolveShiftBreakMinutes,
 } from "../utils/time";
 import { isEmployeeBlockedOnSlot } from "./absences";
 import {
@@ -60,40 +60,32 @@ function getContractTarget(emp: Employee): number {
     : emp.maxHoursPerWeek;
 }
 
-function getRestMinutesBetweenSoirAndMidi(
-  soirStart: string,
-  soirEnd: string,
-  nextMidiStart: string,
-): number {
-  const startMin = parseTimeToMinutes(soirStart);
-  const endMin = parseTimeToMinutes(soirEnd);
-  const normalizedEnd = endMin <= startMin ? endMin + 1440 : endMin;
-  const nextStart = parseTimeToMinutes(nextMidiStart) + 1440;
-  return nextStart - normalizedEnd;
-}
-
 function getEffectiveShiftHours(db: Database, shift: Shift): number {
-  const breakMinutes = resolveShiftBreakMinutes(
-    shift.breakMinutes,
-    db.settings.enableMealBreak,
-    db.settings.defaultBreakMinutes,
-  );
-  return calculateEffectiveDurationHours(
-    shift.startTime,
-    shift.endTime,
-    breakMinutes,
-  );
+  return calculateNetShiftHours(shift, db.settings);
 }
 
 function getEffectiveSlotHours(db: Database, cfg: HalfDayConfig): number {
-  const breakMinutes = db.settings.enableMealBreak
-    ? db.settings.defaultBreakMinutes
-    : 0;
-  return calculateEffectiveDurationHours(
-    cfg.startTime,
-    cfg.endTime,
-    breakMinutes,
+  return calculateNetShiftHours(cfg, db.settings);
+}
+
+function resolveSlotTiming(
+  cfg: HalfDayConfig,
+  expectedSlot: ExpectedShiftSlot | undefined,
+  db: Database,
+): {
+  startTime: string;
+  endTime: string;
+  breakMinutes: number | undefined;
+  dur: number;
+} {
+  const startTime = expectedSlot?.startTime ?? cfg.startTime;
+  const endTime = expectedSlot?.endTime ?? cfg.endTime;
+  const breakMinutes = expectedSlot?.breakMinutes;
+  const dur = calculateNetShiftHours(
+    { startTime, endTime, breakMinutes },
+    db.settings,
   );
+  return { startTime, endTime, breakMinutes, dur };
 }
 
 function violatesDailyAmplitudeRule(
@@ -134,7 +126,7 @@ function violatesDailyRestRule(
     const prevSoir = book.findWorked(employeeId, prevDateIso, "SOIR");
     if (
       prevSoir &&
-      getRestMinutesBetweenSoirAndMidi(
+      calculateRestMinutesBetweenShifts(
         prevSoir.startTime,
         prevSoir.endTime,
         startTime,
@@ -149,14 +141,57 @@ function violatesDailyRestRule(
     const nextMidi = book.findWorked(employeeId, nextDateIso, "MIDI");
     if (
       nextMidi &&
-      getRestMinutesBetweenSoirAndMidi(startTime, endTime, nextMidi.startTime) <
-        minRestMinutes
+      calculateRestMinutesBetweenShifts(
+        startTime,
+        endTime,
+        nextMidi.startTime,
+      ) < minRestMinutes
     ) {
       return true;
     }
   }
 
   return false;
+}
+
+function canEmployeeWorkSlotBase(
+  db: Database,
+  book: ShiftBook,
+  emp: Employee,
+  dObj: DateInfo,
+  service: ServiceType,
+  roleId: string,
+  startTime: string,
+  endTime: string,
+  slotDur: number,
+): boolean {
+  if (book.isBooked(emp.id, dObj.iso, service)) return false;
+  if (
+    isEmployeeBlockedOnSlot(
+      db.absences,
+      emp.id,
+      dObj.iso,
+      dObj.dayOfWeek,
+      emp.fixedRestDays,
+    )
+  ) {
+    return false;
+  }
+  if (!emp.skills.some((sk) => sk.roleId === roleId)) return false;
+  if (book.dailyHours(emp.id, dObj.iso) + slotDur > emp.maxHoursPerDay) {
+    return false;
+  }
+  if (
+    violatesDailyRestRule(db, book, emp.id, dObj, service, startTime, endTime)
+  ) {
+    return false;
+  }
+  if (
+    violatesDailyAmplitudeRule(db, book, emp.id, dObj.iso, startTime, endTime)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function buildWorkedSlotIndices(
@@ -494,70 +529,28 @@ export function fillGapsWithExtras(
           : [];
 
         while (assigned < needed) {
-          const nextExpected = expectedSlots[assigned];
-          const slotStart = nextExpected?.startTime ?? cfg.startTime;
-          const slotEnd = nextExpected?.endTime ?? cfg.endTime;
-          const slotBreak = nextExpected?.breakMinutes;
-          const slotDur = calculateEffectiveDurationHours(
-            slotStart,
-            slotEnd,
-            resolveShiftBreakMinutes(
-              slotBreak,
-              db.settings.enableMealBreak,
-              db.settings.defaultBreakMinutes,
-            ),
-          );
+          const {
+            startTime: slotStart,
+            endTime: slotEnd,
+            breakMinutes: slotBreak,
+            dur: slotDur,
+          } = resolveSlotTiming(cfg, expectedSlots[assigned], db);
           const candidates = extras
-            .filter((emp) => {
-              if (book.isBooked(emp.id, dObj.iso, srv)) return false;
-              if (
-                isEmployeeBlockedOnSlot(
-                  db.absences,
-                  emp.id,
-                  dObj.iso,
-                  dObj.dayOfWeek,
-                  emp.fixedRestDays,
-                )
-              ) {
-                return false;
-              }
-              if (!emp.skills.some((sk) => sk.roleId === role.id)) return false;
-              if (book.weeklyHours(emp.id) + slotDur > emp.maxHoursPerWeek) {
-                return false;
-              }
-              if (
-                book.dailyHours(emp.id, dObj.iso) + slotDur >
-                emp.maxHoursPerDay
-              ) {
-                return false;
-              }
-              if (
-                violatesDailyRestRule(
+            .filter(
+              (emp) =>
+                book.weeklyHours(emp.id) + slotDur <= emp.maxHoursPerWeek &&
+                canEmployeeWorkSlotBase(
                   db,
                   book,
-                  emp.id,
+                  emp,
                   dObj,
                   srv,
+                  role.id,
                   slotStart,
                   slotEnd,
-                )
-              ) {
-                return false;
-              }
-              if (
-                violatesDailyAmplitudeRule(
-                  db,
-                  book,
-                  emp.id,
-                  dObj.iso,
-                  slotStart,
-                  slotEnd,
-                )
-              ) {
-                return false;
-              }
-              return true;
-            })
+                  slotDur,
+                ),
+            )
             .sort((a, b) => {
               const pDiff =
                 getSkillPriority(a, role.id) - getSkillPriority(b, role.id);
@@ -691,19 +684,21 @@ export function autoPlanWeek(
     allowContractTopUp: boolean,
     ignoreReservedRest = false,
   ): boolean => {
-    if (book.isBooked(emp.id, req.dObj.iso, req.srv)) return false;
     if (
-      isEmployeeBlockedOnSlot(
-        db.absences,
-        emp.id,
-        req.dObj.iso,
-        req.dObj.dayOfWeek,
-        emp.fixedRestDays,
+      !canEmployeeWorkSlotBase(
+        db,
+        book,
+        emp,
+        req.dObj,
+        req.srv,
+        req.role.id,
+        req.cfg.startTime,
+        req.cfg.endTime,
+        req.dur,
       )
     ) {
       return false;
     }
-    if (!emp.skills.some((sk) => sk.roleId === req.role.id)) return false;
 
     const currentW = book.weeklyHours(emp.id);
     if (isExtra) {
@@ -723,37 +718,6 @@ export function autoPlanWeek(
       } else {
         if (currentW + req.dur > target) return false;
       }
-    }
-
-    if (book.dailyHours(emp.id, req.dObj.iso) + req.dur > emp.maxHoursPerDay) {
-      return false;
-    }
-
-    if (
-      violatesDailyRestRule(
-        db,
-        book,
-        emp.id,
-        req.dObj,
-        req.srv,
-        req.cfg.startTime,
-        req.cfg.endTime,
-      )
-    ) {
-      return false;
-    }
-
-    if (
-      violatesDailyAmplitudeRule(
-        db,
-        book,
-        emp.id,
-        req.dObj.iso,
-        req.cfg.startTime,
-        req.cfg.endTime,
-      )
-    ) {
-      return false;
     }
 
     if (!isExtra && requiredRestUnits > 0) {
@@ -821,23 +785,18 @@ export function autoPlanWeek(
       while (assigned < req.needed) {
         const nextExpected = expectedSlots[assigned];
         const effectiveReq: SlotRequirement = nextExpected
-          ? {
-              ...req,
-              cfg: {
-                ...req.cfg,
-                startTime: nextExpected.startTime,
-                endTime: nextExpected.endTime,
-              },
-              dur: calculateEffectiveDurationHours(
-                nextExpected.startTime,
-                nextExpected.endTime,
-                resolveShiftBreakMinutes(
-                  nextExpected.breakMinutes,
-                  db.settings.enableMealBreak,
-                  db.settings.defaultBreakMinutes,
-                ),
-              ),
-            }
+          ? (() => {
+              const resolved = resolveSlotTiming(req.cfg, nextExpected, db);
+              return {
+                ...req,
+                cfg: {
+                  ...req.cfg,
+                  startTime: resolved.startTime,
+                  endTime: resolved.endTime,
+                },
+                dur: resolved.dur,
+              };
+            })()
           : req;
         const candidates = pool
           .filter((emp) =>
@@ -957,44 +916,17 @@ export function autoPlanWeek(
 
         const dObj = dateInfoByIso.get(s.date);
         if (!dObj) return false;
-        if (book.isBooked(emp.id, s.date, s.service)) {
-          return false;
-        }
         if (
-          isEmployeeBlockedOnSlot(
-            db.absences,
-            emp.id,
-            s.date,
-            dObj.dayOfWeek,
-            emp.fixedRestDays,
-          )
-        ) {
-          return false;
-        }
-        if (book.dailyHours(emp.id, s.date) + dur > emp.maxHoursPerDay) {
-          return false;
-        }
-        if (
-          violatesDailyRestRule(
+          !canEmployeeWorkSlotBase(
             db,
             book,
-            emp.id,
+            emp,
             dObj,
             s.service,
+            s.roleId,
             s.startTime,
             s.endTime,
-          )
-        ) {
-          return false;
-        }
-        if (
-          violatesDailyAmplitudeRule(
-            db,
-            book,
-            emp.id,
-            s.date,
-            s.startTime,
-            s.endTime,
+            dur,
           )
         ) {
           return false;

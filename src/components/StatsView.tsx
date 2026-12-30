@@ -10,6 +10,8 @@ import type {
   ScheduleAnalytics,
 } from "../types";
 import { formatHours } from "../utils/time";
+import { EmployeeStatusBadge } from "./EmployeeStatusBadge";
+import { getEmployeePrimaryRole } from "./team/teamHelpers";
 
 interface StatsViewProps {
   periodMode: PeriodMode;
@@ -267,12 +269,7 @@ export const StatsView = memo(function StatsView({
                   contract !== null
                     ? Math.round((h - contract) * 10) / 10
                     : null;
-                const primaryRole = [...emp.skills].sort(
-                  (a, b) => a.priority - b.priority,
-                )[0];
-                const role = primaryRole
-                  ? rolesMap[primaryRole.roleId]
-                  : undefined;
+                const role = getEmployeePrimaryRole(emp, rolesMap);
                 const empAlertCount = analytics.alerts.filter(
                   (a) => a.employeeId === emp.id,
                 ).length;
@@ -302,9 +299,7 @@ export const StatsView = memo(function StatsView({
                     </td>
                     <td className="px-4 py-3">
                       {emp.status === "EXTRA" ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                          EXTRA
-                        </span>
+                        <EmployeeStatusBadge employee={emp} extraOnly />
                       ) : (
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                           Contrat

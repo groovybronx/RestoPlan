@@ -11,6 +11,7 @@ import type {
 import { addDays, formatDateISO, getMondayOfWeek } from "../utils/time";
 
 export const STORAGE_KEY = "restoplan_db_v2";
+export const DEFAULT_TEMPLATE_COLOR = "#6366f1";
 
 export const DEFAULT_ROLES: Role[] = [
   // Front of house (SALLE)
@@ -86,19 +87,19 @@ export const STATUS_META: Record<ShiftStatus, StatusMetaItem> = {
     label: "Repos (R)",
     short: "R",
     badge:
-      "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-600/30 dark:text-slate-300 dark:border-slate-500/40",
+      "bg-slate-200/90 text-slate-900 border-slate-400 border-l-[3.5px] border-l-slate-600 dark:bg-slate-700/70 dark:text-slate-100 dark:border-slate-500 dark:border-l-slate-300",
   },
   CP: {
     label: "Congés (CP)",
     short: "CP",
     badge:
-      "bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30",
+      "bg-fuchsia-100 text-fuchsia-950 border-fuchsia-400 border-l-[3.5px] border-l-fuchsia-600 dark:bg-fuchsia-500/25 dark:text-fuchsia-100 dark:border-fuchsia-400/50 dark:border-l-fuchsia-400",
   },
   AM: {
     label: "Maladie (AM)",
     short: "AM",
     badge:
-      "bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30",
+      "bg-rose-100 text-rose-950 border-rose-400 border-l-[3.5px] border-l-rose-600 dark:bg-rose-500/25 dark:text-rose-100 dark:border-rose-400/50 dark:border-l-rose-400",
   },
 };
 

@@ -1,3 +1,4 @@
+import { OperationModeSelector } from "../settings/OperationModeSelector";
 import type { OnboardingSettingsDraft } from "./onboardingHelpers";
 
 interface RestaurantStepProps {
@@ -7,12 +8,6 @@ interface RestaurantStepProps {
     value: OnboardingSettingsDraft[K],
   ) => void;
 }
-
-const OPERATION_MODES = [
-  { id: "COUPURE", label: "Coupure", desc: "Midi + Soir" },
-  { id: "CONTINU", label: "Continu", desc: "Service unique" },
-  { id: "MIXTE", label: "Mixte", desc: "Selon les jours" },
-] as const;
 
 export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
   return (
@@ -35,25 +30,10 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
         <label className="block text-xs font-medium text-fg-secondary mb-1.5">
           Mode de service
         </label>
-        <div className="grid grid-cols-3 gap-2">
-          {OPERATION_MODES.map((mode) => (
-            <button
-              type="button"
-              key={mode.id}
-              onClick={() => onChange("operationMode", mode.id)}
-              className={`p-3 rounded-xl border text-left transition-all ${
-                settings.operationMode === mode.id
-                  ? "bg-indigo-500/15 border-indigo-500 text-fg"
-                  : "bg-subtle border-border text-fg-muted hover:border-border-strong"
-              }`}
-            >
-              <div className="text-xs font-bold">{mode.label}</div>
-              <div className="text-[10px] text-fg-muted mt-0.5">
-                {mode.desc}
-              </div>
-            </button>
-          ))}
-        </div>
+        <OperationModeSelector
+          value={settings.operationMode}
+          onChange={(mode) => onChange("operationMode", mode)}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
