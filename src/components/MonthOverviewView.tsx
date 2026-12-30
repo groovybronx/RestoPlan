@@ -51,12 +51,12 @@ export function MonthOverviewView({
   };
 
   return (
-    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-      <div className="grid grid-cols-7 bg-slate-50 dark:bg-[#0B0F19] border-b border-slate-200 dark:border-slate-800">
+    <div className="rp-card overflow-hidden shadow-xl">
+      <div className="grid grid-cols-7 bg-subtle border-b border-border">
         {DAYS.map((d) => (
           <div
             key={d.index}
-            className="px-2 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-800 last:border-r-0"
+            className="px-2 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-fg-muted border-r border-border last:border-r-0"
           >
             {d.short}
           </div>
@@ -75,8 +75,8 @@ export function MonthOverviewView({
                 onClick={() => onSelectDate(dObj.date)}
                 className={`text-left p-2 min-h-[104px] flex flex-col justify-between transition-colors hover:bg-indigo-50/70 dark:hover:bg-indigo-950/25 ${
                   dObj.inCurrentMonth
-                    ? "bg-white dark:bg-[#111827]"
-                    : "bg-slate-50 dark:bg-[#0B0F19]/60 opacity-45"
+                    ? "bg-surface"
+                    : "bg-subtle/60 opacity-45"
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -84,7 +84,7 @@ export function MonthOverviewView({
                     className={`text-xs font-bold ${
                       dObj.iso === todayIso
                         ? "px-1.5 py-0.5 rounded bg-indigo-600 text-white"
-                        : "text-slate-600 dark:text-slate-300"
+                        : "text-fg-secondary"
                     }`}
                   >
                     {dObj.dayNum}
@@ -105,7 +105,7 @@ export function MonthOverviewView({
                       return (
                         <div
                           key={srv}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800/80"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-fg-muted border border-border/80"
                         >
                           {lbl} : Fermé
                         </div>

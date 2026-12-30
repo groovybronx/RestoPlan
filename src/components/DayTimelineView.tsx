@@ -1,5 +1,6 @@
 import { Lock, LockOpen, Moon, Plus, Sun, Utensils, Wine } from "lucide-react";
 import { Fragment, memo, useMemo } from "react";
+import { FALLBACK_ROLE_COLOR } from "../styles/palette";
 import type {
   DateInfo,
   Department,
@@ -156,8 +157,8 @@ export const DayTimelineView = memo(function DayTimelineView({
     if (employees.length === 0) return null;
     return (
       <Fragment key={department}>
-        <div className="grid grid-cols-[200px_1fr_92px] bg-[var(--rp-bg-subtle)] border-b border-[var(--rp-border)]">
-          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--rp-text-muted)] flex items-center gap-1.5 sticky left-0 bg-[var(--rp-bg-subtle)] z-10 border-r border-[var(--rp-border)]">
+        <div className="grid grid-cols-[200px_1fr_92px] bg-subtle border-b border-border">
+          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-fg-muted flex items-center gap-1.5 sticky left-0 bg-subtle z-10 border-r border-border">
             {department === "SALLE" ? (
               <Wine className="w-3 h-3 text-sky-500" />
             ) : (
@@ -166,7 +167,7 @@ export const DayTimelineView = memo(function DayTimelineView({
             {title} · {employees.length}
           </div>
           <div />
-          <div className="border-l border-[var(--rp-border)]" />
+          <div className="border-l border-border" />
         </div>
 
         {employees.map((emp) => {
@@ -190,13 +191,13 @@ export const DayTimelineView = memo(function DayTimelineView({
           return (
             <div
               key={emp.id}
-              className="grid grid-cols-[200px_1fr_92px] border-b border-[var(--rp-border)] bg-[var(--rp-bg-surface)] hover:bg-[var(--rp-bg-hover)]/25 transition-colors min-h-[56px]"
+              className="grid grid-cols-[200px_1fr_92px] border-b border-border bg-surface hover:bg-hover/25 transition-colors min-h-[56px]"
             >
               {/* Employee column */}
               <button
                 type="button"
                 onClick={() => onOpenEmployeeDetail(emp.id)}
-                className="sticky left-0 z-10 bg-[var(--rp-bg-surface)] border-r border-[var(--rp-border)] px-3 py-2 flex items-center gap-2.5 text-left hover:bg-[var(--rp-bg-hover)] transition-colors"
+                className="sticky left-0 z-10 bg-surface border-r border-border px-3 py-2 flex items-center gap-2.5 text-left hover:bg-hover transition-colors"
               >
                 <div
                   className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0 ${getAvatarTone(department)}`}
@@ -204,10 +205,10 @@ export const DayTimelineView = memo(function DayTimelineView({
                   {getInitials(emp)}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[12px] font-semibold text-[var(--rp-text-primary)] truncate">
+                  <div className="text-[12px] font-semibold text-fg truncate">
                     {emp.firstName} {emp.lastName}
                   </div>
-                  <div className="text-[10px] text-[var(--rp-text-muted)]">
+                  <div className="text-[10px] text-fg-muted">
                     {emp.status === "EXTRA"
                       ? "Extra"
                       : emp.weeklyContractHours !== null
@@ -238,7 +239,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                   {HOURS_AXIS.map((h) => (
                     <div
                       key={h}
-                      className="border-r border-[var(--rp-border)]/60 last:border-r-0"
+                      className="border-r border-border/60 last:border-r-0"
                     />
                   ))}
                 </div>
@@ -248,7 +249,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                   .filter((s) => s.status === "WORKED")
                   .map((shift) => {
                     const role = rolesMap[shift.roleId];
-                    const color = role?.color ?? "#64748B";
+                    const color = role?.color ?? FALLBACK_ROLE_COLOR;
                     const { leftPct, widthPct } = getShiftBarGeometry(
                       shift.startTime,
                       shift.endTime,
@@ -284,7 +285,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                         className="absolute top-2 bottom-2 rounded-md border px-2 py-1 text-left overflow-hidden flex flex-col justify-center hover:brightness-97 transition-all"
                         title={`${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"}`}
                       >
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-[var(--rp-text-primary)] truncate tabular-nums">
+                        <div className="flex items-center gap-1 text-[11px] font-bold text-fg truncate tabular-nums">
                           {shift.service === "MIDI" ? (
                             <Sun className="w-3 h-3 text-amber-500 shrink-0" />
                           ) : (
@@ -293,11 +294,11 @@ export const DayTimelineView = memo(function DayTimelineView({
                           <span className="truncate">
                             {shift.startTime} - {shift.endTime}
                           </span>
-                          <span className="text-[10px] font-medium text-[var(--rp-text-secondary)] ml-auto shrink-0">
+                          <span className="text-[10px] font-medium text-fg-secondary ml-auto shrink-0">
                             {formatHours(duration)}
                           </span>
                         </div>
-                        <div className="text-[10px] text-[var(--rp-text-secondary)] truncate">
+                        <div className="text-[10px] text-fg-secondary truncate">
                           {role?.name ?? "Poste"}
                         </div>
                       </button>
@@ -314,7 +315,7 @@ export const DayTimelineView = memo(function DayTimelineView({
               </div>
 
               {/* Right total */}
-              <div className="sticky right-0 z-10 bg-[var(--rp-bg-surface)] border-l border-[var(--rp-border)] px-3 py-2 flex items-center justify-end text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+              <div className="sticky right-0 z-10 bg-surface border-l border-border px-3 py-2 flex items-center justify-end text-[12px] font-bold text-fg tabular-nums">
                 {formatHoursHHMM(workedHours)}
               </div>
             </div>
@@ -325,20 +326,20 @@ export const DayTimelineView = memo(function DayTimelineView({
   };
 
   return (
-    <div className="bg-[var(--rp-bg-surface)] border border-[var(--rp-border)] rounded-xl overflow-hidden shadow-xs print-clean">
+    <div className="rp-grid-frame print-clean">
       <div className="overflow-auto max-h-[calc(100vh-120px)]">
         <div className="min-w-[1160px]">
           {/* Timeline header */}
-          <div className="sticky top-0 z-20 grid grid-cols-[200px_1fr_92px] bg-[var(--rp-bg-surface)] border-b border-[var(--rp-border)]">
-            <div className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-[var(--rp-border)] px-3 py-2 flex items-center justify-between">
+          <div className="sticky top-0 z-20 grid grid-cols-[200px_1fr_92px] bg-surface border-b border-border">
+            <div className="sticky left-0 z-30 bg-surface border-r border-border px-3 py-2 flex items-center justify-between">
               <div className="flex items-center gap-3 text-[12px]">
                 <button
                   type="button"
                   onClick={() => onPlanningModeChange("EMPLOYEE")}
                   className={`font-semibold pb-1 border-b-2 ${
                     planningMode === "EMPLOYEE"
-                      ? "text-[var(--rp-text-primary)] border-blue-600"
-                      : "text-[var(--rp-text-muted)] border-transparent"
+                      ? "text-fg border-blue-600"
+                      : "text-fg-muted border-transparent"
                   }`}
                 >
                   Employés
@@ -348,8 +349,8 @@ export const DayTimelineView = memo(function DayTimelineView({
                   onClick={() => onPlanningModeChange("ROLE")}
                   className={`font-semibold pb-1 border-b-2 ${
                     planningMode === "ROLE"
-                      ? "text-[var(--rp-text-primary)] border-blue-600"
-                      : "text-[var(--rp-text-muted)] border-transparent"
+                      ? "text-fg border-blue-600"
+                      : "text-fg-muted border-transparent"
                   }`}
                 >
                   Postes
@@ -374,7 +375,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                 className={`p-1 rounded transition-colors ${
                   isLocked
                     ? "text-amber-600 dark:text-amber-400"
-                    : "text-[var(--rp-text-muted)] hover:text-[var(--rp-text-primary)]"
+                    : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {isLocked ? (
@@ -389,14 +390,14 @@ export const DayTimelineView = memo(function DayTimelineView({
               {HOURS_AXIS.map((h) => (
                 <div
                   key={h}
-                  className="text-center text-[10px] font-semibold text-[var(--rp-text-muted)] py-2 border-r border-[var(--rp-border)]/60 last:border-r-0 tabular-nums"
+                  className="text-center text-[10px] font-semibold text-fg-muted py-2 border-r border-border/60 last:border-r-0 tabular-nums"
                 >
                   {formatAxisHour(h)}
                 </div>
               ))}
             </div>
 
-            <div className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-[var(--rp-border)] px-3 py-2 flex items-center justify-end text-[12px] font-semibold text-[var(--rp-text-primary)]">
+            <div className="sticky right-0 z-30 bg-surface border-l border-border px-3 py-2 flex items-center justify-end text-[12px] font-semibold text-fg">
               Total
             </div>
           </div>
@@ -405,25 +406,25 @@ export const DayTimelineView = memo(function DayTimelineView({
           {renderSection("Cuisine", "CUISINE", cuisineEmployees)}
 
           {/* Footer: hourly headcount */}
-          <div className="sticky bottom-0 z-20 grid grid-cols-[200px_1fr_92px] bg-[var(--rp-bg-surface)] border-t border-[var(--rp-border)]">
-            <div className="sticky left-0 z-30 bg-[var(--rp-bg-surface)] border-r border-[var(--rp-border)] px-3 py-2 text-[11px] font-semibold text-[var(--rp-text-primary)]">
+          <div className="sticky bottom-0 z-20 grid grid-cols-[200px_1fr_92px] bg-surface border-t border-border">
+            <div className="sticky left-0 z-30 bg-surface border-r border-border px-3 py-2 text-[11px] font-semibold text-fg">
               Effectif / heure
             </div>
             <div className="grid grid-cols-18 items-center">
               {hourlyHeadcount.map((count, idx) => (
                 <div
                   key={HOURS_AXIS[idx]}
-                  className={`text-center text-[10px] py-2 border-r border-[var(--rp-border)]/60 last:border-r-0 tabular-nums ${
+                  className={`text-center text-[10px] py-2 border-r border-border/60 last:border-r-0 tabular-nums ${
                     count > 0
                       ? "font-bold text-blue-600 dark:text-blue-400"
-                      : "text-[var(--rp-text-muted)]/50"
+                      : "text-fg-muted/50"
                   }`}
                 >
                   {count > 0 ? count : "·"}
                 </div>
               ))}
             </div>
-            <div className="sticky right-0 z-30 bg-[var(--rp-bg-surface)] border-l border-[var(--rp-border)] px-3 py-2 flex items-center justify-end text-[12px] font-bold text-[var(--rp-text-primary)] tabular-nums">
+            <div className="sticky right-0 z-30 bg-surface border-l border-border px-3 py-2 flex items-center justify-end text-[12px] font-bold text-fg tabular-nums">
               {formatHours(totalDayHours)}
             </div>
           </div>

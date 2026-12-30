@@ -14,7 +14,11 @@ export function StorageErrorBanner({
   return (
     <div
       role="alert"
-      className="fixed top-0 inset-x-0 z-[60] flex items-center gap-3 px-4 py-2.5 bg-rose-900/95 border-b border-rose-500/40 text-sm text-white no-print"
+      className="fixed top-0 inset-x-0 z-[60] flex items-center gap-3 px-4 py-2.5 border-b text-sm text-white no-print"
+      style={{
+        backgroundColor: "var(--rp-banner-error-bg)",
+        borderColor: "var(--rp-banner-error-border)",
+      }}
     >
       <AlertTriangle className="w-4 h-4 shrink-0 text-rose-300" />
       <span className="flex-1">{message}</span>

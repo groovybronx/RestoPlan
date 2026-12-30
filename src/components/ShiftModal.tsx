@@ -121,16 +121,16 @@ export function ShiftModal({
 
   return (
     <Modal onClose={onClose} titleId="shift-modal-title" variant="center">
-      <div className="w-full max-w-md bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md rp-modal-panel">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
             <h3
               id="shift-modal-title"
-              className="text-sm font-bold text-slate-900 dark:text-white"
+              className="text-sm font-bold text-fg"
             >
               {employee?.firstName} {employee?.lastName}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 capitalize">
+            <p className="text-xs text-fg-muted capitalize">
               {dLabel} ·{" "}
               {modal.service === "MIDI"
                 ? operationMode === "CONTINU"
@@ -142,7 +142,7 @@ export function ShiftModal({
           <button
             aria-label="Fermer"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-hover dark:hover:text-fg"
           >
             <X className="w-4 h-4" />
           </button>
@@ -158,7 +158,7 @@ export function ShiftModal({
                 className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
                   status === key
                     ? meta.badge
-                    : "bg-slate-50 dark:bg-[#0B0F19] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600"
+                    : "bg-subtle border-border text-fg-secondary hover:border-border-strong"
                 }`}
               >
                 {meta.label}
@@ -170,7 +170,7 @@ export function ShiftModal({
             <>
               {matchingTemplates.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                  <div className="text-[11px] font-medium text-fg-muted">
                     Modèles enregistrés
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -215,7 +215,7 @@ export function ShiftModal({
               <select
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl bg-subtle border border-border text-sm text-fg focus:outline-none focus:border-indigo-500"
               >
                 <optgroup label="SALLE">
                   {roles
@@ -242,19 +242,19 @@ export function ShiftModal({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full rp-input"
                 />
                 <input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white"
+                  className="w-full rp-input"
                 />
               </div>
               <div className="flex items-center justify-between gap-3">
                 <label
                   htmlFor="shift-break-minutes"
-                  className="text-xs text-slate-600 dark:text-slate-400"
+                  className="text-xs text-fg-muted"
                 >
                   Pause repas (min)
                 </label>
@@ -267,13 +267,13 @@ export function ShiftModal({
                   placeholder={`Défaut : ${enableMealBreak ? defaultBreakMinutes : 0}`}
                   value={breakInput}
                   onChange={(e) => setBreakInput(e.target.value)}
-                  className="w-36 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white text-right"
+                  className="w-36 px-3 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg text-right"
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                <p className="text-[11px] text-fg-muted">
                   Durée effective :{" "}
-                  <strong className="text-slate-900 dark:text-white">
+                  <strong className="text-fg">
                     {formatHours(
                       calculateEffectiveDurationHours(
                         startTime,
@@ -298,13 +298,13 @@ export function ShiftModal({
                 </button>
               </div>
               {showSaveTemplate && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0F19] border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-subtle border border-border">
                   <input
                     type="text"
                     placeholder="Ex: Midi Salle, Fermeture Bar"
                     value={templateName}
                     onChange={(e) => setTemplateName(e.target.value)}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                    className="flex-1 rp-input-sm"
                   />
                   <button
                     type="button"
@@ -330,7 +330,7 @@ export function ShiftModal({
             </>
           )}
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between pt-3 border-t border-border">
             {modal.existingShift ? (
               <button
                 type="button"
@@ -350,7 +350,7 @@ export function ShiftModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl text-xs font-medium text-fg-secondary hover:bg-hover"
               >
                 Annuler
               </button>
