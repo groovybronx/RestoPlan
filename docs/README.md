@@ -4,7 +4,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 
 ## Table of Contents
 
-1. [Architecture & Dependency Flow](./architecture.md) — Layer boundaries, enforced Graph-It architecture rules, module map, hooks orchestration, and acyclic dependency diagram.
+1. [Architecture & Technical Reference](../ARCHITECTURE.md) — Layer boundaries, project structure, enforced Graph-It architecture rules, hooks orchestration, and acyclic dependency diagram.
 2. [Data Model & Persistence](./data-model-and-persistence.md) — TypeScript contracts, Dexie IndexedDB schema (`v3`), shift templates, metadata flags (locks & publication), snapshots, and versioned JSON import/export.
 3. [Scheduling, Rules & Analytics](./scheduling-and-rules.md) — Auto-scheduler, configurable French HCR labour rules (rest, amplitude, meal breaks), absences, fixed rest days, smart candidate ranking, alerts, and strict drag-and-drop validation.
 4. [UI/UX, Views & Theming](./ui-ux-and-theming.md) — Sidebar navigation, unified top toolbar, Day/Week/Month views, Team/Settings/Onboarding views, shift templates, centralized design tokens (`tokens.css` / `palette.ts`), component recipes, accessibility, and printing.

@@ -9,11 +9,10 @@ RestoPlan is a local-first restaurant staff scheduling SPA (React 18, TypeScript
 Consult the local documentation before making architectural, persistence, scheduling, or UI changes:
 
 - [`docs/README.md`](./docs/README.md) — Documentation index, quick commands, and repository conventions.
-- [`docs/architecture.md`](./docs/architecture.md) — Layer boundaries, enforced Graph-It architecture rules (`graphit.architecture.json`), module map, hooks orchestration, and acyclic dependency flow.
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — Conceptual architecture reference: layer map, project structure, acyclic dependency flow, `graphit.architecture.json` rules, undo/redo guards, persistence, scheduling rules, and DnD.
 - [`docs/data-model-and-persistence.md`](./docs/data-model-and-persistence.md) — Core data model (`src/types.ts`), Dexie IndexedDB schema, shift templates, lock/publish metadata, rotating snapshots, and versioned JSON import/export.
 - [`docs/scheduling-and-rules.md`](./docs/scheduling-and-rules.md) — Auto-scheduler, configurable French HCR labour rules (daily/weekly rest, amplitude, meal breaks), absences, fixed rest days, smart candidate ranking, alerts, and drag-and-drop validation.
 - [`docs/ui-ux-and-theming.md`](./docs/ui-ux-and-theming.md) — Navigation shell, Day/Week/Month planning views, Team/Settings/Onboarding views, shift templates, centralized design tokens (`tokens.css` / `palette.ts`), accessibility, and printing.
-- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — Technical overview and project directory structure.
 
 ## Commands
 

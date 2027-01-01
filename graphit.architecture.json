@@ -6,8 +6,11 @@
     "data": { "path": "src/data/**" },
     "domain": { "path": ["src/domain/**", "!src/domain/__tests__/**"] },
     "storage": { "path": ["src/storage/**", "!src/storage/__tests__/**"] },
-    "hooks": { "path": "src/hooks/**" },
-    "components": { "path": "src/components/**" },
+    "styles": { "path": "src/styles/**" },
+    "hooks": { "path": ["src/hooks/**", "!src/hooks/__tests__/**"] },
+    "components": {
+      "path": ["src/components/**", "!src/components/__tests__/**"]
+    },
     "entry": { "path": ["src/main.tsx", "src/App.tsx"] },
     "tests": { "path": "src/**/__tests__/**" }
   },
@@ -17,6 +20,7 @@
       "from": "types",
       "forbid": [
         "utils",
+        "styles",
         "data",
         "domain",
         "storage",
@@ -36,25 +40,48 @@
       "reason": "src/utils/** must remain pure foundation helpers depending only on types."
     },
     {
+      "name": "styles-pure",
+      "from": "styles",
+      "forbid": [
+        "data",
+        "domain",
+        "storage",
+        "hooks",
+        "components",
+        "entry",
+        "tests"
+      ],
+      "severity": "error",
+      "reason": "src/styles/** contains pure design tokens and palette helpers and must not import higher layers."
+    },
+    {
       "name": "data-no-upward-imports",
       "from": "data",
-      "forbid": ["domain", "storage", "hooks", "components", "entry", "tests"],
+      "forbid": [
+        "styles",
+        "domain",
+        "storage",
+        "hooks",
+        "components",
+        "entry",
+        "tests"
+      ],
       "severity": "error",
-      "reason": "Seed data in src/data/** must not depend on domain, storage, hooks, or UI."
+      "reason": "Seed data in src/data/** must not depend on styles, domain, storage, hooks, or UI."
     },
     {
       "name": "domain-pure",
       "from": "domain",
-      "forbid": ["storage", "hooks", "components", "entry", "tests"],
+      "forbid": ["styles", "storage", "hooks", "components", "entry", "tests"],
       "severity": "error",
-      "reason": "src/domain/** contains pure business logic and must never import React UI, hooks, or storage."
+      "reason": "src/domain/** contains pure business logic and must never import styles, React UI, hooks, or storage."
     },
     {
       "name": "storage-no-ui-or-domain",
       "from": "storage",
-      "forbid": ["domain", "hooks", "components", "entry", "tests"],
+      "forbid": ["styles", "domain", "hooks", "components", "entry", "tests"],
       "severity": "error",
-      "reason": "src/storage/** owns persistence and serialization; it must not depend on domain, hooks, or UI."
+      "reason": "src/storage/** owns persistence and serialization; it must not depend on styles, domain, hooks, or UI."
     },
     {
       "name": "hooks-no-ui",
