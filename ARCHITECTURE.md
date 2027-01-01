@@ -91,6 +91,8 @@ src/
     ├── AlertsDrawer.tsx            # Active WARNING / ERROR schedule alerts
     ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) & snapshot manager
     ├── Modal.tsx / ConfirmDialog.tsx / StorageErrorBanner.tsx / ToastView.tsx
+    ├── ServiceIcon.tsx             # Shared MIDI/SOIR Sun/Moon icon using semantic tokens
+    ├── EmployeeStatusBadge.tsx     # Reusable CONTRACT / EXTRA status badge
     ├── planning/                   # PlanningByEmployeeView sub-components & pure grid helpers
     ├── templates/                  # TemplateStudioView (→ StudioPalette, StudioGrid, StudioToolbar), TemplateShiftEditorModal & AnnualSeasonsCalendar
     ├── week-templates/             # WeekTemplatesSidebar & WeekTemplatePreviewPanel
@@ -99,11 +101,16 @@ src/
     ├── settings/                   # SettingsView cards & sections
     ├── team/                       # TeamView toolbar, cards, table & pure filter/sort helpers
     └── __tests__/                  # Unit tests for extracted pure UI helper modules
+e2e/
+└── critical-flows.spec.ts          # 5 Playwright E2E tests (onboarding, undo, lock, nav, export)
+.github/
+└── workflows/
+    └── ci.yml                      # CI pipeline (typecheck, lint, test, build, Playwright E2E)
 ```
 
 ## 3. Dependency Flow
 
-The dependency graph is strictly acyclic. `src/types.ts`, `src/utils/time.ts`, and `src/styles/palette.ts` act as pure leaf foundations with no upward dependencies.
+The dependency graph is strictly acyclic. `src/types.ts`, `src/utils/{time,keys,labels,colors}.ts`, and `src/styles/palette.ts` act as pure leaf foundations with no upward dependencies.
 
 ```mermaid
 flowchart TD
@@ -116,13 +123,13 @@ flowchart TD
     subgraph UI["UI Components"]
         direction TB
         SHELL["AppSidebar + PeriodToolbar"]
-        VIEWS["Planning / DayTimeline / MonthOverview / Team / Stats / Settings"]
+        VIEWS["Planning / DayTimeline / MonthOverview / Team / Stats / Settings / Templates"]
         MODALS["ShiftModal / QuickAssignModal / EmployeeDetailDrawer / AlertsDrawer / ImportExportModal / OnboardingWizard"]
     end
 
     subgraph DOMAIN["Pure Domain"]
         direction TB
-        SCHED["scheduler.ts"]
+        SCHED["scheduler.ts (+ scheduler/)"]
         ANA["analytics.ts"]
         ASSIGN["assignment.ts"]
         ABS["absences.ts"]
@@ -133,7 +140,9 @@ flowchart TD
 
     subgraph STORAGE["Persistence"]
         direction TB
+        ADAPTER["storageAdapter.ts"]
         DB["database.ts (Dexie v4)"]
+        SCHEMAS["schemas.ts (Zod v4)"]
         IMP["importExport.ts"]
         DEF["data/defaults.ts"]
     end
@@ -141,6 +150,7 @@ flowchart TD
     subgraph CORE["Leaf Foundations & Tokens"]
         direction TB
         TIME["utils/time.ts"]
+        UTILS["utils/{keys,labels,colors}.ts"]
         PALETTE["styles/palette.ts"]
         TYPES["types.ts"]
     end
@@ -149,10 +159,11 @@ flowchart TD
     APP --> SHELL
     APP --> VIEWS
     APP --> MODALS
+    HOOKS --> ADAPTER
     HOOKS --> DB
     HOOKS --> IMP
     HOOKS --> SCHED
-    APP --> ANA
+    HOOKS --> ANA
     VIEWS --> ABS
     VIEWS --> ANA
     VIEWS --> TMPL
@@ -169,8 +180,10 @@ flowchart TD
     ANA --> ABS
     BOOK --> TIME
     TMPL --> TIME
+    DB --> ADAPTER
     DB --> IMP
     DB --> DEF
+    IMP --> SCHEMAS
     IMP --> DEF
     ABS --> TYPES
     ANA --> TIME
@@ -178,6 +191,8 @@ flowchart TD
     DB --> TIME
     DEF --> TIME
     TIME --> TYPES
+    UTILS --> TYPES
+    PALETTE --> UTILS
 ```
 
 ## 4. Enforced Architecture Rules (`graphit.architecture.json`)
@@ -196,21 +211,26 @@ Layer boundaries are codified in [`graphit.architecture.json`](./graphit.archite
 ## 5. Undo / Redo & Safety Guards
 
 - `src/hooks/useUndoableDb.ts` keeps an in-memory stack (`MAX_UNDO_LEVELS = 20`) supporting both `undo()` and `redo()` with reactive `canUndo` / `canRedo` flags.
-- Destructive actions (`autoPlanWeek`, employee deletion) require confirmation via `src/components/ConfirmDialog.tsx`.
-- `autoPlanWeek` creates an IndexedDB snapshot before replacing week shifts and cancels cleanly if the snapshot fails.
+- Destructive actions (`autoPlanWeek`, employee deletion, template/week replacements) require confirmation via `src/components/ConfirmDialog.tsx`.
+- `autoPlanWeek`, JSON imports, onboarding resets, and snapshot restores create an IndexedDB snapshot before mutating schedules and cancel cleanly if the snapshot fails.
+- **Strict locks (`lockedDates`, `publishedWeeks`)** block all edits (save, delete, drag-and-drop, bulk actions, and pin toggles).
+- **Shift-level pins (`Shift.isLocked`)** protect individual shifts (and auto-injected `fixedSchedule` entries) from `autoPlanWeek`, Phase 3 rebalancing, `copyPreviousWeekShifts`, and `applyWeekTemplateToWeek`, while still allowing manual edits.
 
 ## 6. Data Model (`src/types.ts`)
 
 All persisted application state lives in a single `Database` structure:
 
-| Collection       | Type              | Key Fields                                                                                              |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `settings`       | `Settings`        | `id`, `operationMode` (`COUPURE` / `CONTINU` / `MIXTE`), rest rules, `scheduleConfig`                   |
-| `roles`          | `Role[]`          | `id`, `name`, `department` (`SALLE` / `CUISINE`), `color`, `sortOrder`                                  |
-| `employees`      | `Employee[]`      | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `fixedSchedule?`, `active`           |
-| `shifts`         | `Shift[]`         | `id`, `weekKey`, `date`, `service` (`MIDI` / `SOIR`), `employeeId`, `roleId`, `breakMinutes?`, `status` |
-| `absences`       | `Absence[]`       | `id`, `employeeId`, `type` (`CONGE_PAYE` / `MALADIE` / `REPOS_EXC`), `startDate`, `endDate`, `note?`    |
-| `shiftTemplates` | `ShiftTemplate[]` | `id`, `name`, `service`, `roleId?`, `startTime`, `endTime`, `breakMinutes?`                             |
+| Collection       | Type                           | Key Fields                                                                                                                         |
+| ---------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `settings`       | `Settings`                     | `id`, `operationMode` (`COUPURE` / `CONTINU` / `MIXTE`), rest rules, `scheduleConfig`                                              |
+| `roles`          | `Role[]`                       | `id`, `name`, `department` (`SALLE` / `CUISINE`), `color`, `sortOrder`, `isManager?`, `updatedAt?`                                 |
+| `employees`      | `Employee[]`                   | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `fixedSchedule?`, `active`, `updatedAt?`                        |
+| `shifts`         | `Shift[]`                      | `id`, `weekKey`, `date`, `service` (`MIDI` / `SOIR`), `employeeId`, `roleId`, `breakMinutes?`, `status`, `isLocked?`, `updatedAt?` |
+| `absences`       | `Absence[]`                    | `id`, `employeeId`, `type` (`CONGE_PAYE` / `MALADIE` / `REPOS_EXC`), `startDate`, `endDate`, `note?`, `updatedAt?`                 |
+| `shiftTemplates` | `ShiftTemplate[]` (optional)   | `id`, `name`, `service`, `roleId?`, `startTime`, `endTime`, `breakMinutes?`, `updatedAt?`                                          |
+| `weekTemplates`  | `WeekTemplate[]` (optional)    | `id`, `name`, `isDefault`, `createdAt`, per-slot config & optional pre-assigned staff, `updatedAt?`                                |
+| `lockedDates`    | `string[]` (optional, in meta) | ISO date strings (`YYYY-MM-DD`) locked against edits and drops                                                                     |
+| `publishedWeeks` | `string[]` (optional, in meta) | ISO Monday week keys (`YYYY-MM-DD`) published and strictly locked                                                                  |
 
 ## 7. Persistence, Migration & Snapshots
 
@@ -224,11 +244,12 @@ Managed by [`src/storage/database.ts`](./src/storage/database.ts) and [`src/hook
 
 ## 8. JSON Import / Export
 
-Implemented in [`src/storage/importExport.ts`](./src/storage/importExport.ts) and exposed via [`src/components/ImportExportModal.tsx`](./src/components/ImportExportModal.tsx):
+Implemented in [`src/storage/importExport.ts`](./src/storage/importExport.ts) and [`src/storage/schemas.ts`](./src/storage/schemas.ts), exposed via [`src/components/ImportExportModal.tsx`](./src/components/ImportExportModal.tsx):
 
-- **Validation**: `parseImportJsonText()` parses JSON and verifies root object shape, array types, and required identifiers (`id`, `date` on shifts, `employeeId`/`startDate`/`endDate` on absences, `employeeId` on unavailabilities). Errors are surfaced explicitly to the user.
+- **Versioning**: `serializeDatabaseExport()` embeds `EXPORT_SCHEMA_VERSION = 1`. Legacy unversioned exports are read as schema version `0`; payloads with a higher `schemaVersion` than supported are rejected explicitly.
+- **Validation**: `parseImportJsonText()` delegates to `validateDatabasePayload()`, which validates payloads declaratively using **Zod v4** schemas (`databaseImportPayloadSchema`, `settingsPatchSchema`, `roleSchema`, `rawEmployeeSchema`, `shiftSchema`, `absenceSchema`, `shiftTemplateSchema`, `weekTemplateSchema`). Legacy `fixedRestDays` arrays are auto-migrated into `Employee.fixedSchedule.shifts` (`REST` entries), and missing `Shift.weekKey` values are computed from `date`. Errors are surfaced explicitly to the user.
 - **Modes**:
-  - `merge`: merges each collection by `id` (updates matching IDs, appends new ones, preserves existing records).
+  - `merge`: merges each collection by `id` (updates matching IDs, appends new ones, unions `lockedDates` / `publishedWeeks`, and uses `ImportMergeHints` so omitted optional sections do not overwrite customized local settings or roles).
   - `replace`: replaces the full database after creating a backup snapshot.
 
 ## 9. Absences, Fixed Rest Days & Scheduling Rules
@@ -256,16 +277,25 @@ Implemented in [`src/components/PlanningByEmployeeView.tsx`](./src/components/Pl
 
 ## 11. Testing Scope
 
-Automated unit and property-based invariant tests live alongside each layer in `__tests__/` directories:
+Automated unit and property-based invariant tests live alongside each layer in `__tests__/` directories (`npm test` runs `220` Vitest tests across `19` files):
 
 - `src/utils/__tests__/time.test.ts` — date, duration, meal break, and amplitude helpers.
+- `src/utils/__tests__/keys.test.ts` — composite slot key builders.
+- `src/utils/__tests__/labels.test.ts` — domain labels and ID prefixes.
+- `src/data/__tests__/defaults.test.ts` — default seed integrity.
 - `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, fixed rest days, and strict `validateShiftDrop` rules.
 - `src/domain/__tests__/analytics.test.ts` — hours, rest days, HCR alerts, and coverage metrics.
 - `src/domain/__tests__/assignment.test.ts` — smart candidate ranking (`rankCandidatesForSlot`).
+- `src/domain/__tests__/fixedSchedule.test.ts` — recurring weekly shift capture, preview, apply, and conflict rules.
 - `src/domain/__tests__/scheduler.test.ts` — `autoPlanWeek` and `fillGapsWithExtras` respecting blocked slots and HCR rules.
 - `src/domain/__tests__/schedulerInvariants.test.ts` — seeded property-based scheduling invariants.
 - `src/domain/__tests__/shiftBook.test.ts` — indexed shift ledger operations.
 - `src/domain/__tests__/weekTemplates.test.ts` — hybrid templates, default migration, week resolution, exact shift times, and annual capacity forecast.
-- `src/storage/__tests__/importExport.test.ts` — versioned JSON validation, `merge`, and `replace` semantics.
+- `src/storage/__tests__/database.test.ts` — storage type guards and database helpers.
+- `src/storage/__tests__/importExport.test.ts` — Zod-validated versioned JSON validation, `merge`, and `replace` semantics.
 - `src/hooks/__tests__/usePlanningDerivedState.test.ts` — derived period slices and slot shift input builder.
-- `src/components/__tests__/` — pure UI view helpers extracted from the modularized views.
+- `src/components/__tests__/` (`employeeDrawerHelpers`, `employeeGridHelpers`, `onboardingHelpers`, `teamHelpers`) — pure UI view helpers extracted from the modularized views.
+
+End-to-end tests (`npm run test:e2e`, `5` Playwright Chromium tests):
+
+- `e2e/critical-flows.spec.ts` — onboarding & IndexedDB persistence across reload, shift deletion & undo, week publish/lock guards, navigation across main views, and JSON backup export.

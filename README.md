@@ -21,7 +21,7 @@ React 18 · TypeScript (strict) · Vite 6 · Tailwind CSS 4 · Dexie 4 · Zod 4 
 
 ## Getting Started
 
-Requires Node.js 20+.
+Requires Node.js 20+ (CI runs on Node 22).
 
 ```bash
 npm install
@@ -49,7 +49,7 @@ src/
 ├── storage/           # Dexie schema, JSON import/export validation
 ├── hooks/             # State, Dexie persistence, derived planning metrics, undo/redo, actions
 ├── styles/            # Semantic light/dark/print CSS tokens & JS role palette
-├── utils/             # Date and duration helpers
+├── utils/             # Pure leaf helpers: time, composite keys, labels, and color palette
 └── components/        # Views, feature sub-modules (planning, templates, team, settings, onboarding, employee-drawer), modals and drawers
 ```
 
@@ -60,6 +60,7 @@ The dependency graph is acyclic: `types.ts` and `utils/time.ts` are leaf foundat
 - **[Notice d'utilisation (FR)](./docs/GUIDE_UTILISATEUR.md)** — End-user guide with screenshots covering the interface, planning workflows, employee visibility filters, seasonal templates, HCR rules, and backups.
 - **[Documentation Index](./docs/README.md)** — Architecture, data model & persistence, scheduling rules, and UI/UX theming guides.
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Technical overview, dependency diagram, and project layout.
+- **[CHANGELOG.md](./CHANGELOG.md)** — Chronological release/PR history and Dexie schema evolution (`v1 → v4`).
 
 ## Data and Privacy
 

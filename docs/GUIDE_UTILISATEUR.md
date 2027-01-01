@@ -95,8 +95,6 @@ C'est la vue principale pour construire et ajuster votre planning :
 
 ![Filtrage des shifts par équipier avec les toggles](./screenshots/planning-week-filtered.png)
 
-![Filtrage des shifts par équipier avec les toggles](./screenshots/planning-week-filtered.png)
-
 - **Absences & Repos fixes** :
   - Les jours d'absence (_Congés payés_, _Maladie_, _Repos exceptionnel_) et les _Repos fixes_ apparaissent sous forme de blocs hachurés.
   - Si un shift travaillé chevauche une absence ou un repos fixe, un badge d'alerte **`!`** s'affiche sur la carte.
