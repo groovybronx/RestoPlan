@@ -55,6 +55,7 @@ export interface Role {
   color: string;
   sortOrder: number;
   isManager?: boolean;
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
 }
 
 export interface EmployeeSkill {
@@ -89,6 +90,7 @@ export interface Employee {
   skills: EmployeeSkill[];
   fixedSchedule?: EmployeeFixedSchedule;
   active: boolean;
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
 }
 
 export type EmployeeDraft = Omit<Employee, "id" | "active"> & {
@@ -111,6 +113,7 @@ export interface Shift {
   isAutoFilledExtra?: boolean;
   /** Protects the shift from auto-scheduling and bulk overwrites while remaining manually editable. */
   isLocked?: boolean;
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
 }
 
 export interface ShiftTemplate {
@@ -121,6 +124,7 @@ export interface ShiftTemplate {
   startTime: string;
   endTime: string;
   breakMinutes?: number;
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
 }
 
 export interface WeekTemplateShift {
@@ -145,6 +149,7 @@ export interface WeekTemplate {
   /** Optional per-slot open/closed overrides keyed by "${dayOfWeek}|${service}". */
   openSlots?: Record<string, boolean>;
   createdAt: string; // ISO timestamp
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
   shifts: WeekTemplateShift[];
 }
 
@@ -191,6 +196,7 @@ export interface Absence {
   startDate: string; // YYYY-MM-DD (inclusive)
   endDate: string; // YYYY-MM-DD (inclusive)
   note?: string;
+  updatedAt?: string; // ISO timestamp for future sync conflict resolution
 }
 
 export interface Database {
