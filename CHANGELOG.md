@@ -11,6 +11,9 @@ Because the application has not published tagged Git releases yet, entries are g
 
 #### Added
 
+- Added a step-by-step guide to auto-scheduling inputs, generation phases, candidate selection, and limitations.
+- Added Mermaid diagrams to the auto-scheduling guide for generation, candidate checks, and a sample service.
+
 - **Multi-column drag-and-drop in `TemplateStudioView`** ([PR #16](https://github.com/groovybronx/RestoPlan/pull/16)): toggle individual day columns or use quick presets (`Lun–Ven`, `Sam–Dim`, `Tous`, `Effacer`) to assign a role or shift template across multiple open services in a single drag, with live preview and `×N` badge.
 - **Per-employee fixed schedules & shift pinning** ([PR #11](https://github.com/groovybronx/RestoPlan/pull/11)): added `Employee.fixedSchedule` with unified weekly grid (`EmployeeFixedScheduleSection`), capture from active week, preview/apply with conflict detection, optional `autoApplyOnAutoSchedule`, and `Shift.isLocked` (`Pin` / `PinOff`) distinct from strict day/week locks.
 - **Extended day timeline** ([PR #11](https://github.com/groovybronx/RestoPlan/pull/11)): extended `DayTimelineView` end hour from `02h` to `04h`.

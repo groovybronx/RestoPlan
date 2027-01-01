@@ -10,6 +10,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 4. [UI/UX, Views & Theming](./ui-ux-and-theming.md) — Sidebar navigation, unified top toolbar, Day/Week/Month views, Team/Settings/Onboarding views, shift templates, centralized design tokens (`tokens.css` / `palette.ts`), component recipes, accessibility, and printing.
 5. [Notice d'utilisation (FR)](./GUIDE_UTILISATEUR.md) — End-user guide covering the interface, planning workflows, employee visibility filters, auto-scheduling, seasonal templates, HCR rules, backups, and printing.
 6. [Changelog](../CHANGELOG.md) — Chronological history of features, refactors, fixes, and Dexie schema migrations (`v1 → v4`).
+7. [How auto-scheduling generates a week](./auto-scheduling.md) — Inputs, generation phases, candidate selection, examples, and limitations.
 
 ## Quick Commands
 
@@ -18,8 +19,8 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 | `npm run dev`       | Start Vite dev server                                                |
 | `npm run typecheck` | Type-check with `tsc --noEmit`                                       |
 | `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                     |
-| `npm test`          | Run Vitest unit & invariant suite (`220` tests across `19` files)    |
-| `npm run test:e2e`  | Run Playwright E2E critical flows (`5` tests in Chromium)            |
+| `npm test`          | Run Vitest unit & invariant suite (`src/**/__tests__/*.test.ts`)     |
+| `npm run test:e2e`  | Run Playwright E2E critical flows in Chromium (`e2e/`)               |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle |
 
 ## Repository Conventions

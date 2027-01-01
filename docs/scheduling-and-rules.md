@@ -19,6 +19,8 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Auto-Scheduling (`src/domain/scheduler.ts` & `src/domain/scheduler/`)
 
+See [How auto-scheduling generates a week](./auto-scheduling.md) for a step-by-step explanation of the generation process, including a worked example and limitations.
+
 Orchestrated by `src/domain/scheduler.ts` with focused helpers under `src/domain/scheduler/` (`rules.ts`, `restBlocks.ts`, `operations.ts`).
 
 - `autoPlanWeekWithSummary()` (and the backwards-compatible `autoPlanWeek()` wrapper): generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, fixed rest days, meal breaks, and configured rest/amplitude rules. Uses `ShiftBook` (`src/domain/shiftBook.ts`) as an indexed in-memory shift ledger (`add`, `reassign`, `weeklyHours`, `dailyHours`, `isBooked`, `findWorked`, `assignedCount`).
@@ -74,28 +76,5 @@ Orchestrated by `src/domain/scheduler.ts` with focused helpers under `src/domain
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `220` tests across `19` test files:
-
-- `src/utils/__tests__/time.test.ts`
-- `src/utils/__tests__/keys.test.ts`
-- `src/utils/__tests__/labels.test.ts`
-- `src/data/__tests__/defaults.test.ts`
-- `src/storage/__tests__/database.test.ts`
-- `src/domain/__tests__/absences.test.ts`
-- `src/domain/__tests__/analytics.test.ts`
-- `src/domain/__tests__/assignment.test.ts`
-- `src/domain/__tests__/fixedSchedule.test.ts`
-- `src/domain/__tests__/scheduler.test.ts`
-- `src/domain/__tests__/schedulerInvariants.test.ts` (property-based invariants)
-- `src/domain/__tests__/shiftBook.test.ts`
-- `src/domain/__tests__/weekTemplates.test.ts`
-- `src/storage/__tests__/importExport.test.ts`
-- `src/hooks/__tests__/usePlanningDerivedState.test.ts`
-- `src/components/__tests__/employeeGridHelpers.test.ts`
-- `src/components/__tests__/employeeDrawerHelpers.test.ts`
-- `src/components/__tests__/onboardingHelpers.test.ts`
-- `src/components/__tests__/teamHelpers.test.ts`
-
-Run `npm run test:e2e` (Playwright) to execute `5` end-to-end tests in Chromium covering critical UI flows:
-
-- `e2e/critical-flows.spec.ts`
+- **Unit & invariant tests** (`npm test`, Vitest): colocated under `src/**/__tests__/*.test.ts` (including property-based invariants in `src/domain/__tests__/schedulerInvariants.test.ts`).
+- **End-to-end tests** (`npm run test:e2e`, Playwright Chromium): located under `e2e/`.

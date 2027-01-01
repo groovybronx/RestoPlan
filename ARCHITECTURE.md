@@ -102,7 +102,7 @@ src/
     ├── team/                       # TeamView toolbar, cards, table & pure filter/sort helpers
     └── __tests__/                  # Unit tests for extracted pure UI helper modules
 e2e/
-└── critical-flows.spec.ts          # 5 Playwright E2E tests (onboarding, undo, lock, nav, export)
+└── critical-flows.spec.ts          # Playwright E2E critical flows (onboarding, undo, lock, nav, export)
 .github/
 └── workflows/
     └── ci.yml                      # CI pipeline (typecheck, lint, test, build, Playwright E2E)
@@ -277,25 +277,5 @@ Implemented in [`src/components/PlanningByEmployeeView.tsx`](./src/components/Pl
 
 ## 11. Testing Scope
 
-Automated unit and property-based invariant tests live alongside each layer in `__tests__/` directories (`npm test` runs `220` Vitest tests across `19` files):
-
-- `src/utils/__tests__/time.test.ts` — date, duration, meal break, and amplitude helpers.
-- `src/utils/__tests__/keys.test.ts` — composite slot key builders.
-- `src/utils/__tests__/labels.test.ts` — domain labels and ID prefixes.
-- `src/data/__tests__/defaults.test.ts` — default seed integrity.
-- `src/domain/__tests__/absences.test.ts` — inclusive absence ranges, fixed rest days, and strict `validateShiftDrop` rules.
-- `src/domain/__tests__/analytics.test.ts` — hours, rest days, HCR alerts, and coverage metrics.
-- `src/domain/__tests__/assignment.test.ts` — smart candidate ranking (`rankCandidatesForSlot`).
-- `src/domain/__tests__/fixedSchedule.test.ts` — recurring weekly shift capture, preview, apply, and conflict rules.
-- `src/domain/__tests__/scheduler.test.ts` — `autoPlanWeek` and `fillGapsWithExtras` respecting blocked slots and HCR rules.
-- `src/domain/__tests__/schedulerInvariants.test.ts` — seeded property-based scheduling invariants.
-- `src/domain/__tests__/shiftBook.test.ts` — indexed shift ledger operations.
-- `src/domain/__tests__/weekTemplates.test.ts` — hybrid templates, default migration, week resolution, exact shift times, and annual capacity forecast.
-- `src/storage/__tests__/database.test.ts` — storage type guards and database helpers.
-- `src/storage/__tests__/importExport.test.ts` — Zod-validated versioned JSON validation, `merge`, and `replace` semantics.
-- `src/hooks/__tests__/usePlanningDerivedState.test.ts` — derived period slices and slot shift input builder.
-- `src/components/__tests__/` (`employeeDrawerHelpers`, `employeeGridHelpers`, `onboardingHelpers`, `teamHelpers`) — pure UI view helpers extracted from the modularized views.
-
-End-to-end tests (`npm run test:e2e`, `5` Playwright Chromium tests):
-
-- `e2e/critical-flows.spec.ts` — onboarding & IndexedDB persistence across reload, shift deletion & undo, week publish/lock guards, navigation across main views, and JSON backup export.
+- **Unit & invariant tests** (`npm test`, Vitest): colocated alongside each layer under `src/**/__tests__/*.test.ts` (including property-based scheduling invariants in `src/domain/__tests__/schedulerInvariants.test.ts`).
+- **End-to-end tests** (`npm run test:e2e`, Playwright Chromium): located under `e2e/`, covering onboarding & reload persistence, shift deletion & undo, week publish/lock guards, navigation, and JSON backup export.

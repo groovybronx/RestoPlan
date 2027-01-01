@@ -68,9 +68,9 @@ Everything is stored locally in IndexedDB. Use **Import / Export** to back up, m
 
 ## Testing
 
-`npm test` runs 220 Vitest unit and invariant tests across 19 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-schedule rules, utility helpers (`time`, `keys`, `labels`), default seed integrity, storage type guards, Zod-validated versioned JSON import/export, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`).
+`npm test` runs the Vitest unit and invariant suite (`src/**/__tests__/*.test.ts`) covering scheduling (including seeded property invariants), week templates & capacity forecasting, analytics & HCR alerts, absences & fixed schedules, leaf utilities, storage validation/import-export, derived planning state, and pure UI helpers.
 
-`npm run test:e2e` runs 5 Playwright end-to-end tests (`e2e/critical-flows.spec.ts`) in Chromium covering demo onboarding & IndexedDB persistence across reload, shift deletion & undo, week publish/lock guards, navigation across main views, and JSON backup export.
+`npm run test:e2e` runs the Playwright end-to-end suite (`e2e/`) in Chromium covering critical flows (onboarding & reload persistence, shift deletion & undo, publish/lock guards, navigation, and JSON backup export).
 
 ## License
 
