@@ -84,6 +84,7 @@ export function PeriodToolbar({
 }: PeriodToolbarProps) {
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const weekNumber = getISOWeekNumber(activeMonday);
 
   useEffect(() => {
@@ -93,14 +94,36 @@ export function PeriodToolbar({
         setMenuOpen(false);
       }
     };
-    const handleEsc = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setMenuOpen(false);
+    const handleKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const items = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>(
+          '[role="menuitem"]:not(:disabled)',
+        ) ?? [],
+      );
+      if (items.length === 0) return;
+      e.preventDefault();
+      const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+      const nextIdx =
+        e.key === "ArrowDown"
+          ? idx < 0
+            ? 0
+            : (idx + 1) % items.length
+          : idx <= 0
+            ? items.length - 1
+            : idx - 1;
+      items[nextIdx]?.focus();
     };
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc);
+    document.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc);
+      document.removeEventListener("keydown", handleKey);
     };
   }, [menuOpen]);
 
@@ -303,6 +326,7 @@ export function PeriodToolbar({
         {activeTab === "planning" && (
           <div className="relative" ref={menuRef}>
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label="Plus d'actions"

@@ -5,12 +5,12 @@ Local-first restaurant staff scheduling app. Plan weekly shifts per employee or 
 ## Features
 
 - **Multi-period planning**: daily hourly timeline (`08h → 04h`), weekly planning by employee (drag & drop via `@dnd-kit/core`, per-employee visibility toggles with `Tout` / `Aucun` quick filters and dynamic footer totals) and by role, plus a monthly coverage overview.
-- **Team & extras workspace**: table view by default (with cards toggle), multi-criteria filters & sorting, period-scaled planned vs. contract hours and deltas (`Jour` / `Semaine` / `Mois`), ranked skills, fixed rest days, and individual schedule export/print.
+- **Team & extras workspace**: table view by default (with cards toggle), multi-criteria filters & sorting, period-scaled planned vs. contract hours and deltas (`Jour` / `Semaine` / `Mois`), ranked skills, per-employee recurring fixed schedules (`fixedSchedule`), and individual schedule export/print.
 - **Week templates & annual seasons**: drag-and-drop **Template Studio** to design reusable hybrid week templates (by role, custom shift times, per-slot open/closed overrides, optional pre-assigned staff), live preview before replacing a week, and a **52-week Annual Seasons Calendar** with contract-capacity vs. staffing-need forecasting.
 - **Auto-scheduler**: `autoPlanWeek`, `fillGapsWithExtras`, `copyPreviousWeekShifts` (propagating exact template shift times).
 - **Labour rules**: minimum daily rest between evening and lunch services, weekly rest days (optionally consecutive), max hours per day/week, contract hours vs. extras.
 - **Operation modes**: `COUPURE` (split shift), `CONTINU`, `MIXTE`.
-- **Absences**: paid leave, sick leave, exceptional rest, recurring unavailabilities; drops on blocked slots are rejected.
+- **Absences**: paid leave, sick leave, exceptional rest; drops on blocked slots are rejected.
 - **Alerts and statistics**: hours per employee, contract vs. extra hours, role coverage.
 - **Storage**: Dexie/IndexedDB, snapshots, JSON import (replace or merge by ID) and export, one-time migration from legacy `localStorage`.
 - **Onboarding wizard**: empty start in 3 steps, JSON import, or optional demo data.
@@ -66,7 +66,7 @@ Everything is stored locally in IndexedDB. Use **Import / Export** to back up, m
 
 ## Testing
 
-`npm test` runs 198 Vitest unit and invariant tests across 14 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-rest rules, time utilities, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and IndexedDB schema migrations are not yet covered by automated tests.
+`npm test` runs 220 Vitest unit and invariant tests across 19 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-schedule rules, utility helpers (`time`, `keys`, `labels`), default seed integrity, storage type guards, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and full IndexedDB transactions are not yet covered by automated tests.
 
 ## License
 

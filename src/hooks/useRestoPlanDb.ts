@@ -67,7 +67,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
   const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>([]);
-  const skipNextPersistRef = useRef<boolean>(true);
+  const skipPersistDbRef = useRef<Database | null>(null);
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
   const dbRef = useRef<Database>(db);
 
@@ -107,7 +107,10 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         const hydrated = result.needsOnboarding
           ? { db: result.database, migrated: false }
           : ensureDefaultWeekTemplate(result.database);
-        skipNextPersistRef.current = !hydrated.migrated;
+        const shouldPersist =
+          !result.needsOnboarding &&
+          (hydrated.migrated || Boolean(result.migrated));
+        skipPersistDbRef.current = shouldPersist ? null : hydrated.db;
         setDb(hydrated.db);
         setNeedsOnboarding(result.needsOnboarding);
         setSnapshots(loadedSnaps);
@@ -132,8 +135,8 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
 
   useEffect(() => {
     if (!isHydrated || needsOnboarding) return;
-    if (skipNextPersistRef.current) {
-      skipNextPersistRef.current = false;
+    if (skipPersistDbRef.current === db) {
+      skipPersistDbRef.current = null;
       return;
     }
     void enqueuePersist(db).catch((error) => {
@@ -160,7 +163,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         : nextDb;
       await enqueuePersist(prepared);
       await setOnboardingCompleted(true);
-      skipNextPersistRef.current = true;
+      skipPersistDbRef.current = prepared;
       dbRef.current = prepared;
       setDb(prepared);
       setNeedsOnboarding(false);
@@ -240,7 +243,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     });
     await clearDatabaseAsync();
     const empty = createEmptyDatabase();
-    skipNextPersistRef.current = true;
+    skipPersistDbRef.current = empty;
     dbRef.current = empty;
     setDb(empty);
     setNeedsOnboarding(true);

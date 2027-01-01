@@ -20,7 +20,7 @@ export function StorageErrorBanner({
         borderColor: "var(--rp-banner-error-border)",
       }}
     >
-      <AlertTriangle className="w-4 h-4 shrink-0 text-rose-300" />
+      <AlertTriangle className="w-4 h-4 shrink-0 text-danger" />
       <span className="flex-1">{message}</span>
       {onExport && (
         <button

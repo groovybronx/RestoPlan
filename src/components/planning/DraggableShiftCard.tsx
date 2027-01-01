@@ -76,6 +76,18 @@ export function DraggableShiftCard({
           onClick();
         }
       }}
+      onKeyDown={(e) => {
+        if (listeners?.onKeyDown) listeners.onKeyDown(e);
+        if (
+          !isLocked &&
+          (e.key === "Enter" || e.key === " ") &&
+          !e.defaultPrevented
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          onClick();
+        }
+      }}
       style={style}
       className={
         isWorked

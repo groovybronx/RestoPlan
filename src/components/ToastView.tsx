@@ -22,11 +22,11 @@ export function ToastView({ toast }: { toast: ToastState }) {
       }}
     >
       {isError ? (
-        <AlertTriangle className="w-4 h-4 text-rose-300" />
+        <AlertTriangle className="w-4 h-4 text-danger" />
       ) : toast.type === "info" ? (
-        <Info className="w-4 h-4 text-sky-300" />
+        <Info className="w-4 h-4 text-info" />
       ) : (
-        <Check className="w-4 h-4 text-emerald-300" />
+        <Check className="w-4 h-4 text-success" />
       )}
       <span className="text-white">{toast.message}</span>
       {toast.action && (

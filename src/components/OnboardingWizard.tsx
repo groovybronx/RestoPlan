@@ -211,8 +211,8 @@ export function OnboardingWizard({
         {/* Header */}
         <div className="px-6 py-5 border-b border-border bg-subtle flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Utensils className="w-5 h-5 text-fg" />
+            <div className="w-10 h-10 rounded-xl bg-accent-solid flex items-center justify-center shadow-lg">
+              <Utensils className="w-5 h-5 text-accent-solid-fg" />
             </div>
             <div>
               <h1 className="text-base font-bold text-fg">

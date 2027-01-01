@@ -9,7 +9,7 @@ import type {
   Shift,
 } from "../types";
 import { employeeSlotKey } from "../utils/keys";
-import { formatDateISO, generateId, parseISODate } from "../utils/time";
+import { generateId, getISOWeekKey, parseISODate } from "../utils/time";
 import { getEmployeeAbsenceForDate, isFixedRestOnSlot } from "./absences";
 import type { HalfDayConfigGetter } from "./analytics";
 
@@ -157,7 +157,7 @@ export function previewFixedScheduleApplication(params: {
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
   const activeServiceSet = new Set(activeServices);
   const roleMap = new Map(db.roles.map((r) => [r.id, r]));
-  const weekKey = formatDateISO(activeMonday);
+  const weekKey = getISOWeekKey(activeMonday);
 
   const dateByDayOfWeek = new Map<number, DateInfo>();
   for (const d of weekDates) {

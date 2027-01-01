@@ -129,7 +129,7 @@ export function TeamTable({
                       );
                       return restDays.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
-                          <FixedRestDaysPills fixedRestDays={restDays} />
+                          <FixedRestDaysPills restDays={restDays} />
                         </div>
                       ) : (
                         <span className="text-fg-muted">—</span>

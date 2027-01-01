@@ -16,6 +16,7 @@ import {
   calculateRestMinutesBetweenShifts,
   formatDateISO,
   generateId,
+  getISOWeekKey,
   getWeekDates,
   parseISODate,
 } from "../utils/time";
@@ -485,7 +486,7 @@ export function copyPreviousWeekShifts(
     return { shifts: db.shifts, copiedCount: 0 };
   }
 
-  const currentWeekKey = formatDateISO(activeMonday);
+  const currentWeekKey = getISOWeekKey(activeMonday);
   const currentDateSet = new Set(weekDates.map((d) => d.iso));
 
   // Preserve locked shifts already on the target week

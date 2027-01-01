@@ -126,12 +126,19 @@ export function EmployeeDayCell({
               className={`inline-flex items-center gap-1.5 min-w-0 px-2 py-0.5 rounded-full bg-surface/95 border shadow-sm ${
                 block.kind === "FIXED_REST"
                   ? "border-border-strong"
-                  : block.absence?.type === "CONGE_PAYE"
-                    ? "border-fuchsia-300/90 dark:border-fuchsia-400/60"
-                    : block.absence?.type === "MALADIE"
-                      ? "border-danger-border"
-                      : "border-violet-300/90 dark:border-violet-400/60"
+                  : block.absence?.type === "MALADIE"
+                    ? "border-danger-border"
+                    : ""
               }`}
+              style={
+                block.kind !== "FIXED_REST" &&
+                block.absence?.type === "CONGE_PAYE"
+                  ? { borderColor: "var(--rp-cp-border)" }
+                  : block.kind !== "FIXED_REST" &&
+                      block.absence?.type === "REPOS_EXC"
+                    ? { borderColor: "var(--rp-re-border)" }
+                    : undefined
+              }
             >
               {block.kind === "FIXED_REST" ? (
                 <Coffee className="w-3.5 h-3.5 shrink-0" />

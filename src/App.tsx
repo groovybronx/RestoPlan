@@ -95,7 +95,12 @@ export default function App() {
 
   const derived = usePlanningDerivedState({ db, periodMode, currentDate });
 
-  const settingsActions = useSettingsActions({ setDb, showToast });
+  const settingsActions = useSettingsActions({
+    setDb,
+    showToast,
+    pushUndo,
+    undoAction,
+  });
 
   const team = useTeamActions({
     db,

@@ -17,18 +17,20 @@ All user data stays locally in the browser using **Dexie.js (IndexedDB)** with n
 
 ## IndexedDB Schema (`src/storage/database.ts`)
 
-- Database name: `restoplan_indexeddb` (Dexie `version(3)`).
+- Database name: `restoplan_indexeddb` (Dexie `version(4)`).
 - Schema evolution:
   - `version(1)`: initial tables (`settings`, `roles`, `employees`, `shifts`, `absences`, `unavailabilities`, `snapshots`, `meta`).
   - `version(2)`: added `shiftTemplates`.
-  - `version(3)`: removed `unavailabilities` (`unavailabilities: null`), replaced by per-employee `fixedRestDays`.
-- Active tables in `version(3)`:
+  - `version(3)`: removed `unavailabilities` (`unavailabilities: null`), replaced by per-employee `fixedRestDays` (later migrated to `fixedSchedule`).
+  - `version(4)`: added `weekTemplates` for reusable week templates and annual season assignments.
+- Active tables in `version(4)`:
   - `settings` (`id`)
   - `roles` (`id, department, sortOrder`)
   - `employees` (`id, status, active`)
   - `shifts` (`id, weekKey, date, employeeId, roleId, [employeeId+date]`)
   - `absences` (`id, employeeId, startDate, endDate, type`)
   - `shiftTemplates` (`id, name, service, roleId`)
+  - `weekTemplates` (`id, name, isDefault, createdAt`)
   - `snapshots` (`id, createdAt`)
   - `meta` (`key`)
 - Metadata keys stored in `meta`:

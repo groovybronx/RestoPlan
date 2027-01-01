@@ -51,7 +51,6 @@ export function AppSidebar({
         </div>
 
         <nav
-          role="tablist"
           aria-label="Sections de l'application"
           className="flex md:flex-col items-center gap-1 md:gap-1.5 md:mt-2 md:w-full md:px-2"
         >
@@ -62,8 +61,7 @@ export function AppSidebar({
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-current={isActive ? "page" : undefined}
                 aria-label={tab.label}
                 title={tab.label}
                 onClick={() => onTabChange(tab.id)}

@@ -225,7 +225,7 @@ export const StatsView = memo(function StatsView({
         {renderRoleBars(
           "CUISINE & PLONGE",
           cuisineRoles,
-          "text-orange-400",
+          "text-warning",
           Utensils,
         )}
       </div>

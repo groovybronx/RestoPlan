@@ -28,13 +28,13 @@ export function ContractDeltaBadge({
 }
 
 export function FixedRestDaysPills({
-  fixedRestDays,
+  restDays,
 }: {
-  fixedRestDays: readonly number[];
+  restDays: readonly number[];
 }) {
   return (
     <>
-      {fixedRestDays.map((dayIdx) => (
+      {restDays.map((dayIdx) => (
         <span
           key={dayIdx}
           className="px-1.5 py-0.5 rounded-full rp-badge-accent text-[10px] font-semibold"

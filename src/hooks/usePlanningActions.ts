@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { validateShiftDrop } from "../domain/absences";
 import type {
   ExpectedSlotsGetter,
@@ -83,10 +83,16 @@ export function usePlanningActions({
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
+  const [pendingCopyPreviousWeek, setPendingCopyPreviousWeek] =
+    useState<boolean>(false);
   const [pendingFixedScheduleApply, setPendingFixedScheduleApply] = useState<{
     preview: FixedSchedulePreview;
     label: string;
   } | null>(null);
+  const dbRef = useRef<Database>(db);
+  useEffect(() => {
+    dbRef.current = db;
+  }, [db]);
 
   const toggleLockDate = (dateIso: string): void => {
     const isCurrentlyLocked = (db.lockedDates ?? []).includes(dateIso);
@@ -188,6 +194,31 @@ export function usePlanningActions({
     return next;
   };
 
+  const runCopyPreviousWeek = async (): Promise<void> => {
+    const saved = await saveSafetySnapshot(
+      "Sauvegarde auto avant copie semaine précédente",
+      "Sauvegarde de sécurité impossible : copie annulée.",
+      "Snapshot before copy previous week failed:",
+    );
+    if (!saved) return;
+    const latestDb = dbRef.current;
+    const result = copyPreviousWeekShifts(latestDb, activeMonday, weekDates);
+    if (result.copiedCount === 0) {
+      showToast("Aucun créneau trouvé sur la semaine précédente.", "info");
+      return;
+    }
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      shifts: copyPreviousWeekShifts(prev, activeMonday, weekDates).shifts,
+    }));
+    showToast(
+      `${result.copiedCount} créneaux copiés depuis la semaine précédente.`,
+      "success",
+      undoAction,
+    );
+  };
+
   const handleCopyPreviousWeek = (): void => {
     if (
       !ensureWeekEditable(
@@ -196,18 +227,16 @@ export function usePlanningActions({
     ) {
       return;
     }
-    const result = copyPreviousWeekShifts(db, activeMonday, weekDates);
-    if (result.copiedCount === 0) {
-      showToast("Aucun créneau trouvé sur la semaine précédente.", "info");
+    if (weekShifts.length > 0) {
+      setPendingCopyPreviousWeek(true);
       return;
     }
-    pushUndo();
-    setDb((prev) => ({ ...prev, shifts: result.shifts }));
-    showToast(
-      `${result.copiedCount} créneaux copiés depuis la semaine précédente.`,
-      "success",
-      undoAction,
-    );
+    void runCopyPreviousWeek();
+  };
+
+  const confirmCopyPreviousWeek = (): void => {
+    setPendingCopyPreviousWeek(false);
+    void runCopyPreviousWeek();
   };
 
   const handleSaveShift = (shiftData: ShiftInput): void => {
@@ -312,8 +341,9 @@ export function usePlanningActions({
     );
     if (!saved) return;
     pushUndo();
+    const latestDb = dbRef.current;
     const result = autoPlanWeekWithSummary(
-      db,
+      latestDb,
       activeMonday,
       weekDates,
       activeServices,
@@ -322,7 +352,17 @@ export function usePlanningActions({
     );
     setDb((prev) => ({
       ...prev,
-      shifts: result.shifts,
+      shifts:
+        prev === latestDb
+          ? result.shifts
+          : autoPlanWeekWithSummary(
+              prev,
+              activeMonday,
+              weekDates,
+              activeServices,
+              getHalfDayConfig,
+              getExpectedSlots,
+            ).shifts,
     }));
     const parts = [
       "Semaine auto-planifiée (Contrats prioritaires puis Extras).",
@@ -577,24 +617,37 @@ export function usePlanningActions({
     );
     if (!saved) return false;
 
+    const latestDb = dbRef.current;
     const result = applyWeekTemplateToWeek({
       template,
-      db,
+      db: latestDb,
       activeMonday,
       weekDates,
       activeServices,
     });
 
     pushUndo();
-    setDb((prev) => ({
-      ...prev,
-      shifts: result.shifts,
-      weekTemplateAssignments: applyTemplateAssignments(
-        prev.weekTemplateAssignments,
-        [activeWeekKey],
-        template,
-      ),
-    }));
+    setDb((prev) => {
+      const nextShifts =
+        prev === latestDb
+          ? result.shifts
+          : applyWeekTemplateToWeek({
+              template,
+              db: prev,
+              activeMonday,
+              weekDates,
+              activeServices,
+            }).shifts;
+      return {
+        ...prev,
+        shifts: nextShifts,
+        weekTemplateAssignments: applyTemplateAssignments(
+          prev.weekTemplateAssignments,
+          [activeWeekKey],
+          template,
+        ),
+      };
+    });
 
     const parts: string[] = [
       `Modèle « ${template.name} » appliqué (${result.preview.plannedShifts.length} créneau${result.preview.plannedShifts.length > 1 ? "x" : ""})`,
@@ -879,6 +932,9 @@ export function usePlanningActions({
     pendingAutoPlan,
     cancelAutoPlan: (): void => setPendingAutoPlan(false),
     confirmAutoPlan,
+    pendingCopyPreviousWeek,
+    cancelCopyPreviousWeek: (): void => setPendingCopyPreviousWeek(false),
+    confirmCopyPreviousWeek,
     pendingFixedScheduleApply,
     cancelFixedScheduleApply: (): void => setPendingFixedScheduleApply(null),
     confirmFixedScheduleApply,

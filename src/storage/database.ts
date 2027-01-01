@@ -132,10 +132,24 @@ function isStringRecord(v: unknown): v is Record<string, string> {
   );
 }
 
-function isPublishedTemplatesRecord(
+export function isPublishedTemplatesRecord(
   v: unknown,
 ): v is Record<string, WeekTemplate> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  return Object.values(v).every((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return false;
+    }
+    const rec = item as Record<string, unknown>;
+    return (
+      typeof rec.id === "string" &&
+      typeof rec.name === "string" &&
+      typeof rec.createdAt === "string" &&
+      typeof rec.color === "string" &&
+      typeof rec.isDefault === "boolean" &&
+      Array.isArray(rec.shifts)
+    );
+  });
 }
 
 function parseStringArrayMeta(raw: string | undefined): {
@@ -220,6 +234,8 @@ function readLegacyLocalStorage(): LegacyReadResult {
 export interface LoadDatabaseResult {
   database: Database;
   needsOnboarding: boolean;
+  /** True when in-memory legacy migration ran and should be persisted. */
+  migrated?: boolean;
   /** Non-fatal problem the user must be told about (e.g. unreadable legacy data). */
   warning?: string;
 }
@@ -277,6 +293,9 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
       corruptedFields.push("modèles publiés");
     }
     const loadedSettings = { ...DEFAULT_SETTINGS, ...settingsArr[0] };
+    const hadLegacyEmployees = employees.some((emp) =>
+      Object.prototype.hasOwnProperty.call(emp, "fixedRestDays"),
+    );
     const migratedEmployees = employees.map((emp) =>
       migrateLegacyEmployeeRecord(
         emp as unknown as Record<string, unknown>,
@@ -304,6 +323,7 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
         publishedWeeks: publishedMeta.values,
       },
       needsOnboarding: false,
+      migrated: hadLegacyEmployees,
       warning:
         corruptedFields.length > 0
           ? `Métadonnées locales illisibles (${corruptedFields.join(", ")}). Valeurs réinitialisées par sécurité.`
@@ -320,6 +340,11 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
       legacy.database,
       "Migration automatique depuis localStorage",
     );
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      console.warn("Unable to remove legacy localStorage key:", error);
+    }
     return { database: legacy.database, needsOnboarding: false };
   }
 
