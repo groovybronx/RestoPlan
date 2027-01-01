@@ -4,11 +4,11 @@ import type {
   Employee,
   EmployeeFixedSchedule,
   EmployeeFixedShift,
-  OperationMode,
   RolesMap,
   ServiceType,
   Shift,
 } from "../types";
+import { employeeSlotKey } from "../utils/keys";
 import { formatDateISO, generateId, parseISODate } from "../utils/time";
 import { getEmployeeAbsenceForDate, isFixedRestOnSlot } from "./absences";
 import type { HalfDayConfigGetter } from "./analytics";
@@ -40,12 +40,6 @@ export interface FixedSchedulePreview {
   conflicts: FixedScheduleConflict[];
 }
 
-export function getActiveServicesForMode(
-  operationMode: OperationMode | undefined,
-): ServiceType[] {
-  return operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"];
-}
-
 export { isFixedRestOnSlot };
 
 /**
@@ -64,50 +58,6 @@ export function getFixedRestDaysFromSchedule(
     }
   }
   return days;
-}
-
-/**
- * Converts legacy `fixedRestDays` integer arrays (from IndexedDB or older JSON exports)
- * into explicit REST entries inside `fixedSchedule.shifts` without overwriting existing entries.
- */
-export function migrateLegacyFixedRestDays(
-  employee: Employee,
-  legacyFixedRestDays: readonly number[] | undefined,
-  services: readonly ServiceType[] = ["MIDI", "SOIR"],
-): Employee {
-  if (!Array.isArray(legacyFixedRestDays) || legacyFixedRestDays.length === 0) {
-    return employee;
-  }
-  const existingShifts = employee.fixedSchedule?.shifts ?? [];
-  const existingKeys = new Set(
-    existingShifts.map((s) => `${s.dayOfWeek}|${s.service}`),
-  );
-  const nextShifts: EmployeeFixedShift[] = [...existingShifts];
-  for (const day of legacyFixedRestDays) {
-    if (!Number.isInteger(day) || day < 0 || day > 6) continue;
-    for (const srv of services) {
-      const key = `${day}|${srv}`;
-      if (existingKeys.has(key)) continue;
-      existingKeys.add(key);
-      nextShifts.push({
-        dayOfWeek: day,
-        service: srv,
-        roleId: employee.skills[0]?.roleId ?? "",
-        department: "SALLE",
-        startTime: srv === "MIDI" ? "11:00" : "18:00",
-        endTime: srv === "MIDI" ? "15:00" : "22:00",
-        status: "REST",
-      });
-    }
-  }
-  return {
-    ...employee,
-    fixedSchedule: {
-      autoApplyOnAutoSchedule:
-        employee.fixedSchedule?.autoApplyOnAutoSchedule ?? false,
-      shifts: nextShifts,
-    },
-  };
 }
 
 export function getFixedScheduleContradictions(
@@ -220,7 +170,7 @@ export function previewFixedScheduleApplication(params: {
   for (const s of db.shifts) {
     if (!targetEmpSet.has(s.employeeId)) continue;
     if (!weekDateSet.has(s.date)) continue;
-    const key = `${s.employeeId}|${s.date}|${s.service}`;
+    const key = employeeSlotKey(s.employeeId, s.date, s.service);
     existingByEmpDateService.set(key, s);
     // Never automatically replace CP or AM shifts
     if (!skipExistingSlots && (s.status === "WORKED" || s.status === "REST")) {
@@ -241,7 +191,7 @@ export function previewFixedScheduleApplication(params: {
       const dObj = dateByDayOfWeek.get(fs.dayOfWeek);
       if (!dObj) continue;
 
-      const slotKey = `${emp.id}|${dObj.iso}|${fs.service}`;
+      const slotKey = employeeSlotKey(emp.id, dObj.iso, fs.service);
       const existing = existingByEmpDateService.get(slotKey);
 
       if (existing && (existing.status === "CP" || existing.status === "AM")) {

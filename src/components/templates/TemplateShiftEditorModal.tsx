@@ -6,6 +6,10 @@ import type {
   Role,
   WeekTemplateShift,
 } from "../../types";
+import {
+  formatDepartmentLabel,
+  formatEmployeeStatusLabel,
+} from "../../utils/labels";
 import { DAYS, formatServiceLabel } from "../../utils/time";
 import { Modal, ModalHeader } from "../Modal";
 
@@ -116,7 +120,7 @@ export function TemplateShiftEditorModal({
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name} ({r.department === "SALLE" ? "Salle" : "Cuisine"})
+                  {r.name} ({formatDepartmentLabel(r.department)})
                 </option>
               ))}
             </select>
@@ -199,7 +203,7 @@ export function TemplateShiftEditorModal({
               {activeEmployees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.firstName} {emp.lastName} (
-                  {emp.status === "EXTRA" ? "Extra" : "Contrat"})
+                  {formatEmployeeStatusLabel(emp.status)})
                 </option>
               ))}
             </select>

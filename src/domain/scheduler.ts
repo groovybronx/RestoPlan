@@ -8,6 +8,7 @@ import type {
   ServiceType,
   Shift,
 } from "../types";
+import { employeeSlotKey } from "../utils/keys";
 import {
   addDays,
   calculateDailyAmplitudeHours,
@@ -305,7 +306,7 @@ function planConsecutiveRestBlocks(
   const nonWorkedKeys = new Set<string>();
   for (const s of existingShifts) {
     if (s.status !== "WORKED") {
-      nonWorkedKeys.add(`${s.employeeId}|${s.date}|${s.service}`);
+      nonWorkedKeys.add(employeeSlotKey(s.employeeId, s.date, s.service));
     }
   }
 
@@ -318,7 +319,7 @@ function planConsecutiveRestBlocks(
     for (let i = 0; i < totalSlots; i++) {
       const meta = slotMeta[i];
       const hasNonWorkedShift = nonWorkedKeys.has(
-        `${emp.id}|${meta.dObj.iso}|${meta.srv}`,
+        employeeSlotKey(emp.id, meta.dObj.iso, meta.srv),
       );
       const isBlocked = isEmployeeBlockedOnSlot(
         db.absences,
@@ -492,13 +493,17 @@ export function copyPreviousWeekShifts(
     (s) => currentDateSet.has(s.date) && s.isLocked === true,
   );
   const lockedSlotKeys = new Set(
-    keptCurrentLocked.map((s) => `${s.employeeId}|${s.date}|${s.service}`),
+    keptCurrentLocked.map((s) =>
+      employeeSlotKey(s.employeeId, s.date, s.service),
+    ),
   );
 
   const cloned: Shift[] = [];
   for (const s of prevShifts) {
     const nextDate = formatDateISO(addDays(parseISODate(s.date), 7));
-    if (lockedSlotKeys.has(`${s.employeeId}|${nextDate}|${s.service}`)) {
+    if (
+      lockedSlotKeys.has(employeeSlotKey(s.employeeId, nextDate, s.service))
+    ) {
       continue;
     }
     const copy: Shift = {

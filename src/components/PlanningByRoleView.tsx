@@ -2,6 +2,7 @@ import { Moon, Plus, Sun } from "lucide-react";
 import { Fragment, memo, useMemo } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import { getRoleCardTintStyle } from "../styles/palette";
+import { formatDepartmentLabel } from "../utils/labels";
 import type {
   Database,
   DateInfo,
@@ -248,8 +249,12 @@ export const PlanningByRoleView = memo(function PlanningByRoleView({
           />
 
           <tbody>
-            {renderSection("Salle", "SALLE", salleRoles)}
-            {renderSection("Cuisine", "CUISINE", cuisineRoles)}
+            {renderSection(formatDepartmentLabel("SALLE"), "SALLE", salleRoles)}
+            {renderSection(
+              formatDepartmentLabel("CUISINE"),
+              "CUISINE",
+              cuisineRoles,
+            )}
           </tbody>
         </table>
       </div>

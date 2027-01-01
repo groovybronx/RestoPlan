@@ -1,9 +1,6 @@
-import type { Shift } from "../types";
+import type { ServiceType, Shift } from "../types";
+import { employeeSlotKey, roleSlotKey } from "../utils/keys";
 import { calculateDurationHours } from "../utils/time";
-
-function slotKey(employeeId: string, date: string, service: string): string {
-  return `${employeeId}|${date}|${service}`;
-}
 
 function insertSorted(list: number[], value: number): void {
   let i = list.length;
@@ -50,7 +47,7 @@ export class ShiftBook {
     this.durations[idx] = this.durationFn(shift);
     this.attachEmployee(shift.employeeId, shift.date, shift.service, idx);
     if (shift.status === "WORKED") {
-      const key = `${shift.date}|${shift.service}|${shift.roleId}`;
+      const key = roleSlotKey(shift.date, shift.service, shift.roleId);
       this.assigned.set(key, (this.assigned.get(key) ?? 0) + 1);
     }
   }
@@ -58,13 +55,13 @@ export class ShiftBook {
   private attachEmployee(
     employeeId: string,
     date: string,
-    service: string,
+    service: ServiceType,
     idx: number,
   ): void {
     const empList = this.byEmployee.get(employeeId) ?? [];
     insertSorted(empList, idx);
     this.byEmployee.set(employeeId, empList);
-    const key = slotKey(employeeId, date, service);
+    const key = employeeSlotKey(employeeId, date, service);
     const slotList = this.bySlot.get(key) ?? [];
     insertSorted(slotList, idx);
     this.bySlot.set(key, slotList);
@@ -81,7 +78,7 @@ export class ShiftBook {
     const oldEmpList = this.byEmployee.get(current.employeeId);
     if (oldEmpList) removeValue(oldEmpList, idx);
     const oldSlotList = this.bySlot.get(
-      slotKey(current.employeeId, current.date, current.service),
+      employeeSlotKey(current.employeeId, current.date, current.service),
     );
     if (oldSlotList) removeValue(oldSlotList, idx);
     this.shifts[idx] = { ...current, employeeId };
@@ -111,9 +108,10 @@ export class ShiftBook {
   }
 
   /** True if the employee already has any shift (any status) on the slot. */
-  isBooked(employeeId: string, date: string, service: string): boolean {
+  isBooked(employeeId: string, date: string, service: ServiceType): boolean {
     return (
-      (this.bySlot.get(slotKey(employeeId, date, service))?.length ?? 0) > 0
+      (this.bySlot.get(employeeSlotKey(employeeId, date, service))?.length ??
+        0) > 0
     );
   }
 
@@ -121,17 +119,18 @@ export class ShiftBook {
   findWorked(
     employeeId: string,
     date: string,
-    service: string,
+    service: ServiceType,
   ): Shift | undefined {
-    for (const idx of this.bySlot.get(slotKey(employeeId, date, service)) ??
-      []) {
+    for (const idx of this.bySlot.get(
+      employeeSlotKey(employeeId, date, service),
+    ) ?? []) {
       if (this.shifts[idx].status === "WORKED") return this.shifts[idx];
     }
     return undefined;
   }
 
   /** Number of WORKED shifts already assigned to a role on a slot. */
-  assignedCount(date: string, service: string, roleId: string): number {
-    return this.assigned.get(`${date}|${service}|${roleId}`) ?? 0;
+  assignedCount(date: string, service: ServiceType, roleId: string): number {
+    return this.assigned.get(roleSlotKey(date, service, roleId)) ?? 0;
   }
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Absence, Database, Employee, EmployeeDraft } from "../types";
+import { getEmployeeIdPrefix } from "../utils/labels";
 import { generateId } from "../utils/time";
 import type { ShowToast } from "./useToast";
 import type { UndoControls } from "./useUndoableDb";
@@ -67,7 +68,7 @@ export function useTeamActions({
       }
       const created: Employee = {
         ...empData,
-        id: generateId(empData.status === "EXTRA" ? "ext" : "emp"),
+        id: generateId(getEmployeeIdPrefix(empData.status)),
         active: true,
       };
       return { ...prev, employees: [...prev.employees, created] };

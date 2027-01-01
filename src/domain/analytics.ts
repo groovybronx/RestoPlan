@@ -13,11 +13,19 @@ import type {
 } from "../types";
 import { getEmployeeSlotBlockReason } from "./absences";
 import {
+  dateServiceKey,
+  employeeDateKey,
+  employeeSlotKey,
+  roleSlotKey,
+} from "../utils/keys";
+import {
   calculateDailyAmplitudeHours,
   calculateEffectiveDurationHours,
   calculateNetShiftHours,
   calculateRestMinutesBetweenShifts,
+  DEFAULT_LOCALE,
   formatHours,
+  formatServiceLabel,
   parseISODate,
 } from "../utils/time";
 
@@ -90,7 +98,7 @@ export function computeEmployeeWeekRestMetrics(
   const workedKeys = new Set<string>();
   for (const s of weekShifts) {
     if (s.employeeId === empId && s.status === "WORKED") {
-      workedKeys.add(`${s.date}|${s.service}`);
+      workedKeys.add(dateServiceKey(s.date, s.service));
     }
   }
   const workedSlotIndices = new Set<number>();
@@ -98,7 +106,7 @@ export function computeEmployeeWeekRestMetrics(
   for (const dObj of weekDates) {
     for (const srv of activeServices) {
       const cfg = getHalfDayConfig(dObj.dayOfWeek, srv);
-      if (cfg.isOpen && workedKeys.has(`${dObj.iso}|${srv}`)) {
+      if (cfg.isOpen && workedKeys.has(dateServiceKey(dObj.iso, srv))) {
         workedSlotIndices.add(slotIndex);
       }
       slotIndex++;
@@ -158,9 +166,9 @@ export function computeAnalytics({
   const assignedByRoleSlot = new Map<string, number>();
   for (const s of periodShifts) {
     if (s.status !== "WORKED") continue;
-    const slot = `${s.employeeId}|${s.date}|${s.service}`;
+    const slot = employeeSlotKey(s.employeeId, s.date, s.service);
     if (!workedBySlot.has(slot)) workedBySlot.set(slot, s);
-    const roleSlot = `${s.date}|${s.service}|${s.roleId}`;
+    const roleSlot = roleSlotKey(s.date, s.service, s.roleId);
     assignedByRoleSlot.set(
       roleSlot,
       (assignedByRoleSlot.get(roleSlot) ?? 0) + 1,
@@ -330,7 +338,7 @@ export function computeAnalytics({
     )) {
       if (dayH > emp.maxHoursPerDay) {
         const d = parseISODate(dateIso);
-        const dayText = d.toLocaleDateString("fr-FR", {
+        const dayText = d.toLocaleDateString(DEFAULT_LOCALE, {
           weekday: "short",
           day: "2-digit",
           month: "2-digit",
@@ -352,8 +360,12 @@ export function computeAnalytics({
       for (let i = 0; i < periodDates.length - 1; i++) {
         const cur = periodDates[i];
         const next = periodDates[i + 1];
-        const soirShift = workedBySlot.get(`${emp.id}|${cur.iso}|SOIR`);
-        const nextMidiShift = workedBySlot.get(`${emp.id}|${next.iso}|MIDI`);
+        const soirShift = workedBySlot.get(
+          employeeSlotKey(emp.id, cur.iso, "SOIR"),
+        );
+        const nextMidiShift = workedBySlot.get(
+          employeeSlotKey(emp.id, next.iso, "MIDI"),
+        );
         if (soirShift && nextMidiShift) {
           const restHours =
             calculateRestMinutesBetweenShifts(
@@ -382,7 +394,7 @@ export function computeAnalytics({
       if (shift.status !== "WORKED") continue;
       const dObj = dateByIso.get(shift.date);
       if (!dObj) continue;
-      const key = `${shift.employeeId}|${shift.date}`;
+      const key = employeeDateKey(shift.employeeId, shift.date);
       const list = workedByEmpDate.get(key) ?? [];
       list.push(shift);
       workedByEmpDate.set(key, list);
@@ -395,7 +407,7 @@ export function computeAnalytics({
         const emp = employeeById.get(empId);
         const empLabel = emp ? `${emp.firstName} ${emp.lastName}` : empId;
         const d = parseISODate(dateIso);
-        const dayText = d.toLocaleDateString("fr-FR", {
+        const dayText = d.toLocaleDateString(DEFAULT_LOCALE, {
           weekday: "short",
           day: "2-digit",
           month: "2-digit",
@@ -429,7 +441,7 @@ export function computeAnalytics({
     const empLabel = emp
       ? `${emp.firstName} ${emp.lastName}`
       : shift.employeeId;
-    const serviceLabel = shift.service === "MIDI" ? "midi" : "soir";
+    const serviceLabel = formatServiceLabel(shift.service).toLowerCase();
     alerts.push({
       id: `absence_conflict_${shift.id}`,
       severity: "ERROR",
@@ -452,7 +464,7 @@ export function computeAnalytics({
         if (needed <= 0) continue;
 
         const assigned =
-          assignedByRoleSlot.get(`${dObj.iso}|${srv}|${role.id}`) ?? 0;
+          assignedByRoleSlot.get(roleSlotKey(dObj.iso, srv, role.id)) ?? 0;
 
         if (assigned < needed) {
           const missing = needed - assigned;
@@ -497,10 +509,8 @@ export function computeAnalytics({
           if (periodMode === "WEEK") {
             const serviceLabel =
               srv === "MIDI"
-                ? db.settings.operationMode === "CONTINU"
-                  ? "Continu"
-                  : "Midi"
-                : "Soir";
+                ? formatServiceLabel("MIDI", db.settings.operationMode)
+                : formatServiceLabel("SOIR", db.settings.operationMode);
             alerts.push({
               id: `under_${dObj.iso}_${srv}_${role.id}`,
               severity: "WARNING",

@@ -1,4 +1,5 @@
 import type { Role } from "../../types";
+import { formatDepartmentLabel } from "../../utils/labels";
 
 interface ManagerRolesSectionProps {
   roles: Role[];
@@ -44,7 +45,7 @@ export function ManagerRolesSection({
               />
               <span>{role.name}</span>
               <span className="text-[10px] opacity-70">
-                ({role.department === "CUISINE" ? "Cuisine" : "Salle"})
+                ({formatDepartmentLabel(role.department)})
               </span>
             </label>
           );

@@ -1,4 +1,5 @@
 import type { Department, Employee } from "../../types";
+import { formatEmployeeStatusLabel } from "../../utils/labels";
 import { getAvatarTone, getInitials } from "./employeeGridHelpers";
 
 export interface EmployeeIdentityButtonProps {
@@ -18,10 +19,10 @@ export function EmployeeIdentityButton({
 }: EmployeeIdentityButtonProps) {
   const subtitle =
     employee.status === "EXTRA"
-      ? "Extra"
+      ? formatEmployeeStatusLabel("EXTRA")
       : employee.weeklyContractHours !== null
         ? `${employee.weeklyContractHours}h${contractSuffix}`
-        : "Contrat";
+        : formatEmployeeStatusLabel("CONTRACT");
 
   return (
     <button type="button" onClick={onClick} className={className}>

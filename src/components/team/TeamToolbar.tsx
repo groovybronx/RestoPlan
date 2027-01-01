@@ -1,5 +1,6 @@
 import { ArrowUpDown, Search } from "lucide-react";
 import type { Role } from "../../types";
+import { formatDepartmentLabel } from "../../utils/labels";
 import type { CategoryFilter, SortField, TeamFilter } from "./teamHelpers";
 
 interface TeamToolbarProps {
@@ -21,8 +22,8 @@ interface TeamToolbarProps {
 
 const CATEGORIES: Array<{ id: CategoryFilter; label: string }> = [
   { id: "ALL", label: "Tous secteurs" },
-  { id: "SALLE", label: "Salle" },
-  { id: "CUISINE", label: "Cuisine" },
+  { id: "SALLE", label: formatDepartmentLabel("SALLE") },
+  { id: "CUISINE", label: formatDepartmentLabel("CUISINE") },
   { id: "MANAGERS", label: "Responsables" },
 ];
 

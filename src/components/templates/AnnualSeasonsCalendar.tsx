@@ -14,6 +14,7 @@ import {
   type AnnualWeekForecast,
   computeAnnualForecast,
 } from "../../domain/weekTemplates";
+import { getRoleCardTintStyle } from "../../styles/palette";
 import type { Database, RolesMap, ServiceType } from "../../types";
 import { formatHours, parseISODate } from "../../utils/time";
 
@@ -151,7 +152,7 @@ export function AnnualSeasonsCalendar({
       {/* Annual summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rp-card p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -265,16 +266,20 @@ export function AnnualSeasonsCalendar({
                       key={week.weekKey}
                       type="button"
                       onClick={(e) => handleWeekClick(week, e.shiftKey)}
-                      style={{
-                        borderLeftWidth: 4,
-                        borderLeftColor: week.template.color,
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg border transition-colors flex items-center justify-between gap-2 ${
+                      style={
+                        isInspected
+                          ? {
+                              boxShadow: `inset 3.5px 0 0 ${week.template.color}`,
+                            }
+                          : getRoleCardTintStyle(week.template.color, {
+                              bgAlpha: "18",
+                              borderAlpha: isRangeAnchor ? "99" : "44",
+                            })
+                      }
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg border transition-all flex items-center justify-between gap-2 ${
                         isInspected
                           ? "border-accent bg-accent/10"
-                          : isRangeAnchor
-                            ? "border-accent/60 bg-surface"
-                            : "border-border bg-surface hover:bg-hover/60"
+                          : "hover:brightness-97 dark:hover:brightness-110"
                       }`}
                     >
                       <div className="min-w-0">

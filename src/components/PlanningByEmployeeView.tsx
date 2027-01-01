@@ -13,6 +13,8 @@ import { memo, useMemo, useState } from "react";
 import { validateShiftDrop } from "../domain/absences";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import { FALLBACK_ROLE_COLOR, getRoleCardTintStyle } from "../styles/palette";
+import { formatDepartmentLabel } from "../utils/labels";
+import { formatServiceLabel } from "../utils/time";
 import type {
   Database,
   DateInfo,
@@ -274,7 +276,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               />
 
               <EmployeeDepartmentRows
-                label="Salle"
+                label={formatDepartmentLabel("SALLE")}
                 department="SALLE"
                 employees={salleEmployees}
                 weekDates={weekDates}
@@ -297,7 +299,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               />
 
               <EmployeeDepartmentRows
-                label="Cuisine"
+                label={formatDepartmentLabel("CUISINE")}
                 department="CUISINE"
                 employees={cuisineEmployees}
                 weekDates={weekDates}
@@ -345,7 +347,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
         {activeDrag?.kind === "vacant" && (
           <div className="rounded-md border border-dashed border-blue-500 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-fg pointer-events-none">
             {rolesMap[activeDrag.slot.roleId]?.name ?? "Poste"} (
-            {activeDrag.slot.service === "MIDI" ? "Midi" : "Soir"})
+            {formatServiceLabel(activeDrag.slot.service)})
           </div>
         )}
       </DragOverlay>

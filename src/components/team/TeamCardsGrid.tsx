@@ -1,6 +1,7 @@
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import { getFixedRestDaysFromSchedule } from "../../domain/fixedSchedule";
 import type { Employee, RolesMap } from "../../types";
+import { formatDepartmentLabel } from "../../utils/labels";
 import { formatHours } from "../../utils/time";
 import { EmployeeStatusBadge } from "../EmployeeStatusBadge";
 import {
@@ -75,7 +76,7 @@ export function TeamCardsGrid({
                       <EmployeeStatusBadge employee={emp} isManager={manager} />
                     </div>
                     <p className="text-[11px] text-fg-muted mt-0.5">
-                      Pôle {dept === "CUISINE" ? "Cuisine" : "Salle"} ·{" "}
+                      Pôle {formatDepartmentLabel(dept)} ·{" "}
                       {formatHours(planned)}
                       {delta !== null && (
                         <ContractDeltaBadge

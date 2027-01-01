@@ -22,7 +22,8 @@ import type {
   RolesMap,
   ServiceType,
 } from "../../types";
-import { DAYS } from "../../utils/time";
+import { dayServiceKey as slotKey } from "../../utils/keys";
+import { DAYS, formatServiceLabel } from "../../utils/time";
 
 interface EmployeeFixedScheduleSectionProps {
   employee: Employee;
@@ -39,10 +40,6 @@ interface EmployeeFixedScheduleSectionProps {
   ) => void;
   onCaptureFixedSchedule: (employeeId: string) => void;
   onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
-}
-
-function slotKey(dayOfWeek: number, service: ServiceType): string {
-  return `${dayOfWeek}|${service}`;
 }
 
 export function EmployeeFixedScheduleSection({
@@ -342,7 +339,7 @@ export function EmployeeFixedScheduleSection({
                 {activeServices.map((srv) => (
                   <tr key={srv}>
                     <td className="font-semibold text-fg-muted pr-1">
-                      {srv === "MIDI" ? "Midi" : "Soir"}
+                      {formatServiceLabel(srv)}
                     </td>
                     {DAYS.map((d) => {
                       const key = slotKey(d.index, srv);

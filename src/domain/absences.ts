@@ -6,6 +6,7 @@ import type {
   ServiceType,
   Shift,
 } from "../types";
+import { formatServiceLabel } from "../utils/time";
 
 export interface AbsenceMetaItem {
   label: string;
@@ -121,7 +122,7 @@ export function getEmployeeSlotBlockReason(
       label: "Repos fixe",
       detail:
         service !== undefined
-          ? `Repos fixe (${service === "MIDI" ? "Midi" : "Soir"})`
+          ? `Repos fixe (${formatServiceLabel(service)})`
           : "Jour de repos fixe",
     };
   }

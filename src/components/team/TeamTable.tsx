@@ -1,6 +1,7 @@
 import { getFixedRestDaysFromSchedule } from "../../domain/fixedSchedule";
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type { Employee, RolesMap } from "../../types";
+import { formatDepartmentLabel } from "../../utils/labels";
 import { formatHours } from "../../utils/time";
 import { EmployeeStatusBadge } from "../EmployeeStatusBadge";
 import {
@@ -94,7 +95,7 @@ export function TeamTable({
                         {primaryRole?.name ?? "—"}
                       </span>
                       <span className="text-[10px] text-slate-500">
-                        · {dept === "CUISINE" ? "Cuisine" : "Salle"}
+                        · {formatDepartmentLabel(dept)}
                       </span>
                     </div>
                   </td>

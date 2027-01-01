@@ -3,18 +3,7 @@
  * Keep pure (zero React or domain imports).
  */
 
-export const FALLBACK_ROLE_COLOR = "#64748B";
-
-export const ROLE_COLOR_PALETTE: readonly string[] = [
-  "#6366F1",
-  "#0EA5E9",
-  "#10B981",
-  "#F59E0B",
-  "#F97316",
-  "#EC4899",
-  "#8B5CF6",
-  "#14B8A6",
-];
+export { FALLBACK_ROLE_COLOR, ROLE_COLOR_PALETTE } from "../utils/colors";
 
 export interface RoleCardTintStyle {
   backgroundColor: string;

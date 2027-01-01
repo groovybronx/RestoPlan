@@ -13,6 +13,7 @@ import type {
   Shift,
 } from "../types";
 import {
+  DEFAULT_LOCALE,
   formatHours,
   formatServiceLabel,
   getDayOfWeekIndex,
@@ -69,11 +70,14 @@ export function QuickAssignModal({
     config.endTime,
   ]);
 
-  const dLabel = parseISODate(modal.dateIso).toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "short",
-  });
+  const dLabel = parseISODate(modal.dateIso).toLocaleDateString(
+    DEFAULT_LOCALE,
+    {
+      weekday: "long",
+      day: "2-digit",
+      month: "short",
+    },
+  );
 
   return (
     <Modal onClose={onClose} titleId="quick-assign-title" variant="center">

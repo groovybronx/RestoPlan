@@ -25,6 +25,8 @@ import type {
   WeekTemplate,
 } from "../types";
 import {
+  DEFAULT_LOCALE,
+  getActiveServicesForMode,
   getDayOfWeekIndex,
   getISOWeekKey,
   getMonthCalendarWeeks,
@@ -109,7 +111,7 @@ export function formatPeriodLabel(
   weekDates: DateInfo[],
 ): string {
   if (periodMode === "DAY") {
-    return currentDate.toLocaleDateString("fr-FR", {
+    return currentDate.toLocaleDateString(DEFAULT_LOCALE, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -117,11 +119,11 @@ export function formatPeriodLabel(
     });
   }
   if (periodMode === "WEEK") {
-    const start = weekDates[0].date.toLocaleDateString("fr-FR", {
+    const start = weekDates[0].date.toLocaleDateString(DEFAULT_LOCALE, {
       day: "numeric",
       month: "short",
     });
-    const end = weekDates[6].date.toLocaleDateString("fr-FR", {
+    const end = weekDates[6].date.toLocaleDateString(DEFAULT_LOCALE, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -216,8 +218,7 @@ export function usePlanningDerivedState({
   );
 
   const activeServices = useMemo<ServiceType[]>(
-    () =>
-      db.settings.operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"],
+    () => getActiveServicesForMode(db.settings.operationMode),
     [db.settings.operationMode],
   );
 

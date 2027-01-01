@@ -22,6 +22,7 @@ import type {
 import {
   calculateDurationHours,
   DAYS,
+  DEFAULT_LOCALE,
   formatDateISO,
   formatHours,
   formatServiceLabel,
@@ -152,7 +153,7 @@ export function EmployeeScheduleView({
                   {shifts.map((s) => {
                     const role = rolesMap[s.roleId];
                     const dateLabel = parseISODate(s.date).toLocaleDateString(
-                      "fr-FR",
+                      DEFAULT_LOCALE,
                       {
                         weekday: "short",
                         day: "2-digit",

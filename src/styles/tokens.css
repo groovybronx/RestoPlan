@@ -123,5 +123,8 @@
     --rp-text-primary: #0f172a;
     --rp-text-secondary: #334155;
     --rp-text-muted: #64748b;
+    --rp-print-bg: #ffffff;
+    --rp-print-fg: #000000;
+    --rp-print-border: #cbd5e1;
   }
 }
