@@ -20,6 +20,11 @@ import { PlanningByRoleView } from "./PlanningByRoleView";
 const DayTimelineView = lazy(() =>
   import("./DayTimelineView").then((m) => ({ default: m.DayTimelineView })),
 );
+const DayRoleTimelineView = lazy(() =>
+  import("./DayRoleTimelineView").then((m) => ({
+    default: m.DayRoleTimelineView,
+  })),
+);
 const MonthOverviewView = lazy(() =>
   import("./MonthOverviewView").then((m) => ({ default: m.MonthOverviewView })),
 );
@@ -109,26 +114,61 @@ export function AppMainContent({
   return (
     <main className="flex-1 min-w-0 p-3 sm:p-4 space-y-4">
       <Suspense fallback={<ViewLoadingFallback />}>
-        {activeTab === "planning" && periodMode === "DAY" && (
-          <DayTimelineView
-            dateInfo={derived.activeDateInfo}
-            dayShifts={derived.periodShifts}
-            rolesMap={derived.rolesMap}
-            salleEmployees={derived.salleEmployees}
-            cuisineEmployees={derived.cuisineEmployees}
-            activeServices={derived.activeServices}
-            planningMode={planningMode}
-            onPlanningModeChange={onPlanningModeChange}
-            isLocked={
-              derived.isWeekPublished ||
-              derived.lockedDateSet.has(derived.activeDateInfo.iso)
-            }
-            isWeekPublished={derived.isWeekPublished}
-            onToggleLockDate={planning.toggleLockDate}
-            onCellClick={onOpenShiftModal}
-            onOpenEmployeeDetail={onOpenEmployeeDetail}
-          />
-        )}
+        {activeTab === "planning" &&
+          periodMode === "DAY" &&
+          planningMode === "EMPLOYEE" && (
+            <DayTimelineView
+              dateInfo={derived.activeDateInfo}
+              dayShifts={derived.periodShifts}
+              absences={db.absences}
+              rolesMap={derived.rolesMap}
+              salleEmployees={derived.salleEmployees}
+              cuisineEmployees={derived.cuisineEmployees}
+              activeServices={derived.activeServices}
+              getHalfDayConfig={derived.getHalfDayConfig}
+              operationMode={db.settings.operationMode}
+              analytics={derived.analytics}
+              planningMode={planningMode}
+              onPlanningModeChange={onPlanningModeChange}
+              isLocked={
+                derived.isWeekPublished ||
+                derived.lockedDateSet.has(derived.activeDateInfo.iso)
+              }
+              isWeekPublished={derived.isWeekPublished}
+              onToggleLockDate={planning.toggleLockDate}
+              onToggleShiftLock={planning.handleToggleShiftLock}
+              onQuickAssignSlot={onOpenQuickAssignModal}
+              onCellClick={onOpenShiftModal}
+              onOpenEmployeeDetail={onOpenEmployeeDetail}
+            />
+          )}
+
+        {activeTab === "planning" &&
+          periodMode === "DAY" &&
+          planningMode === "ROLE" && (
+            <DayRoleTimelineView
+              dateInfo={derived.activeDateInfo}
+              dayShifts={derived.periodShifts}
+              employees={db.employees}
+              salleRoles={derived.salleRoles}
+              cuisineRoles={derived.cuisineRoles}
+              activeServices={derived.activeServices}
+              getHalfDayConfig={derived.getHalfDayConfig}
+              operationMode={db.settings.operationMode}
+              analytics={derived.analytics}
+              planningMode={planningMode}
+              onPlanningModeChange={onPlanningModeChange}
+              isLocked={
+                derived.isWeekPublished ||
+                derived.lockedDateSet.has(derived.activeDateInfo.iso)
+              }
+              isWeekPublished={derived.isWeekPublished}
+              onToggleLockDate={planning.toggleLockDate}
+              onToggleShiftLock={planning.handleToggleShiftLock}
+              onQuickAssign={onOpenQuickAssignModal}
+              onEditShift={onOpenShiftModal}
+            />
+          )}
 
         {activeTab === "planning" &&
           periodMode === "WEEK" &&

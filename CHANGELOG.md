@@ -11,6 +11,7 @@ Because the application has not published tagged Git releases yet, entries are g
 
 #### Added
 
+- **Day role timeline view (`DayRoleTimelineView`)**: added `src/components/DayRoleTimelineView.tsx` wired to `planningMode === "ROLE"` in `DAY` mode (`AppMainContent.tsx`), with greedy non-overlapping lane packing (`packIntoLanes`), clickable missing-headcount pills (`QuickAssignModal`), conflict/extra/pin indicators, closed-day state, per-role totals, and hourly headcount footer. Reuses `HOURS_AXIS`, `formatAxisHour`, and `getShiftBarGeometry` exported from `DayTimelineView.tsx`.
 - Added a step-by-step guide to auto-scheduling inputs, generation phases, candidate selection, and limitations.
 - Added Mermaid diagrams to the auto-scheduling guide for generation, candidate checks, and a sample service.
 
@@ -33,6 +34,7 @@ Because the application has not published tagged Git releases yet, entries are g
 
 #### Fixed
 
+- **Day timeline parity with Week view (`DayTimelineView`)**: synced `DAY` / `EMPLOYEE` view with all information displayed in a Week view column by passing `absences`, `getHalfDayConfig`, `operationMode`, `analytics`, `onToggleShiftLock`, and `onQuickAssignSlot` from `AppMainContent.tsx`. Now renders closed days, full-day and per-service fixed rests and absences (`getEmployeeSlotBlockReason`), editable `REST`/`CP`/`AM` shifts, the `Non assignés` vacant slots row, conflict highlights/icons, `E` extra badges, `Pin`/`PinOff` shift pinning, and daily present headcount in the footer.
 - **Audit remediation v2** ([PR #14](https://github.com/groovybronx/RestoPlan/pull/14)): tightened safety guards, persistence error handling, lazy loading, accessibility, and documentation (including Graphify MCP query guidance in `AGENTS.md`).
 - **CSS class ordering** ([`7bc2f1f`](https://github.com/groovybronx/RestoPlan/commit/7bc2f1f)): reordered CSS classes on the employee shift template label.
 
