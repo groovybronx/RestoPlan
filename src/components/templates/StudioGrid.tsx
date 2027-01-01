@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { Lock, LockOpen, User } from "lucide-react";
+import { Check, Lock, LockOpen, User } from "lucide-react";
 import { isTemplateSlotOpen } from "../../domain/weekTemplates";
 import {
   FALLBACK_ROLE_COLOR,
@@ -78,6 +78,7 @@ interface DroppableStudioCellProps {
   dayOfWeek: number;
   service: ServiceType;
   isOpen: boolean;
+  isPreviewTarget: boolean;
   shifts: WeekTemplateShift[];
   rolesMap: RolesMap;
   employeeNameById: ReadonlyMap<string, string>;
@@ -89,6 +90,7 @@ function DroppableStudioCell({
   dayOfWeek,
   service,
   isOpen,
+  isPreviewTarget,
   shifts,
   rolesMap,
   employeeNameById,
@@ -104,11 +106,13 @@ function DroppableStudioCell({
     <td
       ref={setNodeRef}
       className={`border-r border-b border-border p-1.5 align-top min-w-[120px] transition-colors ${
-        !isOpen
+        !isOpen && !isOver
           ? "bg-subtle/70"
           : isOver
-            ? "bg-accent/15 ring-2 ring-inset ring-accent/50"
-            : "bg-surface/40"
+            ? "bg-accent/20 ring-2 ring-inset ring-accent"
+            : isPreviewTarget
+              ? "bg-accent/12 ring-2 ring-inset ring-accent/55"
+              : "bg-surface/40"
       }`}
     >
       <div className="flex items-center justify-between gap-1 mb-1.5">
@@ -174,12 +178,28 @@ function DroppableStudioCell({
   );
 }
 
+const DAY_PRESETS: readonly { label: string; days: readonly number[] }[] = [
+  { label: "Lun–Ven", days: [0, 1, 2, 3, 4] },
+  { label: "Sam–Dim", days: [5, 6] },
+  { label: "Tous", days: [0, 1, 2, 3, 4, 5, 6] },
+];
+
+function isSameDaySet(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  return b.every((day) => a.includes(day));
+}
+
 interface StudioGridProps {
   selectedTemplate: WeekTemplate;
   settings: Settings;
   activeServices: ServiceType[];
   rolesMap: RolesMap;
   employeeNameById: ReadonlyMap<string, string>;
+  selectedDays: number[];
+  previewService: ServiceType | null;
+  previewTargetDays: number[];
+  onToggleDay: (dayOfWeek: number) => void;
+  onSetSelectedDays: (days: number[]) => void;
   onToggleSlotOpen: (dayOfWeek: number, service: ServiceType) => void;
   onEditShift: (shift: WeekTemplateShift) => void;
 }
@@ -190,25 +210,104 @@ export function StudioGrid({
   activeServices,
   rolesMap,
   employeeNameById,
+  selectedDays,
+  previewService,
+  previewTargetDays,
+  onToggleDay,
+  onSetSelectedDays,
   onToggleSlotOpen,
   onEditShift,
 }: StudioGridProps) {
   return (
     <div className="rp-card overflow-x-auto">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-border bg-subtle/40">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-fg-secondary mr-1">
+            Colonnes cibles :
+          </span>
+          {DAY_PRESETS.map((preset) => {
+            const active = isSameDaySet(selectedDays, preset.days);
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onSetSelectedDays(active ? [] : [...preset.days])
+                }
+                className={`h-6 px-2 rounded-md border text-[11px] font-medium transition-colors ${
+                  active
+                    ? "border-accent bg-accent/15 text-accent"
+                    : "border-border bg-surface text-fg-secondary hover:bg-hover"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+          {selectedDays.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSetSelectedDays([])}
+              className="h-6 px-2 rounded-md text-[11px] font-medium text-fg-muted hover:text-fg hover:bg-hover transition-colors"
+            >
+              Effacer
+            </button>
+          )}
+        </div>
+
+        <span className="text-[11px] text-fg-muted">
+          {selectedDays.length > 0
+            ? `${selectedDays.length} jour${selectedDays.length > 1 ? "s" : ""} sélectionné${selectedDays.length > 1 ? "s" : ""} — les créneaux fermés seront ignorés`
+            : "Cliquez sur un jour pour déposer un poste sur plusieurs colonnes"}
+        </span>
+      </div>
+
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-subtle border-b border-border">
             <th className="px-3 py-2.5 text-left text-xs font-bold text-fg-secondary w-24 border-r border-border">
               Service
             </th>
-            {DAYS.map((d) => (
-              <th
-                key={d.index}
-                className="px-2 py-2.5 text-left text-xs font-bold text-fg-secondary border-r border-border last:border-r-0"
-              >
-                {d.label}
-              </th>
-            ))}
+            {DAYS.map((d) => {
+              const isSelected = selectedDays.includes(d.index);
+              return (
+                <th
+                  key={d.index}
+                  className={`p-0 text-left text-xs font-bold border-r border-border last:border-r-0 transition-colors ${
+                    isSelected
+                      ? "bg-accent/15 text-accent"
+                      : "text-fg-secondary"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onToggleDay(d.index)}
+                    title={
+                      isSelected
+                        ? `Retirer ${d.label} de la sélection multi-colonnes`
+                        : `Ajouter ${d.label} à la sélection multi-colonnes`
+                    }
+                    className="w-full px-2 py-2.5 flex items-center justify-between gap-1 text-left hover:bg-hover/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                  >
+                    <span>{d.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? "border-accent bg-accent text-white"
+                          : "border-border bg-surface"
+                      }`}
+                    >
+                      {isSelected && (
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      )}
+                    </span>
+                  </button>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -233,12 +332,15 @@ export function StudioGrid({
                 const cellShifts = selectedTemplate.shifts.filter(
                   (s) => s.dayOfWeek === d.index && s.service === srv,
                 );
+                const isPreviewTarget =
+                  previewService === srv && previewTargetDays.includes(d.index);
                 return (
                   <DroppableStudioCell
                     key={`${d.index}_${srv}`}
                     dayOfWeek={d.index}
                     service={srv}
                     isOpen={isOpen}
+                    isPreviewTarget={isPreviewTarget}
                     shifts={cellShifts}
                     rolesMap={rolesMap}
                     employeeNameById={employeeNameById}

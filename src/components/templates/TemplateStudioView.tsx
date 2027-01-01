@@ -1,6 +1,7 @@
 import {
   DndContext,
   type DragEndEvent,
+  type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
   KeyboardSensor,
@@ -70,6 +71,11 @@ export function TemplateStudioView({
     null,
   );
   const [activeDrag, setActiveDrag] = useState<StudioDragPayload | null>(null);
+  const [hoveredTarget, setHoveredTarget] = useState<{
+    dayOfWeek: number;
+    service: ServiceType;
+  } | null>(null);
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const selectedTemplate = useMemo(
@@ -187,13 +193,89 @@ export function TemplateStudioView({
     });
   };
 
+  const resolveTargetDays = (
+    droppedDay: number,
+    service: ServiceType,
+    tpl: WeekTemplate,
+  ): number[] => {
+    const candidates = new Set<number>([droppedDay, ...selectedDays]);
+    return Array.from(candidates)
+      .filter(
+        (day) =>
+          day === droppedDay ||
+          isTemplateSlotOpen(tpl, db.settings, day, service),
+      )
+      .sort((a, b) => a - b);
+  };
+
+  const handleToggleDay = (dayOfWeek: number): void => {
+    setSelectedDays((prev) =>
+      prev.includes(dayOfWeek)
+        ? prev.filter((d) => d !== dayOfWeek)
+        : [...prev, dayOfWeek].sort((a, b) => a - b),
+    );
+  };
+
+  const isPaletteDrag =
+    activeDrag?.kind === "palette_role" ||
+    activeDrag?.kind === "palette_shift_template";
+
+  const previewTargetDays = useMemo(() => {
+    if (!selectedTemplate || !isPaletteDrag || !hoveredTarget) return [];
+    const candidates = new Set<number>([
+      hoveredTarget.dayOfWeek,
+      ...selectedDays,
+    ]);
+    return Array.from(candidates)
+      .filter(
+        (day) =>
+          day === hoveredTarget.dayOfWeek ||
+          isTemplateSlotOpen(
+            selectedTemplate,
+            db.settings,
+            day,
+            hoveredTarget.service,
+          ),
+      )
+      .sort((a, b) => a - b);
+  }, [
+    selectedTemplate,
+    isPaletteDrag,
+    hoveredTarget,
+    selectedDays,
+    db.settings,
+  ]);
+
   const handleDragStart = (event: DragStartEvent): void => {
     const payload = event.active.data.current as StudioDragPayload | undefined;
     setActiveDrag(payload ?? null);
+    setHoveredTarget(null);
+  };
+
+  const handleDragOver = (event: DragOverEvent): void => {
+    const target = event.over?.data.current as
+      { dayOfWeek: number; service: ServiceType } | undefined;
+    if (!target) {
+      setHoveredTarget(null);
+      return;
+    }
+    setHoveredTarget((prev) =>
+      prev &&
+      prev.dayOfWeek === target.dayOfWeek &&
+      prev.service === target.service
+        ? prev
+        : target,
+    );
+  };
+
+  const handleDragCancel = (): void => {
+    setActiveDrag(null);
+    setHoveredTarget(null);
   };
 
   const handleDragEnd = (event: DragEndEvent): void => {
     setActiveDrag(null);
+    setHoveredTarget(null);
     if (!selectedTemplate || !event.over) return;
     const payload = event.active.data.current as StudioDragPayload | undefined;
     const target = event.over.data.current as
@@ -210,21 +292,28 @@ export function TemplateStudioView({
     });
 
     if (payload.kind === "palette_role") {
-      const times = getDefaultTimes(dayOfWeek, service);
-      const newShift: WeekTemplateShift = {
-        id: generateId("wtsh"),
+      const targetDays = resolveTargetDays(
         dayOfWeek,
         service,
-        roleId: payload.role.id,
-        department: payload.role.department,
-        startTime: times.startTime,
-        endTime: times.endTime,
-        status: "WORKED",
-      };
+        selectedTemplate,
+      );
+      const newShifts: WeekTemplateShift[] = targetDays.map((day) => {
+        const times = getDefaultTimes(day, service);
+        return {
+          id: generateId("wtsh"),
+          dayOfWeek: day,
+          service,
+          roleId: payload.role.id,
+          department: payload.role.department,
+          startTime: times.startTime,
+          endTime: times.endTime,
+          status: "WORKED",
+        };
+      });
       updateSelected((tpl) => ({
         ...tpl,
         openSlots: ensureOpenSlots(tpl),
-        shifts: [...tpl.shifts, newShift],
+        shifts: [...tpl.shifts, ...newShifts],
       }));
       return;
     }
@@ -236,23 +325,31 @@ export function TemplateStudioView({
         salleRoles[0] ??
         cuisineRoles[0];
       if (!role) return;
-      const newShift: WeekTemplateShift = {
-        id: generateId("wtsh"),
+      const targetDays = resolveTargetDays(
         dayOfWeek,
         service,
-        roleId: role.id,
-        department: role.department,
-        startTime: st.startTime,
-        endTime: st.endTime,
-        status: "WORKED",
-      };
-      if (st.breakMinutes !== undefined) {
-        newShift.breakMinutes = st.breakMinutes;
-      }
+        selectedTemplate,
+      );
+      const newShifts: WeekTemplateShift[] = targetDays.map((day) => {
+        const shift: WeekTemplateShift = {
+          id: generateId("wtsh"),
+          dayOfWeek: day,
+          service,
+          roleId: role.id,
+          department: role.department,
+          startTime: st.startTime,
+          endTime: st.endTime,
+          status: "WORKED",
+        };
+        if (st.breakMinutes !== undefined) {
+          shift.breakMinutes = st.breakMinutes;
+        }
+        return shift;
+      });
       updateSelected((tpl) => ({
         ...tpl,
         openSlots: ensureOpenSlots(tpl),
-        shifts: [...tpl.shifts, newShift],
+        shifts: [...tpl.shifts, ...newShifts],
       }));
       return;
     }
@@ -342,6 +439,8 @@ export function TemplateStudioView({
         <DndContext
           sensors={sensors}
           onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragCancel={handleDragCancel}
           onDragEnd={handleDragEnd}
         >
           <div className="grid grid-cols-1 xl:grid-cols-[240px_1fr] gap-4 items-start">
@@ -357,6 +456,13 @@ export function TemplateStudioView({
               activeServices={activeServices}
               rolesMap={rolesMap}
               employeeNameById={employeeNameById}
+              selectedDays={selectedDays}
+              previewService={
+                isPaletteDrag ? (hoveredTarget?.service ?? null) : null
+              }
+              previewTargetDays={previewTargetDays}
+              onToggleDay={handleToggleDay}
+              onSetSelectedDays={setSelectedDays}
               onToggleSlotOpen={handleToggleSlotOpen}
               onEditShift={setEditingShift}
             />
@@ -364,12 +470,19 @@ export function TemplateStudioView({
 
           <DragOverlay>
             {activeDrag && (
-              <div className="px-3 py-1.5 rounded-lg bg-surface border-2 border-accent shadow-xl text-xs font-semibold text-fg">
-                {activeDrag.kind === "palette_role" && activeDrag.role.name}
-                {activeDrag.kind === "palette_shift_template" &&
-                  activeDrag.shiftTemplate.name}
-                {activeDrag.kind === "grid_shift" &&
-                  (rolesMap[activeDrag.shift.roleId]?.name ?? "Créneau")}
+              <div className="px-3 py-1.5 rounded-lg bg-surface border-2 border-accent shadow-xl text-xs font-semibold text-fg flex items-center gap-1.5">
+                <span>
+                  {activeDrag.kind === "palette_role" && activeDrag.role.name}
+                  {activeDrag.kind === "palette_shift_template" &&
+                    activeDrag.shiftTemplate.name}
+                  {activeDrag.kind === "grid_shift" &&
+                    (rolesMap[activeDrag.shift.roleId]?.name ?? "Créneau")}
+                </span>
+                {isPaletteDrag && previewTargetDays.length > 1 && (
+                  <span className="px-1.5 py-0.5 rounded bg-accent text-white text-[10px] font-bold leading-none tabular-nums">
+                    ×{previewTargetDays.length}
+                  </span>
+                )}
               </div>
             )}
           </DragOverlay>

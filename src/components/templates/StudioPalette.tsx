@@ -146,8 +146,10 @@ export function StudioPalette({
       )}
 
       <p className="text-[11px] text-fg-muted leading-relaxed pt-2 border-t border-border">
-        Glissez un poste ou un créneau sur la grille. Cliquez sur un bloc posé
-        pour ajuster ses horaires ou pré-assigner un équipier.
+        Glissez un poste ou un créneau sur la grille. Sélectionnez plusieurs
+        jours dans l&apos;en-tête pour l&apos;appliquer sur plusieurs colonnes
+        d&apos;un seul geste. Cliquez sur un bloc posé pour ajuster ses horaires
+        ou pré-assigner un équipier.
       </p>
     </aside>
   );
