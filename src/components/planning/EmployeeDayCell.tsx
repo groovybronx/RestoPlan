@@ -4,6 +4,7 @@ import { ABSENCE_TYPE_META, type SlotBlockReason } from "../../domain/absences";
 import type {
   DateInfo,
   Employee,
+  OperationMode,
   RolesMap,
   ServiceType,
   Shift,
@@ -25,6 +26,7 @@ export interface EmployeeDayCellProps {
   rolesMap: RolesMap;
   conflictKeys: ReadonlySet<string>;
   block: SlotBlockReason | null;
+  operationMode?: OperationMode;
   activeServices: ServiceType[];
   onCellClick: (
     employeeId: string,
@@ -45,6 +47,7 @@ export function EmployeeDayCell({
   rolesMap,
   conflictKeys,
   block,
+  operationMode,
   activeServices,
   onCellClick,
   onToggleShiftLock,
@@ -96,6 +99,7 @@ export function EmployeeDayCell({
               key={shift.id}
               shift={shift}
               role={rolesMap[shift.roleId]}
+              operationMode={operationMode}
               hasConflict={conflictKeys.has(conflictKey)}
               isLocked={isLocked}
               onClick={() =>

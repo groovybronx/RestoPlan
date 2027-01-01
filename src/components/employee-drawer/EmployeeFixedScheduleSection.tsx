@@ -19,6 +19,7 @@ import type {
   Employee,
   EmployeeFixedSchedule,
   EmployeeFixedShift,
+  OperationMode,
   RolesMap,
   ServiceType,
 } from "../../types";
@@ -29,6 +30,7 @@ interface EmployeeFixedScheduleSectionProps {
   employee: Employee;
   rolesMap: RolesMap;
   closedDays: number[];
+  operationMode: OperationMode;
   activeServices: ServiceType[];
   defaultMidiStart: string;
   defaultMidiEnd: string;
@@ -46,6 +48,7 @@ export function EmployeeFixedScheduleSection({
   employee,
   rolesMap,
   closedDays,
+  operationMode,
   activeServices,
   defaultMidiStart,
   defaultMidiEnd,
@@ -337,7 +340,7 @@ export function EmployeeFixedScheduleSection({
                 {activeServices.map((srv) => (
                   <tr key={srv}>
                     <td className="font-semibold text-fg-muted pr-1">
-                      {formatServiceLabel(srv)}
+                      {formatServiceLabel(srv, operationMode)}
                     </td>
                     {DAYS.map((d) => {
                       const key = slotKey(d.index, srv);

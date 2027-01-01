@@ -176,6 +176,7 @@ export function EmployeeOverviewTab({
         employee={employee}
         rolesMap={rolesMap}
         closedDays={closedDays}
+        operationMode={operationMode}
         activeServices={activeServices}
         defaultMidiStart={defaultMidiStart}
         defaultMidiEnd={defaultMidiEnd}

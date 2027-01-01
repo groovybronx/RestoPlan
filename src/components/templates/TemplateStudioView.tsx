@@ -449,6 +449,7 @@ export function TemplateStudioView({
               cuisineRoles={cuisineRoles}
               shiftTemplates={db.shiftTemplates ?? []}
               rolesMap={rolesMap}
+              operationMode={db.settings.operationMode}
             />
             <StudioGrid
               selectedTemplate={selectedTemplate}

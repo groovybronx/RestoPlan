@@ -5,6 +5,7 @@ import {
   getRoleCardTintStyle,
 } from "../../styles/palette";
 import type {
+  OperationMode,
   Role,
   RolesMap,
   ShiftTemplate,
@@ -47,11 +48,13 @@ function PaletteRoleChip({ role }: PaletteRoleChipProps) {
 interface PaletteShiftTemplateChipProps {
   shiftTemplate: ShiftTemplate;
   role: Role | undefined;
+  operationMode: OperationMode;
 }
 
 function PaletteShiftTemplateChip({
   shiftTemplate,
   role,
+  operationMode,
 }: PaletteShiftTemplateChipProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `palette_stpl_${shiftTemplate.id}`,
@@ -81,7 +84,7 @@ function PaletteShiftTemplateChip({
         <GripVertical className="w-3.5 h-3.5 text-fg-muted shrink-0" />
       </div>
       <div className="text-[10px] text-fg-muted mt-0.5 flex items-center gap-1.5">
-        <span>{formatServiceLabel(shiftTemplate.service)}</span>
+        <span>{formatServiceLabel(shiftTemplate.service, operationMode)}</span>
         <span>·</span>
         <span>
           {shiftTemplate.startTime}–{shiftTemplate.endTime}
@@ -96,6 +99,7 @@ interface StudioPaletteProps {
   cuisineRoles: Role[];
   shiftTemplates: ShiftTemplate[];
   rolesMap: RolesMap;
+  operationMode: OperationMode;
 }
 
 export function StudioPalette({
@@ -103,6 +107,7 @@ export function StudioPalette({
   cuisineRoles,
   shiftTemplates,
   rolesMap,
+  operationMode,
 }: StudioPaletteProps) {
   return (
     <aside className="rp-card p-3 space-y-4">
@@ -139,6 +144,7 @@ export function StudioPalette({
                 key={st.id}
                 shiftTemplate={st}
                 role={st.roleId ? rolesMap[st.roleId] : undefined}
+                operationMode={operationMode}
               />
             ))}
           </div>

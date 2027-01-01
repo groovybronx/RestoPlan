@@ -438,12 +438,17 @@ export function computeAnalytics({
       dObj.dayOfWeek,
       emp?.fixedSchedule,
       shift.service,
+      undefined,
+      db.settings.operationMode,
     );
     if (!block) continue;
     const empLabel = emp
       ? `${emp.firstName} ${emp.lastName}`
       : shift.employeeId;
-    const serviceLabel = formatServiceLabel(shift.service).toLowerCase();
+    const serviceLabel = formatServiceLabel(
+      shift.service,
+      db.settings.operationMode,
+    ).toLowerCase();
     alerts.push({
       id: `absence_conflict_${shift.id}`,
       severity: "ERROR",
@@ -509,10 +514,10 @@ export function computeAnalytics({
               : {}),
           });
           if (periodMode === "WEEK") {
-            const serviceLabel =
-              srv === "MIDI"
-                ? formatServiceLabel("MIDI", db.settings.operationMode)
-                : formatServiceLabel("SOIR", db.settings.operationMode);
+            const serviceLabel = formatServiceLabel(
+              srv,
+              db.settings.operationMode,
+            );
             alerts.push({
               id: `under_${dObj.iso}_${srv}_${role.id}`,
               severity: "WARNING",
