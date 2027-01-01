@@ -177,7 +177,7 @@ All persisted application state lives in a single `Database` structure:
 | ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
 | `settings`       | `Settings`        | `id`, `operationMode` (`COUPURE` / `CONTINU` / `MIXTE`), rest rules, `scheduleConfig`                   |
 | `roles`          | `Role[]`          | `id`, `name`, `department` (`SALLE` / `CUISINE`), `color`, `sortOrder`                                  |
-| `employees`      | `Employee[]`      | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `fixedRestDays?`, `active`           |
+| `employees`      | `Employee[]`      | `id`, `status` (`CONTRACT` / `EXTRA`), hour caps, ranked `skills`, `fixedSchedule?`, `active`           |
 | `shifts`         | `Shift[]`         | `id`, `weekKey`, `date`, `service` (`MIDI` / `SOIR`), `employeeId`, `roleId`, `breakMinutes?`, `status` |
 | `absences`       | `Absence[]`       | `id`, `employeeId`, `type` (`CONGE_PAYE` / `MALADIE` / `REPOS_EXC`), `startDate`, `endDate`, `note?`    |
 | `shiftTemplates` | `ShiftTemplate[]` | `id`, `name`, `service`, `roleId?`, `startTime`, `endTime`, `breakMinutes?`                             |
@@ -211,7 +211,7 @@ Implemented in [`src/storage/importExport.ts`](./src/storage/importExport.ts) an
 Centralized in [`src/domain/absences.ts`](./src/domain/absences.ts):
 
 - **Date-range absences**: Inclusive comparison (`startDate <= dateIso && dateIso <= endDate`). Supported types: `CONGE_PAYE` (`CP`), `MALADIE` (`AM`), `REPOS_EXC` (`RE`).
-- **Fixed rest days**: Recurring weekly days off on `Employee.fixedRestDays` (`0` = Monday .. `6` = Sunday), displayed as `RF` on empty cells.
+- **Fixed rest slots & schedules**: Recurring weekly shifts and rest slots stored on `Employee.fixedSchedule` (`WORKED` / `REST` per `dayOfWeek` and `service`). Full-day rest is represented by all active services marked `REST` (legacy `fixedRestDays` is auto-migrated on load/import by `migrateLegacyEmployeeRecord()`).
 - **Scheduler integration** ([`src/domain/scheduler.ts`](./src/domain/scheduler.ts)): Both `autoPlanWeek` and `fillGapsWithExtras` skip candidates for which `isEmployeeBlockedOnSlot()` returns `true`.
 - **Analytics integration** ([`src/domain/analytics.ts`](./src/domain/analytics.ts)): Any `WORKED` shift overlapping an absence or fixed rest day emits an `ERROR` alert (`id: absence_conflict_<shiftId>`) displayed in `AlertsDrawer`, `EmployeeDetailDrawer`, and visually flagged on the shift card.
 

@@ -3,6 +3,7 @@ import { createDefaultDatabase } from "../../data/defaults";
 import {
   applyFixedScheduleToShifts,
   captureEmployeeFixedSchedule,
+  getFixedRestDaysFromSchedule,
   getFixedScheduleContradictions,
   previewFixedScheduleApplication,
 } from "../fixedSchedule";
@@ -209,11 +210,10 @@ describe("fixedSchedule domain", () => {
     expect(updated).toHaveLength(2);
   });
 
-  it("detects contradictions with fixedRestDays and missing roles", () => {
+  it("detects missing roles and derives full-day rest days from schedule", () => {
     const db = makeDb();
     const emp = {
       ...db.employees[0],
-      fixedRestDays: [0],
       fixedSchedule: {
         autoApplyOnAutoSchedule: false,
         shifts: [
@@ -226,14 +226,30 @@ describe("fixedSchedule domain", () => {
             endTime: "15:00",
             status: "WORKED" as const,
           },
+          {
+            dayOfWeek: 2,
+            service: "MIDI" as const,
+            roleId: "serveur",
+            department: "SALLE" as const,
+            startTime: "11:00",
+            endTime: "15:00",
+            status: "REST" as const,
+          },
+          {
+            dayOfWeek: 2,
+            service: "SOIR" as const,
+            roleId: "serveur",
+            department: "SALLE" as const,
+            startTime: "18:00",
+            endTime: "22:00",
+            status: "REST" as const,
+          },
         ],
       },
     };
 
     const contradictions = getFixedScheduleContradictions(emp, {});
-    expect(contradictions.map((c) => c.reason).sort()).toEqual([
-      "FIXED_REST_DAY",
-      "MISSING_ROLE",
-    ]);
+    expect(contradictions.map((c) => c.reason)).toEqual(["MISSING_ROLE"]);
+    expect(getFixedRestDaysFromSchedule(emp.fixedSchedule)).toEqual([2]);
   });
 });

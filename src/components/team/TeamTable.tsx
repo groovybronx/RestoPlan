@@ -1,3 +1,4 @@
+import { getFixedRestDaysFromSchedule } from "../../domain/fixedSchedule";
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import type { Employee, RolesMap } from "../../types";
 import { formatHours } from "../../utils/time";
@@ -121,13 +122,18 @@ export function TeamTable({
                     {emp.maxHoursPerDay}h/j · {emp.maxHoursPerWeek}h/s
                   </td>
                   <td className="py-2.5 px-3">
-                    {emp.fixedRestDays && emp.fixedRestDays.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        <FixedRestDaysPills fixedRestDays={emp.fixedRestDays} />
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
+                    {(() => {
+                      const restDays = getFixedRestDaysFromSchedule(
+                        emp.fixedSchedule,
+                      );
+                      return restDays.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          <FixedRestDaysPills fixedRestDays={restDays} />
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      );
+                    })()}
                   </td>
                   <td className="py-2.5 px-4 text-right">
                     <EmployeeRowActions

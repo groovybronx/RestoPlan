@@ -253,7 +253,11 @@ export function EmployeeScheduleView({
                           employee.id,
                           day.iso,
                           day.dayOfWeek,
-                          employee.fixedRestDays,
+                          employee.fixedSchedule,
+                          undefined,
+                          operationMode === "CONTINU"
+                            ? ["MIDI"]
+                            : ["MIDI", "SOIR"],
                         )
                       : null;
 

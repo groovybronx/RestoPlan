@@ -179,7 +179,8 @@ function canEmployeeWorkSlotBase(
       emp.id,
       dObj.iso,
       dObj.dayOfWeek,
-      emp.fixedRestDays,
+      emp.fixedSchedule,
+      service,
     )
   ) {
     return false;
@@ -324,7 +325,8 @@ function planConsecutiveRestBlocks(
         emp.id,
         meta.dObj.iso,
         meta.dObj.dayOfWeek,
-        emp.fixedRestDays,
+        emp.fixedSchedule,
+        meta.srv,
       );
       manualBlocked.push(hasNonWorkedShift || isBlocked);
       unavail.push(meta.isClosed || hasNonWorkedShift || isBlocked);

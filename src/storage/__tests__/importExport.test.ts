@@ -351,4 +351,27 @@ describe("importExport", () => {
     );
     expect(invalid.ok).toBe(false);
   });
+
+  it("migrates legacy fixedRestDays arrays into fixedSchedule REST entries on import", () => {
+    const db = createDefaultDatabase();
+    const legacyPayload = {
+      ...db,
+      employees: [
+        {
+          ...db.employees[0],
+          fixedRestDays: [2, 3],
+        },
+      ],
+    };
+
+    const parsed = parseImportJsonText(JSON.stringify(legacyPayload));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const emp = parsed.database.employees[0];
+      expect(emp).not.toHaveProperty("fixedRestDays");
+      expect(
+        emp.fixedSchedule?.shifts.filter((s) => s.status === "REST"),
+      ).toHaveLength(4);
+    }
+  });
 });

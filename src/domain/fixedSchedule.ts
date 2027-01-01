@@ -4,20 +4,17 @@ import type {
   Employee,
   EmployeeFixedSchedule,
   EmployeeFixedShift,
+  OperationMode,
   RolesMap,
   ServiceType,
   Shift,
 } from "../types";
 import { formatDateISO, generateId, parseISODate } from "../utils/time";
-import { getEmployeeAbsenceForDate, isFixedRestDay } from "./absences";
+import { getEmployeeAbsenceForDate, isFixedRestOnSlot } from "./absences";
 import type { HalfDayConfigGetter } from "./analytics";
 
 export type FixedScheduleConflictReason =
-  | "ABSENCE"
-  | "CLOSED_SLOT"
-  | "MISSING_ROLE"
-  | "FIXED_REST_DAY"
-  | "EXISTING_NON_WORKED";
+  "ABSENCE" | "CLOSED_SLOT" | "MISSING_ROLE" | "EXISTING_NON_WORKED";
 
 export interface FixedScheduleConflict {
   employeeId: string;
@@ -32,7 +29,7 @@ export interface FixedScheduleConflict {
 export interface FixedScheduleContradiction {
   dayOfWeek: number;
   service: ServiceType;
-  reason: "FIXED_REST_DAY" | "MISSING_ROLE";
+  reason: "MISSING_ROLE";
   roleId?: string;
 }
 
@@ -41,6 +38,76 @@ export interface FixedSchedulePreview {
   toInsert: Shift[];
   replacedShiftIds: string[];
   conflicts: FixedScheduleConflict[];
+}
+
+export function getActiveServicesForMode(
+  operationMode: OperationMode | undefined,
+): ServiceType[] {
+  return operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"];
+}
+
+export { isFixedRestOnSlot };
+
+/**
+ * Derives full-day fixed rest day indices (0 = Monday .. 6 = Sunday) from an
+ * employee's fixed schedule for compact roster badges.
+ */
+export function getFixedRestDaysFromSchedule(
+  fixedSchedule: EmployeeFixedSchedule | undefined,
+  activeServices: readonly ServiceType[] = ["MIDI", "SOIR"],
+): number[] {
+  if (!fixedSchedule || fixedSchedule.shifts.length === 0) return [];
+  const days: number[] = [];
+  for (let d = 0; d <= 6; d++) {
+    if (isFixedRestOnSlot(fixedSchedule, d, undefined, activeServices)) {
+      days.push(d);
+    }
+  }
+  return days;
+}
+
+/**
+ * Converts legacy `fixedRestDays` integer arrays (from IndexedDB or older JSON exports)
+ * into explicit REST entries inside `fixedSchedule.shifts` without overwriting existing entries.
+ */
+export function migrateLegacyFixedRestDays(
+  employee: Employee,
+  legacyFixedRestDays: readonly number[] | undefined,
+  services: readonly ServiceType[] = ["MIDI", "SOIR"],
+): Employee {
+  if (!Array.isArray(legacyFixedRestDays) || legacyFixedRestDays.length === 0) {
+    return employee;
+  }
+  const existingShifts = employee.fixedSchedule?.shifts ?? [];
+  const existingKeys = new Set(
+    existingShifts.map((s) => `${s.dayOfWeek}|${s.service}`),
+  );
+  const nextShifts: EmployeeFixedShift[] = [...existingShifts];
+  for (const day of legacyFixedRestDays) {
+    if (!Number.isInteger(day) || day < 0 || day > 6) continue;
+    for (const srv of services) {
+      const key = `${day}|${srv}`;
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      nextShifts.push({
+        dayOfWeek: day,
+        service: srv,
+        roleId: employee.skills[0]?.roleId ?? "",
+        department: "SALLE",
+        startTime: srv === "MIDI" ? "11:00" : "18:00",
+        endTime: srv === "MIDI" ? "15:00" : "22:00",
+        status: "REST",
+      });
+    }
+  }
+  return {
+    ...employee,
+    fixedSchedule: {
+      autoApplyOnAutoSchedule:
+        employee.fixedSchedule?.autoApplyOnAutoSchedule ?? false,
+      shifts: nextShifts,
+    },
+  };
 }
 
 export function getFixedScheduleContradictions(
@@ -58,16 +125,6 @@ export function getFixedScheduleContradictions(
         service: fs.service,
         reason: "MISSING_ROLE",
         roleId: fs.roleId,
-      });
-    }
-    if (
-      fs.status === "WORKED" &&
-      isFixedRestDay(employee.fixedRestDays, fs.dayOfWeek)
-    ) {
-      result.push({
-        dayOfWeek: fs.dayOfWeek,
-        service: fs.service,
-        reason: "FIXED_REST_DAY",
       });
     }
   }
@@ -242,19 +299,6 @@ export function previewFixedScheduleApplication(params: {
             service: fs.service,
             reason: "ABSENCE",
             detail: "Absence déclarée",
-          });
-          continue;
-        }
-
-        if (isFixedRestDay(emp.fixedRestDays, fs.dayOfWeek)) {
-          conflicts.push({
-            employeeId: emp.id,
-            employeeName: empName,
-            dateIso: dObj.iso,
-            dayOfWeek: fs.dayOfWeek,
-            service: fs.service,
-            reason: "FIXED_REST_DAY",
-            detail: "Jour de repos fixe du profil",
           });
           continue;
         }

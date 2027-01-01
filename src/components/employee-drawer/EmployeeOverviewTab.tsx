@@ -7,7 +7,6 @@ import type {
   EmployeeFixedSchedule,
   OperationMode,
   PeriodMode,
-  Role,
   RolesMap,
   ScheduleAlert,
   ServiceType,
@@ -28,7 +27,6 @@ interface EmployeeOverviewTabProps {
   totalHours: number;
   contractHours: number | null;
   restDays: number;
-  roles: Role[];
   rolesMap: RolesMap;
   closedDays: number[];
   operationMode: OperationMode;
@@ -45,7 +43,6 @@ interface EmployeeOverviewTabProps {
   onSaveFixedSchedule: (
     employeeId: string,
     schedule: EmployeeFixedSchedule,
-    fixedRestDays: number[],
   ) => void;
   onCaptureFixedSchedule: (employeeId: string) => void;
   onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
@@ -59,7 +56,6 @@ export function EmployeeOverviewTab({
   totalHours,
   contractHours,
   restDays,
-  roles,
   rolesMap,
   closedDays,
   operationMode,
@@ -180,7 +176,6 @@ export function EmployeeOverviewTab({
 
       <EmployeeFixedScheduleSection
         employee={employee}
-        roles={roles}
         rolesMap={rolesMap}
         closedDays={closedDays}
         activeServices={activeServices}

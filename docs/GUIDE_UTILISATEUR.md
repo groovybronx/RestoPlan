@@ -164,9 +164,10 @@ L'onglet **Équipe** centralise tous vos collaborateurs :
 - **Fiche équipier** (clic sur un nom dans le Planning ou dans Équipe) :
   1. **Planning (Vue d'ensemble)** : résumé des heures, mini-planning de la période (modes _Tableau_ et _Agenda_), alertes propres à l'équipier, bouton de **copie texte** (pratique pour envoyer par SMS/WhatsApp) et impression.
      - **Bloc dépliable « Planning fixe & repos »** (situé juste sous le mini-planning) :
-       - **Jours de repos fixes (journée entière)** : sélectionnez directement les pastilles `Lu Ma Me Je Ve Sa Di` (centralisé ici au lieu de l'onglet _Profil & Postes_). Cocher un jour en repos fixe retire automatiquement les créneaux `Travaillé` fixes de cette journée et affiche **`RF`** sur la grille pour éviter toute contradiction.
-       - Définissez la semaine type récurrente de l'équipier (`Lundi–Dimanche × Midi/Soir`) en cliquant sur les cases pour cycler : **`Vide` → `Travaillé` → `Repos` → `Vide`**.
-       - Ajustez directement le **poste** et les **horaires** d'un créneau travaillé sélectionné (clic droit ou sélection) ; une alerte signale toute contradiction avec ses **repos fixes** du profil (`fixedRestDays`) ou un poste supprimé.
+       - **Tout est centralisé dans la grille hebdomadaire** (`Lundi–Dimanche × Midi/Soir`) :
+         - Cliquez sur une case pour cycler : **`Vide` → `Travaillé` → `Repos` → `Vide`**.
+         - Cliquez sur l'**en-tête d'un jour** (`Lun`, `Mar`, `Mer`…) pour basculer la **journée entière** en `Repos` (ou la vider) en un seul clic.
+       - Ajustez directement le **poste** (uniquement parmi les postes maîtrisés de l'équipier définis dans _Profil & Postes_) et les **horaires** d'un créneau travaillé sélectionné (clic droit ou sélection) ; les couleurs des créneaux suivent automatiquement celles du planning principal, et une alerte signale un poste supprimé.
        - Cliquez sur **`Capturer semaine`** pour reprendre en un clic les créneaux `Travaillé` / `Repos` déjà planifiés pour cet équipier sur la semaine active (les `CP` / `AM` sont ignorés).
        - Activez l'interrupteur **« Auto-appliquer lors de l'auto-planning »** pour que son planning fixe soit injecté et épinglé automatiquement à chaque auto-planification.
        - Cliquez sur **`Appliquer à la semaine`** (avec l'option **« Épingler à l'application »** cochée par défaut) pour projeter le planning fixe sur la semaine active. Les `CP` / `AM` existants ne sont jamais écrasés ; si des créneaux existants doivent être remplacés ou si des conflits (absence, service fermé) sont détectés, une confirmation vous est demandée avant application. Action annulable (`Undo`).

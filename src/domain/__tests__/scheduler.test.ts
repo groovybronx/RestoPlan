@@ -92,10 +92,37 @@ describe("scheduler and analytics with absences", () => {
     expect(soirShift?.employeeId).toBe("emp_e");
   });
 
-  it("fillGapsWithExtras skips employees on fixed rest days", () => {
+  it("fillGapsWithExtras skips employees on fixed rest slots", () => {
     const db = makeDb();
     db.employees = db.employees.map((e) =>
-      e.id === "emp_e" ? { ...e, fixedRestDays: [0] } : e,
+      e.id === "emp_e"
+        ? {
+            ...e,
+            fixedSchedule: {
+              autoApplyOnAutoSchedule: false,
+              shifts: [
+                {
+                  dayOfWeek: 0,
+                  service: "MIDI",
+                  roleId: "serveur",
+                  department: "SALLE",
+                  startTime: "11:00",
+                  endTime: "15:00",
+                  status: "REST",
+                },
+                {
+                  dayOfWeek: 0,
+                  service: "SOIR",
+                  roleId: "serveur",
+                  department: "SALLE",
+                  startTime: "18:00",
+                  endTime: "22:00",
+                  status: "REST",
+                },
+              ],
+            },
+          }
+        : e,
     );
     const result = fillGapsWithExtras(
       db,

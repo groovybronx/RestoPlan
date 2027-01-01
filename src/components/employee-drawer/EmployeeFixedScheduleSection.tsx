@@ -9,12 +9,16 @@ import {
   Save,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { STATUS_META } from "../../data/defaults";
 import { getFixedScheduleContradictions } from "../../domain/fixedSchedule";
+import {
+  FALLBACK_ROLE_COLOR,
+  getRoleCardTintStyle,
+} from "../../styles/palette";
 import type {
   Employee,
   EmployeeFixedSchedule,
   EmployeeFixedShift,
-  Role,
   RolesMap,
   ServiceType,
 } from "../../types";
@@ -22,7 +26,6 @@ import { DAYS } from "../../utils/time";
 
 interface EmployeeFixedScheduleSectionProps {
   employee: Employee;
-  roles: Role[];
   rolesMap: RolesMap;
   closedDays: number[];
   activeServices: ServiceType[];
@@ -33,7 +36,6 @@ interface EmployeeFixedScheduleSectionProps {
   onSaveFixedSchedule: (
     employeeId: string,
     schedule: EmployeeFixedSchedule,
-    fixedRestDays: number[],
   ) => void;
   onCaptureFixedSchedule: (employeeId: string) => void;
   onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
@@ -45,7 +47,6 @@ function slotKey(dayOfWeek: number, service: ServiceType): string {
 
 export function EmployeeFixedScheduleSection({
   employee,
-  roles,
   rolesMap,
   closedDays,
   activeServices,
@@ -62,7 +63,6 @@ export function EmployeeFixedScheduleSection({
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
   const savedSchedule = employee.fixedSchedule;
-  const savedRestDays = employee.fixedRestDays ?? [];
   const [draft, setDraft] = useState<EmployeeFixedSchedule>(() =>
     savedSchedule
       ? {
@@ -71,15 +71,9 @@ export function EmployeeFixedScheduleSection({
         }
       : { autoApplyOnAutoSchedule: false, shifts: [] },
   );
-  const [draftRestDays, setDraftRestDays] = useState<number[]>(() => [
-    ...savedRestDays,
-  ]);
 
-  // Sync draft when saved schedule or fixed rest days update externally
-  const savedSignature = JSON.stringify({
-    schedule: savedSchedule ?? null,
-    fixedRestDays: [...savedRestDays].sort((a, b) => a - b),
-  });
+  // Sync draft when saved schedule updates externally (e.g. capture week)
+  const savedSignature = JSON.stringify(savedSchedule ?? null);
   const [lastSavedSignature, setLastSavedSignature] = useState(savedSignature);
   if (savedSignature !== lastSavedSignature) {
     setLastSavedSignature(savedSignature);
@@ -91,18 +85,13 @@ export function EmployeeFixedScheduleSection({
           }
         : { autoApplyOnAutoSchedule: false, shifts: [] },
     );
-    setDraftRestDays([...savedRestDays].sort((a, b) => a - b));
   }
 
-  const normalizedDraftRestDays = [...draftRestDays].sort((a, b) => a - b);
-  const normalizedSavedRestDays = [...savedRestDays].sort((a, b) => a - b);
   const isDirty =
     JSON.stringify(draft) !==
-      JSON.stringify(
-        savedSchedule ?? { autoApplyOnAutoSchedule: false, shifts: [] },
-      ) ||
-    JSON.stringify(normalizedDraftRestDays) !==
-      JSON.stringify(normalizedSavedRestDays);
+    JSON.stringify(
+      savedSchedule ?? { autoApplyOnAutoSchedule: false, shifts: [] },
+    );
 
   const draftMap = useMemo(() => {
     const map = new Map<string, EmployeeFixedShift>();
@@ -118,51 +107,59 @@ export function EmployeeFixedScheduleSection({
   const contradictions = useMemo(
     () =>
       getFixedScheduleContradictions(
-        {
-          ...employee,
-          fixedRestDays: normalizedDraftRestDays,
-          fixedSchedule: draft,
-        },
+        { ...employee, fixedSchedule: draft },
         rolesMap,
       ),
-    [employee, normalizedDraftRestDays, draft, rolesMap],
+    [employee, draft, rolesMap],
   );
 
-  const defaultRole = useMemo(() => {
+  const employeeRoles = useMemo(() => {
     const sorted = [...employee.skills].sort((a, b) => a.priority - b.priority);
+    const list = [];
     for (const sk of sorted) {
       const r = rolesMap[sk.roleId];
-      if (r) return r;
+      if (r) list.push(r);
     }
-    return roles[0];
-  }, [employee.skills, rolesMap, roles]);
+    return list;
+  }, [employee.skills, rolesMap]);
+
+  const defaultRole = employeeRoles[0];
 
   const getDefaultTimes = (service: ServiceType) =>
     service === "MIDI"
       ? { startTime: defaultMidiStart, endTime: defaultMidiEnd }
       : { startTime: defaultSoirStart, endTime: defaultSoirEnd };
 
-  const handleToggleRestDay = (dayOfWeek: number): void => {
-    const isSelected = draftRestDays.includes(dayOfWeek);
-    if (isSelected) {
-      setDraftRestDays((prev) => prev.filter((i) => i !== dayOfWeek));
-      return;
+  const handleToggleDayRest = (dayOfWeek: number): void => {
+    if (closedDays.includes(dayOfWeek)) return;
+    const allRest = activeServices.every(
+      (srv) => draftMap.get(slotKey(dayOfWeek, srv))?.status === "REST",
+    );
+    const nextShifts = draft.shifts.filter((s) => s.dayOfWeek !== dayOfWeek);
+    if (!allRest) {
+      const fallbackRoleId = defaultRole?.id ?? "";
+      const fallbackDept = defaultRole?.department ?? "SALLE";
+      for (const srv of activeServices) {
+        const times = getDefaultTimes(srv);
+        nextShifts.push({
+          dayOfWeek,
+          service: srv,
+          roleId: fallbackRoleId,
+          department: fallbackDept,
+          startTime: times.startTime,
+          endTime: times.endTime,
+          status: "REST",
+        });
+      }
     }
-    setDraftRestDays((prev) => [...prev, dayOfWeek].sort((a, b) => a - b));
-    // Clear any WORKED fixed shifts on that day to prevent contradictions
-    setDraft((prev) => ({
-      ...prev,
-      shifts: prev.shifts.filter(
-        (s) => !(s.dayOfWeek === dayOfWeek && s.status === "WORKED"),
-      ),
-    }));
     if (editingKey?.startsWith(`${dayOfWeek}|`)) {
       setEditingKey(null);
     }
+    setDraft((prev) => ({ ...prev, shifts: nextShifts }));
   };
 
   const handleCycleSlot = (dayOfWeek: number, service: ServiceType): void => {
-    if (draftRestDays.includes(dayOfWeek)) return;
+    if (closedDays.includes(dayOfWeek)) return;
     const key = slotKey(dayOfWeek, service);
     const existing = draftMap.get(key);
     const nextShifts = draft.shifts.filter(
@@ -211,12 +208,11 @@ export function EmployeeFixedScheduleSection({
   };
 
   const handleSave = (): void => {
-    onSaveFixedSchedule(employee.id, draft, normalizedDraftRestDays);
+    onSaveFixedSchedule(employee.id, draft);
   };
 
   const handleReset = (): void => {
     setDraft({ autoApplyOnAutoSchedule: false, shifts: [] });
-    setDraftRestDays([]);
     setEditingKey(null);
   };
 
@@ -239,7 +235,7 @@ export function EmployeeFixedScheduleSection({
             Planning fixe &amp; repos
           </span>
           <span className="text-[11px] text-fg-muted">
-            ({workedCount} trav. · {restCount + draftRestDays.length} repos)
+            ({workedCount} trav. · {restCount} repos)
           </span>
           {draft.autoApplyOnAutoSchedule && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
@@ -257,46 +253,7 @@ export function EmployeeFixedScheduleSection({
 
       {expanded && (
         <div className="px-3.5 pb-3.5 pt-2 border-t border-border space-y-3 bg-surface/60">
-          {/* Full-day fixed rest days (merged from Profile tab) */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-medium text-fg-secondary">
-              Jours de repos fixes (journée entière)
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DAYS.map((d) => {
-                const isClosed = closedDays.includes(d.index);
-                const isSelected = draftRestDays.includes(d.index);
-                return (
-                  <button
-                    type="button"
-                    key={d.index}
-                    disabled={isClosed}
-                    aria-pressed={isSelected}
-                    aria-label={`${d.label}${isClosed ? " (fermé)" : isSelected ? " (repos fixe)" : ""}`}
-                    title={
-                      isClosed
-                        ? `${d.label} : établissement fermé`
-                        : isSelected
-                          ? `${d.label} : repos fixe (cliquer pour retirer)`
-                          : `Figer ${d.label} en repos fixe`
-                    }
-                    onClick={() => handleToggleRestDay(d.index)}
-                    className={`w-8 h-8 rounded-full text-[11px] font-semibold border transition-all ${
-                      isClosed
-                        ? "bg-muted/70 border-border-strong/60 text-slate-400 dark:text-slate-500 cursor-not-allowed"
-                        : isSelected
-                          ? "bg-blue-100 dark:bg-blue-500/20 border-blue-300 dark:border-blue-500/50 text-blue-700 dark:text-blue-300"
-                          : "bg-subtle border-border-strong text-fg hover:border-blue-400 dark:hover:border-blue-500"
-                    }`}
-                  >
-                    {d.short.slice(0, 2)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-fg-secondary">
               Auto-appliquer lors de l&apos;auto-planning
             </span>
@@ -330,28 +287,55 @@ export function EmployeeFixedScheduleSection({
             <div className="p-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
-                {contradictions.length} contradiction
-                {contradictions.length > 1 ? "s" : ""} détectée
-                {contradictions.length > 1 ? "s" : ""} (jour de repos fixe du
-                profil ou poste supprimé).
+                {contradictions.length} créneau
+                {contradictions.length > 1 ? "x" : ""} référence
+                {contradictions.length > 1 ? "nt" : ""} un poste supprimé.
               </span>
             </div>
           )}
 
-          {/* Compact weekly grid */}
+          {/* Unified weekly grid — clickable day headers toggle full-day REST */}
           <div className="overflow-x-auto">
             <table className="w-full text-[10px] border-separate border-spacing-1">
               <thead>
                 <tr>
                   <th className="text-left font-medium text-fg-muted w-10" />
-                  {DAYS.map((d) => (
-                    <th
-                      key={d.index}
-                      className="text-center font-semibold text-fg-secondary"
-                    >
-                      {d.short}
-                    </th>
-                  ))}
+                  {DAYS.map((d) => {
+                    const isClosed = closedDays.includes(d.index);
+                    const allRest =
+                      !isClosed &&
+                      activeServices.length > 0 &&
+                      activeServices.every(
+                        (srv) =>
+                          draftMap.get(slotKey(d.index, srv))?.status ===
+                          "REST",
+                      );
+                    return (
+                      <th key={d.index} className="p-0">
+                        <button
+                          type="button"
+                          disabled={isClosed}
+                          onClick={() => handleToggleDayRest(d.index)}
+                          title={
+                            isClosed
+                              ? `${d.label} : établissement fermé`
+                              : allRest
+                                ? `Retirer le repos complet du ${d.label}`
+                                : `Passer tout ${d.label} en Repos`
+                          }
+                          className={`w-full py-1 rounded-md text-center font-semibold border transition-colors ${
+                            isClosed
+                              ? "border-transparent text-fg-muted/40 cursor-not-allowed"
+                              : allRest
+                                ? STATUS_META.REST.badge
+                                : "border-transparent text-fg-secondary hover:bg-hover/70"
+                          }`}
+                        >
+                          {d.short}
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +346,7 @@ export function EmployeeFixedScheduleSection({
                     </td>
                     {DAYS.map((d) => {
                       const key = slotKey(d.index, srv);
-                      const isFixedRest = draftRestDays.includes(d.index);
+                      const isClosed = closedDays.includes(d.index);
                       const entry = draftMap.get(key);
                       const role = entry ? rolesMap[entry.roleId] : undefined;
                       const isSelected = editingKey === key;
@@ -370,33 +354,44 @@ export function EmployeeFixedScheduleSection({
                         <td key={d.index} className="p-0">
                           <button
                             type="button"
-                            disabled={isFixedRest}
+                            disabled={isClosed}
                             onClick={() => handleCycleSlot(d.index, srv)}
                             onContextMenu={(e) => {
                               e.preventDefault();
-                              if (!isFixedRest && entry?.status === "WORKED") {
+                              if (!isClosed && entry?.status === "WORKED") {
                                 setEditingKey(key);
                               }
                             }}
                             title={
-                              isFixedRest
-                                ? `${d.label} : jour de repos fixe (journée entière)`
+                              isClosed
+                                ? `${d.label} : établissement fermé`
                                 : "Cliquer : Vide → Travaillé → Repos → Vide"
+                            }
+                            style={
+                              !isClosed && entry?.status === "WORKED"
+                                ? getRoleCardTintStyle(
+                                    role?.color ?? FALLBACK_ROLE_COLOR,
+                                    {
+                                      borderAlpha: "55",
+                                      hasConflict: !role,
+                                    },
+                                  )
+                                : undefined
                             }
                             className={`w-full h-9 rounded-md border text-[9px] font-semibold px-0.5 transition-colors flex flex-col items-center justify-center leading-tight ${
                               isSelected ? "ring-2 ring-indigo-500" : ""
                             } ${
-                              isFixedRest
-                                ? "border-blue-300/70 bg-blue-50/80 text-blue-700 dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-300 cursor-not-allowed"
+                              isClosed
+                                ? "border-border/50 bg-muted/40 text-fg-muted/40 cursor-not-allowed"
                                 : !entry
                                   ? "border-dashed border-border text-fg-muted/60 hover:bg-hover/60"
                                   : entry.status === "REST"
-                                    ? "border-slate-400/60 bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                    : "border-indigo-400/60 bg-indigo-50 text-indigo-900 dark:bg-indigo-500/20 dark:text-indigo-200"
+                                    ? STATUS_META.REST.badge
+                                    : "text-fg hover:brightness-97 dark:hover:brightness-110"
                             }`}
                           >
-                            {isFixedRest ? (
-                              "RF"
+                            {isClosed ? (
+                              "Fermé"
                             ) : !entry ? (
                               "—"
                             ) : entry.status === "REST" ? (
@@ -422,7 +417,8 @@ export function EmployeeFixedScheduleSection({
           </div>
 
           <p className="text-[10px] text-fg-muted">
-            Cliquez sur une case pour cycler : Vide → Travaillé → Repos → Vide.
+            Cliquez sur une case pour cycler (Vide → Travaillé → Repos → Vide),
+            ou sur un jour (Lun…Dim) pour basculer la journée entière en Repos.
           </p>
 
           {/* Inline editor for selected WORKED shift */}
@@ -443,7 +439,7 @@ export function EmployeeFixedScheduleSection({
                   }}
                   className="rp-input py-1 text-[11px]"
                 >
-                  {roles.map((r) => (
+                  {employeeRoles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
                     </option>
@@ -489,9 +485,7 @@ export function EmployeeFixedScheduleSection({
               <button
                 type="button"
                 onClick={handleReset}
-                disabled={
-                  draft.shifts.length === 0 && draftRestDays.length === 0
-                }
+                disabled={draft.shifts.length === 0}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border bg-surface text-[11px] font-medium text-fg-muted hover:text-fg disabled:opacity-40 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />

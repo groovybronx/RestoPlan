@@ -422,7 +422,8 @@ export function computeAnalytics({
       shift.employeeId,
       shift.date,
       dObj.dayOfWeek,
-      emp?.fixedRestDays,
+      emp?.fixedSchedule,
+      shift.service,
     );
     if (!block) continue;
     const empLabel = emp

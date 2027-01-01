@@ -780,26 +780,15 @@ export function usePlanningActions({
   const handleSaveEmployeeFixedSchedule = (
     employeeId: string,
     schedule: EmployeeFixedSchedule,
-    fixedRestDays?: number[],
   ): void => {
     pushUndo();
     setDb((prev) => ({
       ...prev,
       employees: prev.employees.map((e) =>
-        e.id === employeeId
-          ? {
-              ...e,
-              fixedSchedule: schedule,
-              ...(fixedRestDays !== undefined ? { fixedRestDays } : {}),
-            }
-          : e,
+        e.id === employeeId ? { ...e, fixedSchedule: schedule } : e,
       ),
     }));
-    showToast(
-      "Planning fixe et repos fixes enregistrés.",
-      "success",
-      undoAction,
-    );
+    showToast("Planning fixe enregistré.", "success", undoAction);
   };
 
   const handleCaptureEmployeeFixedSchedule = (employeeId: string): void => {

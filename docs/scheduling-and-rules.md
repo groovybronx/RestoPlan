@@ -31,12 +31,13 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 - `captureEmployeeFixedSchedule()`: extracts an employee's `WORKED` and `REST` shifts from a target week into a reusable `EmployeeFixedSchedule` (`CP` and `AM` are ignored).
 - `previewFixedScheduleApplication()`: computes shifts to insert, replaceable `WORKED`/`REST` shift IDs, and conflicts (`ABSENCE`, `CLOSED_SLOT`, `MISSING_ROLE`, `FIXED_REST_DAY`, `EXISTING_NON_WORKED`). Never overwrites existing `CP` or `AM` shifts.
 - `applyFixedScheduleToShifts()`: applies a preview cleanly without modifying other weeks or `CP`/`AM` entries.
-- `getFixedScheduleContradictions()`: flags `WORKED` fixed entries that conflict with `Employee.fixedRestDays` or reference a deleted role.
+- `getFixedScheduleContradictions()`: flags `WORKED` fixed entries that reference a deleted role.
+- `getFixedRestDaysFromSchedule()`: derives full-day rest indices (`0..6`) for compact roster badges (`TeamTable` / `TeamCardsGrid`).
 
-## Absences & Fixed Rest Days (`src/domain/absences.ts`)
+## Absences & Fixed Rest Slots (`src/domain/absences.ts`)
 
 - **Date-range absences**: inclusive range (`startDate <= dateIso && dateIso <= endDate`) for `CONGE_PAYE` (`CP`), `MALADIE` (`AM`), and `REPOS_EXC` (`RE`).
-- **Fixed rest days**: per-employee recurring weekly days off (`Employee.fixedRestDays`, `0` = Monday .. `6` = Sunday), checked via `isFixedRestDay()`.
+- **Fixed rest slots**: recurring weekly rest entries stored in `Employee.fixedSchedule.shifts` (`status: "REST"`), checked per `(dayOfWeek, service)` via `isFixedRestOnSlot()` (single source of truth; legacy `fixedRestDays` was removed and auto-migrated on load/import).
 - `getEmployeeSlotBlockReason()` returns a `SlotBlockReason` (`kind: "ABSENCE" | "FIXED_REST"`) with display labels (`short`, `label`, `detail` — e.g. `RF` / `Repos fixe` for fixed rest days).
 - `validateShiftDrop()` strictly validates drag-and-drop moves and copies across:
   1. Open service check (`isSlotOpen`)
@@ -71,7 +72,7 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `205` tests across `15` test files:
+Run `npm test` (Vitest) to execute `206` tests across `15` test files:
 
 - `src/utils/__tests__/time.test.ts`
 - `src/domain/__tests__/absences.test.ts`

@@ -87,7 +87,6 @@ export interface Employee {
   maxHoursPerDay: number;
   maxHoursPerWeek: number;
   skills: EmployeeSkill[];
-  fixedRestDays?: number[]; // 0 = Monday .. 6 = Sunday
   fixedSchedule?: EmployeeFixedSchedule;
   active: boolean;
 }

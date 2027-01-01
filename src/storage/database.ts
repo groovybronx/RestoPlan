@@ -17,7 +17,10 @@ import type {
   WeekTemplate,
 } from "../types";
 import { generateId } from "../utils/time";
-import { validateDatabasePayload } from "./importExport";
+import {
+  migrateLegacyEmployeeRecord,
+  validateDatabasePayload,
+} from "./importExport";
 
 const MAX_SNAPSHOTS = 15;
 const DEXIE_DB_NAME = "restoplan_indexeddb";
@@ -273,11 +276,18 @@ export async function loadDatabaseAsync(): Promise<LoadDatabaseResult> {
     if (publishedTemplatesParsed.corrupted) {
       corruptedFields.push("modèles publiés");
     }
+    const loadedSettings = { ...DEFAULT_SETTINGS, ...settingsArr[0] };
+    const migratedEmployees = employees.map((emp) =>
+      migrateLegacyEmployeeRecord(
+        emp as unknown as Record<string, unknown>,
+        loadedSettings.operationMode,
+      ),
+    );
     return {
       database: {
-        settings: { ...DEFAULT_SETTINGS, ...settingsArr[0] },
+        settings: loadedSettings,
         roles: roles.sort((a, b) => a.sortOrder - b.sortOrder),
-        employees,
+        employees: migratedEmployees,
         shifts,
         absences,
         shiftTemplates,

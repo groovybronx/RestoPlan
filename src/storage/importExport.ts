@@ -10,6 +10,7 @@ import type {
   Department,
   Employee,
   EmployeeFixedSchedule,
+  EmployeeFixedShift,
   HalfDayConfig,
   ImportMergeHints,
   ImportMode,
@@ -267,6 +268,51 @@ function isValidFixedSchedule(value: unknown): value is EmployeeFixedSchedule {
   });
 }
 
+export function migrateLegacyEmployeeRecord(
+  rawEmployee: Record<string, unknown>,
+  operationMode: OperationMode = "COUPURE",
+): Employee {
+  const { fixedRestDays, ...rest } = rawEmployee;
+  const employee = rest as unknown as Employee;
+  if (!Array.isArray(fixedRestDays) || fixedRestDays.length === 0) {
+    return employee;
+  }
+  const services: ServiceType[] =
+    operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"];
+  const existingShifts = employee.fixedSchedule?.shifts ?? [];
+  const existingKeys = new Set(
+    existingShifts.map((s) => `${s.dayOfWeek}|${s.service}`),
+  );
+  const nextShifts: EmployeeFixedShift[] = [...existingShifts];
+  for (const day of fixedRestDays) {
+    if (!isFiniteNumber(day) || !Number.isInteger(day) || day < 0 || day > 6) {
+      continue;
+    }
+    for (const srv of services) {
+      const key = `${day}|${srv}`;
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      nextShifts.push({
+        dayOfWeek: day,
+        service: srv,
+        roleId: employee.skills?.[0]?.roleId ?? "",
+        department: "SALLE",
+        startTime: srv === "MIDI" ? "11:00" : "18:00",
+        endTime: srv === "MIDI" ? "15:00" : "22:00",
+        status: "REST",
+      });
+    }
+  }
+  return {
+    ...employee,
+    fixedSchedule: {
+      autoApplyOnAutoSchedule:
+        employee.fixedSchedule?.autoApplyOnAutoSchedule ?? false,
+      shifts: nextShifts,
+    },
+  };
+}
+
 function hasId(
   value: unknown,
 ): value is Record<string, unknown> & { id: string } {
@@ -346,7 +392,7 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     return {
       ok: false,
       error:
-        "Chaque employé importé doit posséder un identifiant 'id' (ainsi que 'fixedRestDays' et 'fixedSchedule' valides si présents).",
+        "Chaque employé importé doit posséder un identifiant 'id' (ainsi que 'fixedSchedule' valide si présent).",
     };
   }
 
@@ -545,12 +591,19 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     };
   }
 
+  const resolvedSettings = { ...cloneDefaultSettings(), ...rawSettings };
+  const normalizedEmployees: Employee[] = (
+    rawEmployees as Record<string, unknown>[]
+  ).map((emp) =>
+    migrateLegacyEmployeeRecord(emp, resolvedSettings.operationMode),
+  );
+
   const database: Database = {
-    settings: { ...cloneDefaultSettings(), ...rawSettings },
+    settings: resolvedSettings,
     roles: hasRoles
       ? (rawRoles as Role[]).map((r) => ({ ...r }))
       : cloneDefaultRoles(),
-    employees: rawEmployees as Employee[],
+    employees: normalizedEmployees,
     shifts: rawShifts as Shift[],
     absences: rawAbsences as Absence[],
     shiftTemplates: rawShiftTemplates as ShiftTemplate[],

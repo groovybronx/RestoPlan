@@ -208,7 +208,9 @@ export function EmployeeDepartmentRows({
                           emp.id,
                           d.iso,
                           d.dayOfWeek,
-                          emp.fixedRestDays,
+                          emp.fixedSchedule,
+                          undefined,
+                          openServices,
                         )
                       : null;
 

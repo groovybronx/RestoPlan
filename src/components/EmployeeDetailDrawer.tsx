@@ -49,7 +49,6 @@ interface EmployeeDetailDrawerProps {
   onSaveFixedSchedule: (
     employeeId: string,
     schedule: EmployeeFixedSchedule,
-    fixedRestDays: number[],
   ) => void;
   onCaptureFixedSchedule: (employeeId: string) => void;
   onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
@@ -242,7 +241,6 @@ export function EmployeeDetailDrawer({
               totalHours={totalH}
               contractHours={contractH}
               restDays={analytics.employeeRestDays[employee.id] ?? 0}
-              roles={roles}
               rolesMap={rolesMap}
               closedDays={closedDays}
               operationMode={operationMode}
