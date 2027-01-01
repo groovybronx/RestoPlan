@@ -566,9 +566,21 @@ export function applyWeekTemplateToWeek(params: {
   const preview = previewWeekTemplateApplication(params);
   const weekDateSet = new Set(params.weekDates.map((d) => d.iso));
 
+  // Preserve locked shifts on the target week and avoid collisions
+  const lockedOnWeek = params.db.shifts.filter(
+    (s) => weekDateSet.has(s.date) && s.isLocked === true,
+  );
+  const lockedSlotKeys = new Set(
+    lockedOnWeek.map((s) => `${s.employeeId}|${s.date}|${s.service}`),
+  );
+  const nonCollidingPlanned = preview.plannedShifts.filter(
+    (s) => !lockedSlotKeys.has(`${s.employeeId}|${s.date}|${s.service}`),
+  );
+
   const shifts: Shift[] = [
     ...params.db.shifts.filter((s) => !weekDateSet.has(s.date)),
-    ...preview.plannedShifts,
+    ...lockedOnWeek,
+    ...nonCollidingPlanned,
   ];
 
   return { shifts, preview };

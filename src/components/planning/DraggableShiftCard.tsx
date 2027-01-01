@@ -5,6 +5,8 @@ import {
   Coffee,
   HeartPulse,
   Moon,
+  Pin,
+  PinOff,
   Sun,
   Umbrella,
 } from "lucide-react";
@@ -23,6 +25,7 @@ export interface DraggableShiftCardProps {
   hasConflict: boolean;
   isLocked: boolean;
   onClick: () => void;
+  onToggleLock?: (shiftId: string) => void;
 }
 
 export function DraggableShiftCard({
@@ -31,6 +34,7 @@ export function DraggableShiftCard({
   hasConflict,
   isLocked,
   onClick,
+  onToggleLock,
 }: DraggableShiftCardProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -46,6 +50,7 @@ export function DraggableShiftCard({
     ? calculateDurationHours(shift.startTime, shift.endTime)
     : 0;
 
+  const isPinned = shift.isLocked === true;
   const style = isWorked
     ? {
         transform: CSS.Translate.toString(transform),
@@ -72,22 +77,69 @@ export function DraggableShiftCard({
       className={
         isWorked
           ? `group/card relative rounded-md border px-2 py-1.5 text-left transition-all select-none ${
+              isPinned ? "ring-1 ring-amber-500/60 dark:ring-amber-400/50" : ""
+            } ${
               isLocked
                 ? "cursor-not-allowed opacity-85"
                 : "cursor-grab active:cursor-grabbing hover:brightness-97 dark:hover:brightness-110"
             }`
-          : `rounded-md border px-2 py-1.5 text-[11px] font-semibold flex items-center justify-between select-none ${
+          : `group/card relative rounded-md border px-2 py-1.5 text-[11px] font-semibold flex items-center justify-between select-none ${
+              isPinned ? "ring-1 ring-amber-500/60 dark:ring-amber-400/50" : ""
+            } ${
               isLocked ? "cursor-not-allowed opacity-75" : "cursor-grab"
             } ${meta.badge}`
       }
       title={
         isLocked
           ? "Journée ou semaine verrouillée"
-          : isWorked
-            ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${shift.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour éditer ou glisser`
-            : `${meta.label} — Cliquer pour éditer`
+          : isPinned
+            ? isWorked
+              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} — Épinglé (protégé de l'auto-planning, modifiable manuellement)`
+              : `${meta.label} — Épinglé (protégé de l'auto-planning)`
+            : isWorked
+              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${shift.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour éditer ou glisser`
+              : `${meta.label} — Cliquer pour éditer`
       }
     >
+      {onToggleLock && !isLocked && (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleLock(shift.id);
+          }}
+          aria-label={
+            isPinned
+              ? "Désépingler ce créneau"
+              : "Épingler ce créneau (protéger de l'auto-planning)"
+          }
+          title={
+            isPinned
+              ? "Épinglé (protégé de l'auto-planning) — Cliquer pour désépingler"
+              : "Épingler pour protéger de l'auto-planning"
+          }
+          className={`no-print absolute -top-1.5 -right-1.5 z-10 p-0.5 rounded-full border shadow-sm transition-opacity ${
+            isPinned
+              ? "opacity-100 bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900/80 dark:border-amber-500 dark:text-amber-200"
+              : "opacity-0 group-hover/card:opacity-100 bg-surface border-border text-fg-muted hover:text-amber-600 dark:hover:text-amber-300"
+          }`}
+        >
+          {isPinned ? (
+            <PinOff className="w-2.5 h-2.5" />
+          ) : (
+            <Pin className="w-2.5 h-2.5" />
+          )}
+        </button>
+      )}
+      {isPinned && (!onToggleLock || isLocked) && (
+        <span
+          aria-label="Créneau épinglé"
+          className="absolute -top-1.5 -right-1.5 z-10 p-0.5 rounded-full border bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900/80 dark:border-amber-500 dark:text-amber-200"
+        >
+          <Pin className="w-2.5 h-2.5" />
+        </span>
+      )}
       {isWorked ? (
         <>
           <div className="flex items-center justify-between gap-1 text-[11px] leading-tight">

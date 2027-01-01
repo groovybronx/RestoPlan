@@ -32,6 +32,7 @@ export interface EmployeeDayCellProps {
     service: ServiceType,
     existingShift: Shift | null,
   ) => void;
+  onToggleShiftLock?: (shiftId: string) => void;
 }
 
 export function EmployeeDayCell({
@@ -46,6 +47,7 @@ export function EmployeeDayCell({
   block,
   activeServices,
   onCellClick,
+  onToggleShiftLock,
 }: EmployeeDayCellProps) {
   const dropId = `cell_${emp.id}_${dateInfo.iso}`;
   const { setNodeRef, isOver } = useDroppable({
@@ -98,6 +100,7 @@ export function EmployeeDayCell({
               onClick={() =>
                 onCellClick(emp.id, dateInfo.iso, shift.service, shift)
               }
+              onToggleLock={onToggleShiftLock}
             />
           );
         })}

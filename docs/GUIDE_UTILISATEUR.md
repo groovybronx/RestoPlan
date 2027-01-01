@@ -100,8 +100,12 @@ C'est la vue principale pour construire et ajuster votre planning :
 - **Absences & Repos fixes** :
   - Les jours d'absence (_Congés payés_, _Maladie_, _Repos exceptionnel_) et les _Repos fixes_ apparaissent sous forme de blocs hachurés.
   - Si un shift travaillé chevauche une absence ou un repos fixe, un badge d'alerte **`!`** s'affiche sur la carte.
+- **Épingler un créneau ou une semaine d'équipier (protection auto-planning)** :
+  - Chaque carte de shift dispose au survol d'une petite **épingle (`Pin`)** dans le coin supérieur droit permettant de **figer ce créneau** : il ne sera pas modifié ni remplacé par l'**auto-planning**, la **copie de la semaine précédente** ou l'**application d'un modèle de semaine**, tout en restant **modifiable et déplaçable manuellement**.
+  - Chaque ligne d'équipier dispose également d'un bouton **épingle** à côté de l'interrupteur de visibilité pour épingler/désépingler en un clic **tous ses créneaux de la semaine active**.
+  - Une carte épinglée affiche un liseré ambre et l'épingle reste visible en permanence. Contrairement au cadenas de journée/semaine publiée, l'épingle laisse la main au manager pour les ajustements manuels.
 - **Verrouiller une journée ou publier la semaine** :
-  - Cliquez sur le petit **cadenas** dans l'en-tête d'un jour pour protéger uniquement cette journée contre toute modification.
+  - Cliquez sur le petit **cadenas** dans l'en-tête d'un jour pour protéger uniquement cette journée contre toute modification (même manuelle).
   - Cliquez sur **`Publier le planning`** en haut à droite pour verrouiller toute la semaine. Pour remodifier, cliquez sur **`Publié · Brouillon`**.
 
 ### B. Vue Semaine — par Postes
@@ -126,9 +130,12 @@ Calendrier mensuel indiquant pour chaque semaine son **modèle saisonnier** et p
 
 Disponibles en vue **Semaine** (tant que la semaine est en brouillon) :
 
-- **`Auto-planifier`** : remplit automatiquement la semaine en donnant la priorité aux **Contrats** (afin d'atteindre leurs heures hebdomadaires), puis aux **Extras**, tout en respectant les compétences, les plafonds journaliers/hebdomadaires, les absences, les repos fixes et vos règles HCR. Une sauvegarde automatique est créée juste avant le calcul.
-- **`Combler avec les Extras`** (menu `⋮`) : conserve tous les shifts déjà posés et ne complète que les postes encore vacants avec votre vivier d'extras disponibles.
-- **`Copier semaine précédente`** (menu `⋮`) : duplique les shifts de la semaine précédente sur la semaine active.
+- **`Auto-planifier`** : remplit automatiquement la semaine en donnant la priorité aux **Contrats** (afin d'atteindre leurs heures hebdomadaires), puis aux **Extras**, tout en respectant les compétences, les plafonds journaliers/hebdomadaires, les absences, les repos fixes et vos règles HCR.
+  - Les **créneaux épinglés** sont intégralement conservés (ils comptent comme acquis pour la couverture, les heures contrat et les repos HCR).
+  - Si un équipier a activé **« Auto-appliquer lors de l'auto-planning »** sur son **planning fixe**, ses créneaux fixes compatibles sont automatiquement injectés et épinglés (les éventuels conflits d'absence ou de service fermé sont ignorés et résumés dans la notification).
+  - Une sauvegarde automatique est créée juste avant le calcul.
+- **`Combler avec les Extras`** (menu `⋮`) : conserve tous les shifts déjà posés (y compris épinglés) et ne complète que les postes encore vacants avec votre vivier d'extras disponibles.
+- **`Copier semaine précédente`** (menu `⋮`) : duplique les shifts de la semaine précédente sur la semaine active sans écraser les créneaux déjà épinglés sur la semaine cible.
 
 ---
 
@@ -155,9 +162,16 @@ L'onglet **Équipe** centralise tous vos collaborateurs :
 - **Filtres et tri** : filtrez par statut (_Tous_, _Contrats_, _Extras_), par pôle (_Salle_, _Cuisine_, _Responsables_), par poste ou par recherche nominative, et triez par nom, poste, secteur, heures ou écart contrat.
 - **Colonne `Planifié / Contrat`** : compare les heures planifiées sur la période active (**Jour**, **Semaine** ou **Mois**) à la base contrat proratisée sur cette même période, avec l'écart coloré (`+` en ambre, `-` en bleu, `0h` en vert).
 - **Fiche équipier** (clic sur un nom dans le Planning ou dans Équipe) :
-  1. **Vue d'ensemble** : résumé des heures, liste des shifts de la période, alertes propres à l'équipier, bouton de **copie texte** (pratique pour envoyer par SMS/WhatsApp) et impression.
-  2. **Profil** : statut (_Contrat_ / _Extra_), heures contrat hebdomadaires, plafonds max jour/semaine, **polyvalence ordonnée** (`#1` poste principal, `#2`, `#3`...) et **repos fixes** hebdomadaires.
-  3. **Absences** : déclaration et suivi des congés payés, arrêts maladie et repos exceptionnels sur une plage de dates.
+  1. **Planning (Vue d'ensemble)** : résumé des heures, mini-planning de la période (modes _Tableau_ et _Agenda_), alertes propres à l'équipier, bouton de **copie texte** (pratique pour envoyer par SMS/WhatsApp) et impression.
+     - **Bloc dépliable « Planning fixe & repos »** (situé juste sous le mini-planning) :
+       - **Jours de repos fixes (journée entière)** : sélectionnez directement les pastilles `Lu Ma Me Je Ve Sa Di` (centralisé ici au lieu de l'onglet _Profil & Postes_). Cocher un jour en repos fixe retire automatiquement les créneaux `Travaillé` fixes de cette journée et affiche **`RF`** sur la grille pour éviter toute contradiction.
+       - Définissez la semaine type récurrente de l'équipier (`Lundi–Dimanche × Midi/Soir`) en cliquant sur les cases pour cycler : **`Vide` → `Travaillé` → `Repos` → `Vide`**.
+       - Ajustez directement le **poste** et les **horaires** d'un créneau travaillé sélectionné (clic droit ou sélection) ; une alerte signale toute contradiction avec ses **repos fixes** du profil (`fixedRestDays`) ou un poste supprimé.
+       - Cliquez sur **`Capturer semaine`** pour reprendre en un clic les créneaux `Travaillé` / `Repos` déjà planifiés pour cet équipier sur la semaine active (les `CP` / `AM` sont ignorés).
+       - Activez l'interrupteur **« Auto-appliquer lors de l'auto-planning »** pour que son planning fixe soit injecté et épinglé automatiquement à chaque auto-planification.
+       - Cliquez sur **`Appliquer à la semaine`** (avec l'option **« Épingler à l'application »** cochée par défaut) pour projeter le planning fixe sur la semaine active. Les `CP` / `AM` existants ne sont jamais écrasés ; si des créneaux existants doivent être remplacés ou si des conflits (absence, service fermé) sont détectés, une confirmation vous est demandée avant application. Action annulable (`Undo`).
+  2. **Profil & Postes** : statut (_Contrat_ / _Extra_), heures contrat hebdomadaires, plafonds max jour/semaine et **polyvalence ordonnée** (`#1` poste principal, `#2`, `#3`...). (Les jours de repos fixes sont désormais centralisés dans le bloc **Planning fixe & repos** de l'onglet _Planning_.)
+  3. **Absences & Congés** : déclaration et suivi des congés payés, arrêts maladie et repos exceptionnels sur une plage de dates.
 
 ---
 

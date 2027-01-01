@@ -50,6 +50,8 @@ interface PlanningByEmployeeViewProps {
   lockedDateSet: ReadonlySet<string>;
   isWeekPublished: boolean;
   onToggleLockDate: (dateIso: string) => void;
+  onToggleShiftLock?: (shiftId: string) => void;
+  onToggleEmployeeWeekLock?: (employeeId: string) => void;
   onCellClick: (
     employeeId: string,
     dateIso: string,
@@ -88,6 +90,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
   lockedDateSet,
   isWeekPublished,
   onToggleLockDate,
+  onToggleShiftLock,
+  onToggleEmployeeWeekLock,
   onCellClick,
   onQuickAssignSlot,
   onAssignUnassignedSlot,
@@ -286,6 +290,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 employeeHours={analytics.employeeHours}
                 hiddenEmployeeIds={hiddenEmployeeIds}
                 onToggleEmployeeVisibility={handleToggleEmployeeVisibility}
+                onToggleShiftLock={onToggleShiftLock}
+                onToggleEmployeeWeekLock={onToggleEmployeeWeekLock}
                 onCellClick={onCellClick}
                 onOpenEmployeeDetail={onOpenEmployeeDetail}
               />
@@ -307,6 +313,8 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 employeeHours={analytics.employeeHours}
                 hiddenEmployeeIds={hiddenEmployeeIds}
                 onToggleEmployeeVisibility={handleToggleEmployeeVisibility}
+                onToggleShiftLock={onToggleShiftLock}
+                onToggleEmployeeWeekLock={onToggleEmployeeWeekLock}
                 onCellClick={onCellClick}
                 onOpenEmployeeDetail={onOpenEmployeeDetail}
               />

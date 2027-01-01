@@ -7,11 +7,13 @@ import type {
   Employee,
   EmployeeDraft,
   EmployeeDrawerTab,
+  EmployeeFixedSchedule,
   OperationMode,
   PeriodMode,
   Role,
   RolesMap,
   ScheduleAnalytics,
+  ServiceType,
   Shift,
 } from "../types";
 import { EmployeeStatusBadge } from "./EmployeeStatusBadge";
@@ -38,7 +40,19 @@ interface EmployeeDetailDrawerProps {
   closedDays: number[];
   analytics: ScheduleAnalytics;
   operationMode: OperationMode;
+  activeServices: ServiceType[];
+  defaultMidiStart: string;
+  defaultMidiEnd: string;
+  defaultSoirStart: string;
+  defaultSoirEnd: string;
   onSaveEmployee: (employee: EmployeeDraft) => void;
+  onSaveFixedSchedule: (
+    employeeId: string,
+    schedule: EmployeeFixedSchedule,
+    fixedRestDays: number[],
+  ) => void;
+  onCaptureFixedSchedule: (employeeId: string) => void;
+  onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
   onAddAbsence: (absence: Omit<Absence, "id">) => void;
   onDeleteAbsence: (absenceId: string) => void;
   onClose: () => void;
@@ -61,7 +75,15 @@ export function EmployeeDetailDrawer({
   closedDays,
   analytics,
   operationMode,
+  activeServices,
+  defaultMidiStart,
+  defaultMidiEnd,
+  defaultSoirStart,
+  defaultSoirEnd,
   onSaveEmployee,
+  onSaveFixedSchedule,
+  onCaptureFixedSchedule,
+  onApplyFixedSchedule,
   onAddAbsence,
   onDeleteAbsence,
   onClose,
@@ -220,13 +242,23 @@ export function EmployeeDetailDrawer({
               totalHours={totalH}
               contractHours={contractH}
               restDays={analytics.employeeRestDays[employee.id] ?? 0}
+              roles={roles}
               rolesMap={rolesMap}
+              closedDays={closedDays}
               operationMode={operationMode}
+              activeServices={activeServices}
+              defaultMidiStart={defaultMidiStart}
+              defaultMidiEnd={defaultMidiEnd}
+              defaultSoirStart={defaultSoirStart}
+              defaultSoirEnd={defaultSoirEnd}
               periodMode={periodMode}
               weekDates={weekDates}
               monthWeeks={monthWeeks}
               scheduleViewMode={scheduleViewMode}
               onScheduleViewModeChange={setScheduleViewMode}
+              onSaveFixedSchedule={onSaveFixedSchedule}
+              onCaptureFixedSchedule={onCaptureFixedSchedule}
+              onApplyFixedSchedule={onApplyFixedSchedule}
             />
           )}
 
@@ -237,7 +269,6 @@ export function EmployeeDetailDrawer({
               initialDraft={initialDraft}
               roles={roles}
               rolesMap={rolesMap}
-              closedDays={closedDays}
               onSaveEmployee={onSaveEmployee}
               onCancel={onClose}
             />

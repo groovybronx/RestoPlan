@@ -1,3 +1,4 @@
+import { Pin, PinOff } from "lucide-react";
 import { Fragment } from "react";
 import { getEmployeeSlotBlockReason } from "../../domain/absences";
 import type { HalfDayConfigGetter } from "../../domain/analytics";
@@ -32,6 +33,8 @@ export interface EmployeeDepartmentRowsProps {
   employeeHours: Readonly<Record<string, number>>;
   hiddenEmployeeIds: ReadonlySet<string>;
   onToggleEmployeeVisibility: (employeeId: string) => void;
+  onToggleShiftLock?: (shiftId: string) => void;
+  onToggleEmployeeWeekLock?: (employeeId: string) => void;
   onCellClick: (
     employeeId: string,
     dateIso: string,
@@ -58,6 +61,8 @@ export function EmployeeDepartmentRows({
   employeeHours,
   hiddenEmployeeIds,
   onToggleEmployeeVisibility,
+  onToggleShiftLock,
+  onToggleEmployeeWeekLock,
   onCellClick,
   onOpenEmployeeDetail,
 }: EmployeeDepartmentRowsProps) {
@@ -88,6 +93,15 @@ export function EmployeeDepartmentRows({
         const contract = emp.weeklyContractHours;
         const delta = contract !== null ? workedHours - contract : null;
         const fullName = `${emp.firstName} ${emp.lastName}`;
+        const empWeekShifts = weekDates.flatMap(
+          (d) => shiftsByEmpDate.get(`${emp.id}_${d.iso}`) ?? [],
+        );
+        const hasWeekShifts = empWeekShifts.length > 0;
+        const allWeekShiftsLocked =
+          hasWeekShifts && empWeekShifts.every((s) => s.isLocked === true);
+        const anyWeekShiftLocked = empWeekShifts.some(
+          (s) => s.isLocked === true,
+        );
 
         return (
           <tr
@@ -113,6 +127,40 @@ export function EmployeeDepartmentRows({
                     onClick={() => onOpenEmployeeDetail(emp.id)}
                   />
                 </div>
+                {onToggleEmployeeWeekLock && (
+                  <button
+                    type="button"
+                    disabled={isWeekPublished || !hasWeekShifts}
+                    aria-label={
+                      allWeekShiftsLocked
+                        ? `Désépingler les créneaux de ${fullName} sur la semaine`
+                        : `Épingler tous les créneaux de ${fullName} sur la semaine`
+                    }
+                    title={
+                      !hasWeekShifts
+                        ? "Aucun créneau cette semaine"
+                        : allWeekShiftsLocked
+                          ? "Tous les créneaux sont épinglés — Cliquer pour désépingler"
+                          : "Épingler toute la semaine de cet équipier (protégé de l'auto-planning)"
+                    }
+                    onClick={() => onToggleEmployeeWeekLock(emp.id)}
+                    className={`no-print mr-1.5 shrink-0 p-1 rounded-md border transition-colors ${
+                      isWeekPublished || !hasWeekShifts
+                        ? "border-transparent text-fg-muted/30 cursor-not-allowed"
+                        : allWeekShiftsLocked
+                          ? "bg-amber-100 border-amber-400/80 text-amber-800 dark:bg-amber-900/50 dark:border-amber-500/70 dark:text-amber-300"
+                          : anyWeekShiftLocked
+                            ? "bg-amber-50 border-amber-300/70 text-amber-700 dark:bg-amber-900/25 dark:border-amber-600/50 dark:text-amber-300"
+                            : "border-transparent text-fg-muted hover:text-amber-700 hover:bg-amber-50 dark:hover:text-amber-300 dark:hover:bg-amber-900/30"
+                    }`}
+                  >
+                    {allWeekShiftsLocked ? (
+                      <PinOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Pin className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   role="switch"
@@ -178,6 +226,7 @@ export function EmployeeDepartmentRows({
                       block={block}
                       activeServices={activeServices}
                       onCellClick={onCellClick}
+                      onToggleShiftLock={onToggleShiftLock}
                     />
                   );
                 })

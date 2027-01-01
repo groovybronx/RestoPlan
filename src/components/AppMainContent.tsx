@@ -119,6 +119,8 @@ export function AppMainContent({
             lockedDateSet={derived.lockedDateSet}
             isWeekPublished={derived.isWeekPublished}
             onToggleLockDate={planning.toggleLockDate}
+            onToggleShiftLock={planning.handleToggleShiftLock}
+            onToggleEmployeeWeekLock={planning.handleToggleEmployeeWeekLock}
             onCellClick={onOpenShiftModal}
             onQuickAssignSlot={onOpenQuickAssignModal}
             onAssignUnassignedSlot={onAssignUnassignedSlot}
