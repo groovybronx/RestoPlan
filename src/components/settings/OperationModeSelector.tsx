@@ -28,7 +28,7 @@ export function OperationModeSelector({
           onClick={() => onChange(mode.id)}
           className={`p-3 rounded-xl border text-left transition-all ${
             value === mode.id
-              ? "bg-indigo-500/15 border-indigo-500 text-fg"
+              ? "bg-accent-soft border-accent text-fg"
               : "bg-subtle border-border text-fg-muted hover:border-border-strong"
           }`}
         >

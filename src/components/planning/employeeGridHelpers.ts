@@ -44,9 +44,7 @@ export function getInitials(
 }
 
 export function getAvatarTone(department: Department): string {
-  return department === "CUISINE"
-    ? "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30"
-    : "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30";
+  return department === "CUISINE" ? "rp-badge-warning" : "rp-badge-info";
 }
 
 export function sortCellShifts(shifts: readonly Shift[]): Shift[] {

@@ -24,7 +24,7 @@ Consult the local documentation before making architectural, persistence, schedu
 
 ## Architecture & Boundaries
 
-- `src/types.ts` and `src/utils/time.ts` are pure leaf modules (zero domain or UI imports).
+- `src/types.ts` and `src/utils/` (`time.ts`, `keys.ts`, `labels.ts`, `colors.ts`) are pure leaf modules (zero domain or UI imports; `utils-only-types`).
 - `src/domain/` (`scheduler.ts`, `shiftBook.ts`, `analytics.ts`, `absences.ts`, `fixedSchedule.ts`, `weekTemplates.ts`) contains pure business logic. Never import React or storage code from `domain/`.
 - `src/storage/` (`database.ts`, `importExport.ts`) owns Dexie persistence, snapshots, and versioned JSON import/export (`EXPORT_SCHEMA_VERSION`).
 - `src/hooks/` (`useRestoPlanDb`, `usePlanningDerivedState`, `useUndoableDb`, `useToast`, `useTheme`, `usePlanningActions`, `useTeamActions`, `useSettingsActions`) orchestrates state, derived metrics, persistence, undo history, and domain actions.

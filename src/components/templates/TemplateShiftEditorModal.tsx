@@ -219,7 +219,7 @@ export function TemplateShiftEditorModal({
                 onClose();
               }}
               aria-label="Supprimer ce créneau"
-              className="h-8 px-2.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-1"
+              className="h-8 px-2.5 rounded-lg text-xs font-medium text-danger-fg hover:bg-danger-soft flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Supprimer

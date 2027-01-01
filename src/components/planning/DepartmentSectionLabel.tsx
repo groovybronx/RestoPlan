@@ -24,9 +24,9 @@ export function DepartmentSectionLabel({
   return (
     <span className="inline-flex items-center gap-1.5">
       {department === "SALLE" ? (
-        <Wine className="w-3 h-3 text-sky-500" />
+        <Wine className="w-3 h-3 text-info" />
       ) : (
-        <Utensils className="w-3 h-3 text-amber-500" />
+        <Utensils className="w-3 h-3 text-warning" />
       )}
       {label} · {countLabel}
       {unit ? ` ${unit}` : ""}

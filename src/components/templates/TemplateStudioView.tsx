@@ -18,14 +18,13 @@ import {
   GripVertical,
   Lock,
   LockOpen,
-  Moon,
   Plus,
   Star,
-  Sun,
   Trash2,
   User,
   Users,
 } from "lucide-react";
+import { ServiceIcon } from "../ServiceIcon";
 import { useMemo, useState } from "react";
 import {
   buildAllOpenSlots,
@@ -269,7 +268,7 @@ function DroppableStudioCell({
           className={`p-1 rounded transition-colors ${
             isOpen
               ? "text-fg-muted hover:text-fg hover:bg-hover"
-              : "text-rose-500 bg-rose-500/10 hover:bg-rose-500/20"
+              : "text-danger-fg bg-danger-soft hover:bg-danger/20"
           }`}
         >
           {isOpen ? (
@@ -597,7 +596,7 @@ export function TemplateStudioView({
                 />
                 <span>{tpl.name}</span>
                 {tpl.isDefault && (
-                  <Star className="w-3 h-3 text-amber-500 fill-amber-500 shrink-0" />
+                  <Star className="w-3 h-3 text-warning fill-warning shrink-0" />
                 )}
               </button>
             );
@@ -692,7 +691,7 @@ export function TemplateStudioView({
                   onClick={() => onSetDefaultTemplate(selectedTemplate.id)}
                   className="h-8 px-2.5 rounded-lg border border-border text-xs font-medium text-fg-secondary hover:bg-hover flex items-center gap-1.5"
                 >
-                  <Star className="w-3.5 h-3.5 text-amber-500" />
+                  <Star className="w-3.5 h-3.5 text-warning" />
                   Définir par défaut
                 </button>
               )}
@@ -709,8 +708,8 @@ export function TemplateStudioView({
               </button>
               {!selectedTemplate.isDefault &&
                 (confirmDeleteId === selectedTemplate.id ? (
-                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30">
-                    <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg rp-alert-danger">
+                    <span className="text-[11px] font-medium text-danger-fg">
                       Supprimer ?
                     </span>
                     <button
@@ -726,7 +725,7 @@ export function TemplateStudioView({
                         onDeleteTemplate(selectedTemplate.id);
                         setConfirmDeleteId(null);
                       }}
-                      className="text-[11px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-semibold"
+                      className="text-[11px] px-1.5 py-0.5 rounded bg-danger text-white font-semibold"
                     >
                       Oui
                     </button>
@@ -736,7 +735,7 @@ export function TemplateStudioView({
                     type="button"
                     onClick={() => setConfirmDeleteId(selectedTemplate.id)}
                     aria-label={`Supprimer le modèle ${selectedTemplate.name}`}
-                    className="h-8 px-2.5 rounded-lg border border-border text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-1.5"
+                    className="h-8 px-2.5 rounded-lg border border-border text-xs font-medium text-danger-fg hover:bg-danger-soft flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Supprimer
@@ -764,7 +763,7 @@ export function TemplateStudioView({
               </div>
             </div>
             <div className="rp-card p-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg rp-icon-box-success">
                 <Users className="w-4 h-4" />
               </div>
               <div>
@@ -779,8 +778,8 @@ export function TemplateStudioView({
             <div
               className={`rp-card p-3 flex items-center justify-between ${
                 deltaHours > 0
-                  ? "border-amber-500/40 bg-amber-500/10"
-                  : "border-emerald-500/30 bg-emerald-500/5"
+                  ? "border-warning-border bg-warning-soft"
+                  : "border-success-border bg-success-soft"
               }`}
             >
               <div>
@@ -791,9 +790,7 @@ export function TemplateStudioView({
                 </div>
                 <div
                   className={`text-sm font-bold ${
-                    deltaHours > 0
-                      ? "text-amber-700 dark:text-amber-300"
-                      : "text-emerald-700 dark:text-emerald-300"
+                    deltaHours > 0 ? "text-warning-fg" : "text-success-fg"
                   }`}
                 >
                   {deltaHours > 0
@@ -885,11 +882,7 @@ export function TemplateStudioView({
                           className="px-3 py-2.5 text-left text-xs font-bold text-fg border-r border-b border-border bg-subtle/40 align-top"
                         >
                           <div className="flex items-center gap-1.5">
-                            {srv === "MIDI" ? (
-                              <Sun className="w-3.5 h-3.5 text-amber-500" />
-                            ) : (
-                              <Moon className="w-3.5 h-3.5 text-accent" />
-                            )}
+                            <ServiceIcon service={srv} size="md" />
                             <span>
                               {formatServiceLabel(
                                 srv,

@@ -169,9 +169,7 @@ export function ImportExportModal({
       <div className="w-full max-w-2xl rp-modal-panel max-h-[90vh] flex flex-col">
         <ModalHeader
           titleId="import-export-title"
-          leading={
-            <DatabaseBackup className="w-5 h-5 text-indigo-400 shrink-0" />
-          }
+          leading={<DatabaseBackup className="w-5 h-5 text-accent shrink-0" />}
           title="Sauvegardes, Import & Export (IndexedDB)"
           subtitle="Stockage local persistant avec snapshots automatiques rotatifs"
           subtitleClassName="text-[11px] text-fg-muted"
@@ -183,7 +181,7 @@ export function ImportExportModal({
           <div className="rp-card-subtle p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-fg">
-                <FileJson className="w-4 h-4 text-emerald-400" />
+                <FileJson className="w-4 h-4 text-success" />
                 Export & Import JSON
               </div>
               <button
@@ -206,7 +204,7 @@ export function ImportExportModal({
                   onClick={() => setImportMode("merge")}
                   className={`p-3 rounded-xl border text-left transition-all ${
                     importMode === "merge"
-                      ? "bg-indigo-500/15 border-indigo-500 text-fg"
+                      ? "bg-accent-soft border-accent text-fg"
                       : "bg-surface border-border text-fg-muted hover:border-border-strong"
                   }`}
                 >
@@ -221,7 +219,7 @@ export function ImportExportModal({
                   onClick={() => setImportMode("replace")}
                   className={`p-3 rounded-xl border text-left transition-all ${
                     importMode === "replace"
-                      ? "bg-rose-500/15 border-rose-500 text-fg"
+                      ? "bg-danger-soft border-danger text-fg"
                       : "bg-surface border-border text-fg-muted hover:border-border-strong"
                   }`}
                 >
@@ -247,29 +245,29 @@ export function ImportExportModal({
                   className="hidden"
                 />
               </label>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-fg-muted">
                 Un snapshot de secours est créé automatiquement avant chaque
                 import.
               </span>
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl rp-alert-danger text-xs flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {parsedImport && (
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-3">
-                <div className="flex items-start gap-2 text-xs text-emerald-800 dark:text-emerald-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl rp-alert-success space-y-3">
+                <div className="flex items-start gap-2 text-xs text-success-fg">
+                  <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold">
                       Fichier valide prêt à importer (
                       {importMode === "merge" ? "Fusion" : "Remplacement"})
                     </p>
-                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300/80 mt-0.5">
+                    <p className="text-[11px] text-success-fg/85 mt-0.5">
                       {parsedImport.counts.roles} postes ·{" "}
                       {parsedImport.counts.employees} employés ·{" "}
                       {parsedImport.counts.shifts} shifts ·{" "}
@@ -283,8 +281,8 @@ export function ImportExportModal({
                   onClick={() => void handleApplyImport()}
                   className={`w-full py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 ${
                     importMode === "replace"
-                      ? "bg-rose-600 hover:bg-rose-500"
-                      : "bg-emerald-600 hover:bg-emerald-500"
+                      ? "bg-danger hover:brightness-95"
+                      : "bg-success hover:brightness-95"
                   }`}
                 >
                   {importMode === "replace"
@@ -299,21 +297,21 @@ export function ImportExportModal({
           <div className="rp-card-subtle p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-fg">
-                <ArchiveRestore className="w-4 h-4 text-indigo-400" />
+                <ArchiveRestore className="w-4 h-4 text-accent" />
                 Snapshots locaux ({snapshots.length}/15)
               </div>
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleManualSnapshot()}
-                className="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-xs font-semibold text-indigo-800 dark:text-indigo-300 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg rp-badge-accent hover:bg-accent/20 text-xs font-semibold disabled:opacity-50"
               >
                 + Créer un snapshot
               </button>
             </div>
 
             {snapshots.length === 0 ? (
-              <p className="text-xs text-slate-500 py-3 text-center">
+              <p className="text-xs text-fg-muted py-3 text-center">
                 Aucun snapshot enregistré pour le moment.
               </p>
             ) : (
@@ -340,7 +338,7 @@ export function ImportExportModal({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleRestore(snap)}
-                        className="px-2.5 py-1 rounded-lg bg-muted hover:bg-indigo-600 text-[11px] font-semibold text-fg hover:text-white transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-muted hover:bg-accent text-[11px] font-semibold text-fg hover:text-white transition-colors"
                       >
                         Restaurer
                       </button>
@@ -349,7 +347,7 @@ export function ImportExportModal({
                         disabled={isBusy}
                         aria-label="Supprimer ce snapshot"
                         onClick={() => void handleDeleteSnapshot(snap.id)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"
+                        className="p-1.5 rounded-lg text-fg-muted hover:text-danger-fg hover:bg-danger-soft"
                         title="Supprimer ce snapshot"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

@@ -1,4 +1,5 @@
-import { Lock, LockOpen, Moon, Plus, Sun } from "lucide-react";
+import { Lock, LockOpen, Plus } from "lucide-react";
+import { ServiceIcon } from "./ServiceIcon";
 import { Fragment, memo, useMemo } from "react";
 import { FALLBACK_ROLE_COLOR, getRoleCardTintStyle } from "../styles/palette";
 import { formatDepartmentLabel } from "../utils/labels";
@@ -206,7 +207,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                     onClick={() =>
                       onCellClick(emp.id, dateInfo.iso, defaultService, null)
                     }
-                    className="absolute inset-0 w-full h-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                    className="absolute inset-0 w-full h-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   />
                 )}
                 {/* Vertical hour grid lines */}
@@ -262,11 +263,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                         title={`${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"}`}
                       >
                         <div className="flex items-center gap-1 text-[11px] font-bold text-fg truncate tabular-nums">
-                          {shift.service === "MIDI" ? (
-                            <Sun className="w-3 h-3 text-amber-500 shrink-0" />
-                          ) : (
-                            <Moon className="w-3 h-3 text-indigo-500 shrink-0" />
-                          )}
+                          <ServiceIcon service={shift.service} size="sm" />
                           <span className="truncate">
                             {shift.startTime} - {shift.endTime}
                           </span>
@@ -283,7 +280,7 @@ export const DayTimelineView = memo(function DayTimelineView({
 
                 {empShifts.length === 0 && !isLocked && (
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity pointer-events-none">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-600 text-[10px] font-medium dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-300">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full rp-badge-accent text-[10px] font-medium">
                       <Plus className="w-3 h-3" /> Ajouter un shift
                     </span>
                   </div>
@@ -329,9 +326,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                     : "Verrouiller la journée"
                 }
                 className={`p-1 rounded transition-colors ${
-                  isLocked
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-fg-muted hover:text-fg"
+                  isLocked ? "text-warning-fg" : "text-fg-muted hover:text-fg"
                 }`}
               >
                 {isLocked ? (
@@ -379,9 +374,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                 <div
                   key={HOURS_AXIS[idx]}
                   className={`text-center text-[10px] py-2 border-r border-border/60 last:border-r-0 tabular-nums ${
-                    count > 0
-                      ? "font-bold text-blue-600 dark:text-blue-400"
-                      : "text-fg-muted/50"
+                    count > 0 ? "font-bold text-accent" : "text-fg-muted/50"
                   }`}
                 >
                   {count > 0 ? count : "·"}

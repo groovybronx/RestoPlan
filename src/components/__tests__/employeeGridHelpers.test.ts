@@ -66,16 +66,12 @@ describe("employeeGridHelpers", () => {
   });
 
   describe("getAvatarTone", () => {
-    it("returns amber palette classes for CUISINE", () => {
-      const tone = getAvatarTone("CUISINE");
-      expect(tone).toContain("bg-amber-100");
-      expect(tone).toContain("text-amber-800");
+    it("returns semantic warning badge class for CUISINE", () => {
+      expect(getAvatarTone("CUISINE")).toBe("rp-badge-warning");
     });
 
-    it("returns sky palette classes for SALLE", () => {
-      const tone = getAvatarTone("SALLE");
-      expect(tone).toContain("bg-sky-100");
-      expect(tone).toContain("text-sky-800");
+    it("returns semantic info badge class for SALLE", () => {
+      expect(getAvatarTone("SALLE")).toBe("rp-badge-info");
     });
   });
 

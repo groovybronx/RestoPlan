@@ -186,14 +186,14 @@ export function EmployeeDetailDrawer({
               onClick={() => setActiveTab("overview")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "overview"
-                  ? "border-indigo-500 text-fg"
+                  ? "border-accent text-fg"
                   : "border-transparent text-fg-muted hover:text-fg"
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
               Planning
               {empAlerts.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-800 dark:text-rose-300">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] rp-badge-danger">
                   {empAlerts.length}
                 </span>
               )}
@@ -203,7 +203,7 @@ export function EmployeeDetailDrawer({
               onClick={() => setActiveTab("profile")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "profile"
-                  ? "border-indigo-500 text-fg"
+                  ? "border-accent text-fg"
                   : "border-transparent text-fg-muted hover:text-fg"
               }`}
             >
@@ -215,14 +215,14 @@ export function EmployeeDetailDrawer({
               onClick={() => setActiveTab("absences")}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
                 activeTab === "absences"
-                  ? "border-indigo-500 text-fg"
+                  ? "border-accent text-fg"
                   : "border-transparent text-fg-muted hover:text-fg"
               }`}
             >
               <CalendarOff className="w-3.5 h-3.5" />
               Absences & Congés
               {absenceBadgeCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-sky-500/20 text-sky-800 dark:text-sky-300">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] rp-badge-info">
                   {absenceBadgeCount}
                 </span>
               )}
@@ -287,7 +287,7 @@ export function EmployeeDetailDrawer({
           <div className="p-4 border-t border-border flex items-center gap-2 bg-subtle">
             <button
               onClick={handleCopyText}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold"
             >
               <Share2 className="w-4 h-4" />
               Copier le planning (texte)

@@ -59,7 +59,7 @@ export function SettingsView({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rp-card p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-indigo-400" />
+            <Clock className="w-4 h-4 text-accent" />
             <h3 className="text-sm font-bold text-fg">
               Établissement & Mode d'exploitation
             </h3>

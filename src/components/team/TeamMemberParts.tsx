@@ -14,10 +14,10 @@ export function ContractDeltaBadge({
 }) {
   const tone =
     delta > 0
-      ? "text-amber-700 dark:text-amber-300"
+      ? "text-warning-fg"
       : delta < 0
-        ? "text-sky-700 dark:text-sky-300"
-        : "text-emerald-700 dark:text-emerald-300";
+        ? "text-info-fg"
+        : "text-success-fg";
   const formatted = formatSignedHours(delta);
 
   return (
@@ -37,7 +37,7 @@ export function FixedRestDaysPills({
       {fixedRestDays.map((dayIdx) => (
         <span
           key={dayIdx}
-          className="px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 text-[10px] font-semibold"
+          className="px-1.5 py-0.5 rounded-full rp-badge-accent text-[10px] font-semibold"
         >
           {DAYS[dayIdx]?.short.slice(0, 2)}
         </span>
@@ -73,7 +73,7 @@ export function EmployeeRowActions({
         type="button"
         onClick={() => onDelete(employee.id)}
         aria-label={`Supprimer ${fullName}`}
-        className="p-1.5 rounded-lg text-fg-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
+        className="p-1.5 rounded-lg text-fg-muted hover:text-danger-fg hover:bg-danger-soft"
         title="Supprimer"
       >
         <Trash2 className={iconSize} />

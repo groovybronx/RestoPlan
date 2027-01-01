@@ -96,26 +96,22 @@ export const STATUS_META: Record<ShiftStatus, StatusMetaItem> = {
   WORKED: {
     label: "Travaillé",
     short: "T",
-    badge:
-      "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30",
+    badge: "rp-badge-success",
   },
   REST: {
     label: "Repos (R)",
     short: "R",
-    badge:
-      "rp-rest-hatch text-slate-900 border-slate-400 border-l-[3.5px] border-l-slate-600 dark:text-slate-100 dark:border-slate-500 dark:border-l-slate-300",
+    badge: "rp-rest-hatch rp-status-rest border",
   },
   CP: {
     label: "Congés (CP)",
     short: "CP",
-    badge:
-      "rp-cp-hatch text-fuchsia-950 border-fuchsia-400 border-l-[3.5px] border-l-fuchsia-600 dark:text-fuchsia-100 dark:border-fuchsia-400/50 dark:border-l-fuchsia-400",
+    badge: "rp-cp-hatch rp-status-cp border",
   },
   AM: {
     label: "Maladie (AM)",
     short: "AM",
-    badge:
-      "rp-am-hatch text-rose-950 border-rose-400 border-l-[3.5px] border-l-rose-600 dark:text-rose-100 dark:border-rose-400/50 dark:border-l-rose-400",
+    badge: "rp-am-hatch rp-status-am border",
   },
 };
 

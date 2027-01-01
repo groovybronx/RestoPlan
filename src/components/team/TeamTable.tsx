@@ -94,7 +94,7 @@ export function TeamTable({
                       <span className="font-medium text-fg">
                         {primaryRole?.name ?? "—"}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-fg-muted">
                         · {formatDepartmentLabel(dept)}
                       </span>
                     </div>
@@ -104,7 +104,7 @@ export function TeamTable({
                       <span className="font-semibold text-fg text-right">
                         {formatHours(planned)}
                       </span>
-                      <span className="text-slate-500">
+                      <span className="text-fg-muted">
                         {periodContractHours !== null
                           ? `/ ${formatHours(periodContractHours)}`
                           : ""}
@@ -132,7 +132,7 @@ export function TeamTable({
                           <FixedRestDaysPills fixedRestDays={restDays} />
                         </div>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-fg-muted">—</span>
                       );
                     })()}
                   </td>

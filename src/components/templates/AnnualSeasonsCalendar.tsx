@@ -141,7 +141,7 @@ export function AnnualSeasonsCalendar({
                 />
                 <span>{tpl.name}</span>
                 {tpl.isDefault && (
-                  <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                  <Star className="w-3 h-3 text-warning fill-warning" />
                 )}
               </button>
             );
@@ -165,7 +165,7 @@ export function AnnualSeasonsCalendar({
           </div>
         </div>
         <div className="rp-card p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl rp-icon-box-success">
             <Users className="w-4 h-4" />
           </div>
           <div>
@@ -183,15 +183,15 @@ export function AnnualSeasonsCalendar({
         <div
           className={`rp-card p-3.5 flex items-center gap-3 ${
             forecast.totalExtraHoursNeeded > 0
-              ? "border-amber-500/40 bg-amber-500/10"
-              : "border-emerald-500/30 bg-emerald-500/5"
+              ? "border-warning-border bg-warning-soft"
+              : "border-success-border bg-success-soft"
           }`}
         >
           <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+            className={`w-9 h-9 rounded-xl ${
               forecast.totalExtraHoursNeeded > 0
-                ? "bg-amber-500/20 text-amber-600 dark:text-amber-300"
-                : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
+                ? "rp-icon-box-warning"
+                : "rp-icon-box-success"
             }`}
           >
             <AlertTriangle className="w-4 h-4" />
@@ -203,8 +203,8 @@ export function AnnualSeasonsCalendar({
             <div
               className={`text-base font-bold tabular-nums ${
                 forecast.totalExtraHoursNeeded > 0
-                  ? "text-amber-700 dark:text-amber-300"
-                  : "text-emerald-700 dark:text-emerald-300"
+                  ? "text-warning-fg"
+                  : "text-success-fg"
               }`}
             >
               +{formatHours(forecast.totalExtraHoursNeeded)}
@@ -238,8 +238,8 @@ export function AnnualSeasonsCalendar({
                     <span
                       className={
                         needsExtras
-                          ? "text-amber-600 dark:text-amber-400 font-semibold"
-                          : "text-emerald-600 dark:text-emerald-400 font-medium"
+                          ? "text-warning-fg font-semibold"
+                          : "text-success-fg font-medium"
                       }
                     >
                       {needsExtras
@@ -292,7 +292,7 @@ export function AnnualSeasonsCalendar({
                           </span>
                           {week.isPublished && (
                             <Lock
-                              className="w-3 h-3 text-emerald-500 shrink-0"
+                              className="w-3 h-3 text-success shrink-0"
                               aria-label="Semaine publiée et figée"
                             />
                           )}
@@ -307,13 +307,11 @@ export function AnnualSeasonsCalendar({
                           {formatHours(week.neededHours)}
                         </div>
                         {week.deltaHours > 0 ? (
-                          <div className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                          <div className="text-[10px] font-semibold text-warning-fg">
                             +{formatHours(week.deltaHours)}
                           </div>
                         ) : (
-                          <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                            OK
-                          </div>
+                          <div className="text-[10px] text-success-fg">OK</div>
                         )}
                       </div>
                     </button>

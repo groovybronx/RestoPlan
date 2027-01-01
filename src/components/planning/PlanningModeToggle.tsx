@@ -22,7 +22,7 @@ export function PlanningModeToggle({
       >
         Employés
         {planningMode === "EMPLOYEE" && (
-          <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
+          <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-t" />
         )}
       </button>
       <button
@@ -34,7 +34,7 @@ export function PlanningModeToggle({
       >
         Postes
         {planningMode === "ROLE" && (
-          <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t" />
+          <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-t" />
         )}
       </button>
     </div>

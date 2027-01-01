@@ -98,7 +98,7 @@ export function TeamView({
               aria-pressed={viewMode === "table"}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
                 viewMode === "table"
-                  ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                  ? "bg-fg text-surface"
                   : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -112,7 +112,7 @@ export function TeamView({
               aria-pressed={viewMode === "cards"}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
                 viewMode === "cards"
-                  ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                  ? "bg-fg text-surface"
                   : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -123,7 +123,7 @@ export function TeamView({
 
           <button
             onClick={onCreateEmployee}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/20"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover shadow-lg shadow-accent/20"
           >
             <Plus className="w-4 h-4" />
             Nouvel équipier

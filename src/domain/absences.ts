@@ -19,26 +19,20 @@ export const ABSENCE_TYPE_META: Record<AbsenceType, AbsenceMetaItem> = {
   CONGE_PAYE: {
     label: "Congés payés",
     short: "CP",
-    badge:
-      "bg-fuchsia-100 text-fuchsia-950 border-fuchsia-400 dark:bg-fuchsia-500/25 dark:text-fuchsia-100 dark:border-fuchsia-400/50",
-    cellBg:
-      "rp-cp-hatch border-fuchsia-400 dark:border-fuchsia-400/50 border-l-fuchsia-600 dark:border-l-fuchsia-400 text-fuchsia-950 dark:text-fuchsia-100",
+    badge: "rp-cp-hatch rp-status-cp border",
+    cellBg: "rp-cp-hatch rp-status-cp",
   },
   MALADIE: {
     label: "Arrêt maladie",
     short: "AM",
-    badge:
-      "bg-rose-100 text-rose-950 border-rose-400 dark:bg-rose-500/25 dark:text-rose-100 dark:border-rose-400/50",
-    cellBg:
-      "rp-am-hatch border-rose-400 dark:border-rose-400/50 border-l-rose-600 dark:border-l-rose-400 text-rose-950 dark:text-rose-100",
+    badge: "rp-am-hatch rp-status-am border",
+    cellBg: "rp-am-hatch rp-status-am",
   },
   REPOS_EXC: {
     label: "Repos exceptionnel",
     short: "RE",
-    badge:
-      "bg-violet-100 text-violet-950 border-violet-400 dark:bg-violet-500/25 dark:text-violet-100 dark:border-violet-400/50",
-    cellBg:
-      "rp-re-hatch border-violet-400 dark:border-violet-400/50 border-l-violet-600 dark:border-l-violet-400 text-violet-950 dark:text-violet-100",
+    badge: "rp-re-hatch rp-status-re border",
+    cellBg: "rp-re-hatch rp-status-re",
   },
 };
 

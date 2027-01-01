@@ -170,7 +170,7 @@ export function PeriodToolbar({
             }
             className={`hidden md:inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
               isWeekPublished
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300"
+                ? "rp-badge-success"
                 : "border-transparent text-fg-muted hover:bg-hover hover:text-fg"
             }`}
           >
@@ -292,8 +292,8 @@ export function PeriodToolbar({
           aria-label={`Voir les alertes (${alertCount})`}
           className={`relative h-8 px-2 rounded-lg flex items-center gap-1 text-xs font-semibold transition-colors ${
             alertCount > 0
-              ? "text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 dark:text-amber-300 dark:bg-amber-500/15 dark:border-amber-500/40"
-              : "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+              ? "rp-badge-warning hover:brightness-95"
+              : "text-success-fg hover:bg-success-soft"
           }`}
         >
           <AlertTriangle className="w-4 h-4" />
@@ -330,7 +330,7 @@ export function PeriodToolbar({
                       }}
                       className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover disabled:opacity-40 flex items-center gap-2.5"
                     >
-                      <UserPlus className="w-4 h-4 text-amber-500" />
+                      <UserPlus className="w-4 h-4 text-warning" />
                       Combler avec les Extras
                     </button>
                     <button
@@ -343,7 +343,7 @@ export function PeriodToolbar({
                       }}
                       className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover disabled:opacity-40 flex items-center gap-2.5"
                     >
-                      <Copy className="w-4 h-4 text-blue-500" />
+                      <Copy className="w-4 h-4 text-accent" />
                       Copier semaine précédente
                     </button>
                     <div className="my-1 border-t border-border" />
@@ -358,7 +358,7 @@ export function PeriodToolbar({
                   }}
                   className="w-full px-3 py-2 text-left text-xs font-medium text-fg hover:bg-hover flex items-center gap-2.5"
                 >
-                  <DatabaseBackup className="w-4 h-4 text-indigo-500" />
+                  <DatabaseBackup className="w-4 h-4 text-accent" />
                   Sauvegardes & Import/Export
                 </button>
                 <button
@@ -393,7 +393,7 @@ export function PeriodToolbar({
                     setMenuOpen(false);
                     onReopenOnboarding();
                   }}
-                  className="w-full px-3 py-2 text-left text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-2.5"
+                  className="w-full px-3 py-2 text-left text-xs font-medium text-danger-fg hover:bg-danger-soft flex items-center gap-2.5"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Assistant de configuration
@@ -409,7 +409,7 @@ export function PeriodToolbar({
             onClick={onTogglePublishWeek}
             className={`h-8 sm:h-9 px-3 sm:px-4 rounded-full text-xs sm:text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs ${
               isWeekPublished
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                ? "bg-success hover:brightness-95 text-white"
                 : "bg-accent hover:bg-accent-hover text-white"
             }`}
           >

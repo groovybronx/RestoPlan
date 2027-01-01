@@ -90,7 +90,7 @@ export function MonthOverviewView({
                   <button
                     key={dObj.iso}
                     onClick={() => onSelectDate(dObj.date)}
-                    className={`text-left p-2 min-h-[104px] flex flex-col justify-between transition-colors hover:bg-indigo-50/70 dark:hover:bg-indigo-950/25 ${
+                    className={`text-left p-2 min-h-[104px] flex flex-col justify-between transition-colors hover:bg-accent-soft/70 ${
                       dObj.inCurrentMonth
                         ? "bg-surface"
                         : "bg-subtle/60 opacity-45"
@@ -100,13 +100,13 @@ export function MonthOverviewView({
                       <span
                         className={`text-xs font-bold ${
                           dObj.iso === todayIso
-                            ? "px-1.5 py-0.5 rounded bg-indigo-600 text-white"
+                            ? "px-1.5 py-0.5 rounded bg-accent text-white"
                             : "text-fg-secondary"
                         }`}
                       >
                         {dObj.dayNum}
                       </span>
-                      <span className="text-[9px] text-slate-500">Sem. →</span>
+                      <span className="text-[9px] text-fg-muted">Sem. →</span>
                     </div>
 
                     <div className="space-y-1 mt-2">
@@ -137,9 +137,7 @@ export function MonthOverviewView({
                           <div
                             key={srv}
                             className={`text-[10px] px-1.5 py-0.5 rounded border flex items-center justify-between font-medium ${
-                              ok
-                                ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30"
-                                : "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/30"
+                              ok ? "rp-badge-success" : "rp-badge-danger"
                             }`}
                           >
                             <span>{lbl}</span>

@@ -48,7 +48,7 @@ export function RolesStep({
             className="p-3.5 rounded-xl bg-subtle border border-border space-y-2.5"
           >
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-secondary">
-              <Icon className="w-3.5 h-3.5 text-indigo-400" />
+              <Icon className="w-3.5 h-3.5 text-accent" />
               {dept === "SALLE" ? "Salle & Bar" : "Cuisine & Plonge"}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -62,7 +62,7 @@ export function RolesStep({
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       active
                         ? "text-fg"
-                        : "bg-surface border-border text-slate-500"
+                        : "bg-surface border-border text-fg-muted"
                     }`}
                     style={
                       active
@@ -112,7 +112,7 @@ export function RolesStep({
           placeholder="Nouveau poste (ex: Pizzaiolo, Sommelier...)"
           value={newRoleName}
           onChange={(e) => setNewRoleName(e.target.value)}
-          className="flex-1 px-3 py-2 rounded-xl bg-subtle border border-border-strong text-xs text-fg placeholder:text-slate-500"
+          className="flex-1 px-3 py-2 rounded-xl bg-subtle border border-border-strong text-xs text-fg placeholder:text-fg-muted"
         />
         <select
           value={newRoleDept}
@@ -132,7 +132,7 @@ export function RolesStep({
       </form>
 
       {availableRolesCount === 0 && (
-        <p className="text-xs text-rose-400">
+        <p className="text-xs text-danger-fg">
           Activez au moins un poste pour continuer.
         </p>
       )}

@@ -43,7 +43,7 @@ export function VacantSlotsRow({
         className="sticky left-0 z-10 bg-surface border-r border-b border-border px-3 py-2 text-left"
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-200 text-blue-600 dark:bg-blue-500/15 dark:border-blue-500/30 dark:text-blue-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-full rp-badge-accent text-[10px] font-bold flex items-center justify-center shrink-0">
             N/A
           </div>
           <div>

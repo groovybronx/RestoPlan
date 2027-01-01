@@ -252,7 +252,7 @@ export function OnboardingWizard({
                   })
                   .finally(() => setIsBusy(false));
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[11px] font-semibold text-amber-800 dark:text-amber-300 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg rp-badge-warning hover:bg-warning/20 text-[11px] font-semibold disabled:opacity-50"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Charger démo
@@ -268,9 +268,9 @@ export function OnboardingWizard({
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold ${
                   step === s.num
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-accent text-white"
                     : step > s.num
-                      ? "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+                      ? "bg-success-soft text-success-fg"
                       : "bg-muted text-fg-muted"
                 }`}
               >
@@ -282,7 +282,7 @@ export function OnboardingWizard({
         </div>
 
         {importError && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-800 dark:text-rose-200">
+          <div className="mx-6 mt-4 p-3 rounded-xl rp-alert-danger text-xs">
             {importError}
           </div>
         )}
@@ -335,7 +335,7 @@ export function OnboardingWizard({
               type="button"
               disabled={step === 2 && availableRoles.length === 0}
               onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold disabled:opacity-40"
             >
               Suivant
               <ArrowRight className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export function OnboardingWizard({
                 isBusy || availableRoles.length === 0 || hasEmployeeWithoutRole
               }
               onClick={() => void handleFinish()}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-success hover:brightness-95 text-white text-xs font-bold disabled:opacity-40"
             >
               <Check className="w-3.5 h-3.5" />
               Démarrer RestoPlan

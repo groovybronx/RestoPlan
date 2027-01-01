@@ -27,7 +27,7 @@ export function ManagerRolesSection({
               key={role.id}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                 active
-                  ? "bg-indigo-50 dark:bg-indigo-500/15 border-indigo-300 dark:border-indigo-500/40 text-indigo-800 dark:text-indigo-200"
+                  ? "rp-badge-accent"
                   : "bg-subtle border-border text-fg-muted hover:border-border-strong"
               }`}
             >
@@ -37,7 +37,7 @@ export function ManagerRolesSection({
                 onChange={(e) =>
                   updateRole(role.id, { isManager: e.target.checked })
                 }
-                className="rounded border-slate-400 accent-indigo-600"
+                className="rounded border-border-strong accent-accent"
               />
               <span
                 className="w-2 h-2 rounded-full"
