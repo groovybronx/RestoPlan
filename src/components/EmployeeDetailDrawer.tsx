@@ -287,7 +287,7 @@ export function EmployeeDetailDrawer({
           <div className="p-4 border-t border-border flex items-center gap-2 bg-subtle">
             <button
               onClick={handleCopyText}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold"
+              className="rp-btn-primary flex-1 flex items-center justify-center gap-2 py-2.5"
             >
               <Share2 className="w-4 h-4" />
               Copier le planning (texte)

@@ -268,7 +268,7 @@ export function OnboardingWizard({
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold ${
                   step === s.num
-                    ? "bg-accent text-white"
+                    ? "bg-accent text-on-solid"
                     : step > s.num
                       ? "bg-success-soft text-success-fg"
                       : "bg-muted text-fg-muted"
@@ -335,7 +335,7 @@ export function OnboardingWizard({
               type="button"
               disabled={step === 2 && availableRoles.length === 0}
               onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold disabled:opacity-40"
+              className="rp-btn-primary inline-flex items-center gap-1.5 px-4 disabled:opacity-40"
             >
               Suivant
               <ArrowRight className="w-3.5 h-3.5" />
@@ -347,7 +347,7 @@ export function OnboardingWizard({
                 isBusy || availableRoles.length === 0 || hasEmployeeWithoutRole
               }
               onClick={() => void handleFinish()}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-success hover:brightness-95 text-white text-xs font-bold disabled:opacity-40"
+              className="rp-btn-success inline-flex items-center gap-1.5 px-5 font-bold disabled:opacity-40"
             >
               <Check className="w-3.5 h-3.5" />
               Démarrer RestoPlan

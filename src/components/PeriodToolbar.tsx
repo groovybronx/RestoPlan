@@ -431,11 +431,9 @@ export function PeriodToolbar({
           <button
             type="button"
             onClick={onTogglePublishWeek}
-            className={`h-8 sm:h-9 px-3 sm:px-4 rounded-full text-xs sm:text-[13px] font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs ${
-              isWeekPublished
-                ? "bg-success hover:brightness-95 text-white"
-                : "bg-accent hover:bg-accent-hover text-white"
-            }`}
+            className={`${
+              isWeekPublished ? "rp-btn-success" : "rp-btn-primary"
+            } h-8 sm:h-9 px-3 sm:px-4 py-0 rounded-full text-xs sm:text-[13px] flex items-center gap-1.5 whitespace-nowrap shadow-xs`}
           >
             {isWeekPublished ? (
               <>

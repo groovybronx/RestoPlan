@@ -269,7 +269,7 @@ export function EmployeeFixedScheduleSection({
               }`}
             >
               <span
-                className={`inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
+                className={`inline-block h-3 w-3 rounded-full bg-knob shadow-sm transition-transform ${
                   draft.autoApplyOnAutoSchedule
                     ? "translate-x-3.5"
                     : "translate-x-0.5"
@@ -491,7 +491,7 @@ export function EmployeeFixedScheduleSection({
               type="button"
               onClick={handleSave}
               disabled={!isDirty}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-accent text-white text-[11px] font-semibold hover:bg-accent-hover disabled:opacity-40 transition-colors"
+              className="rp-btn-primary inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] disabled:opacity-40"
             >
               <Save className="w-3 h-3" />
               Enregistrer
@@ -519,7 +519,7 @@ export function EmployeeFixedScheduleSection({
                   ? "Enregistrez vos modifications avant d'appliquer"
                   : "Appliquer le planning fixe sur la semaine active"
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-success text-white text-[11px] font-semibold hover:brightness-95 disabled:opacity-40 transition-colors"
+              className="rp-btn-success inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] disabled:opacity-40"
             >
               <Play className="w-3 h-3" />
               Appliquer à la semaine

@@ -122,7 +122,7 @@ export function EmployeeAbsencesTab({
           />
           <button
             type="submit"
-            className="px-3 py-1.5 rounded-lg bg-info hover:brightness-95 text-white text-xs font-semibold flex items-center gap-1"
+            className="rp-btn-info px-3 py-1.5 rounded-lg flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter

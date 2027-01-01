@@ -121,7 +121,7 @@ export function SettingsView({
         <button
           type="button"
           onClick={onOpenTemplatesTab}
-          className="h-9 px-4 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          className="rp-btn-primary h-9 px-4 py-0 rounded-lg flex items-center gap-1.5"
         >
           Ouvrir Modèles & Saisons
           <ArrowRight className="w-3.5 h-3.5" />

@@ -87,7 +87,7 @@ export function TeamToolbar({
               onClick={() => onCategoryChange(c.id)}
               className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                 category === c.id
-                  ? "bg-accent text-white"
+                  ? "bg-accent text-on-solid"
                   : "text-fg-muted hover:text-fg"
               }`}
             >

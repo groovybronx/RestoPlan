@@ -181,7 +181,7 @@ export function EmployeeDepartmentRows({
                   }`}
                 >
                   <span
-                    className={`inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
+                    className={`inline-block h-3 w-3 rounded-full bg-knob shadow-sm transition-transform ${
                       isVisible ? "translate-x-3.5" : "translate-x-0.5"
                     }`}
                   />

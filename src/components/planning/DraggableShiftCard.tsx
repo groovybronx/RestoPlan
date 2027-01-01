@@ -195,7 +195,7 @@ export function DraggableShiftCard({
             )}
             <span className="truncate">{meta.label}</span>
           </span>
-          <span className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/15 text-[9px] font-bold leading-none shrink-0">
+          <span className="px-1 py-0.5 rounded bg-chip-scrim text-[9px] font-bold leading-none shrink-0">
             {shift.service === "MIDI" ? "M" : "S"}
           </span>
         </>

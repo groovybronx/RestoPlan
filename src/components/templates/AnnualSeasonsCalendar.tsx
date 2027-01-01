@@ -364,7 +364,7 @@ export function AnnualSeasonsCalendar({
           <button
             type="button"
             onClick={() => onJumpToWeek(parseISODate(inspectedWeek.mondayIso))}
-            className="h-9 px-3.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-1.5"
+            className="rp-btn-primary h-9 py-0 rounded-lg flex items-center gap-1.5"
           >
             <Calendar className="w-3.5 h-3.5" />
             Ouvrir dans le Planning

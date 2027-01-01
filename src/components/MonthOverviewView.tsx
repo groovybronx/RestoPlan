@@ -71,7 +71,7 @@ export function MonthOverviewView({
         ))}
       </div>
 
-      <div className="divide-y divide-slate-200 dark:divide-slate-800">
+      <div className="divide-y divide-border">
         {monthWeeks.map((week) => {
           const weekTemplate = getTemplateForWeek(week.mondayIso);
           return (
@@ -85,7 +85,7 @@ export function MonthOverviewView({
                   {weekTemplate.name}
                 </span>
               </div>
-              <div className="grid grid-cols-7 divide-x divide-slate-200 dark:divide-slate-800">
+              <div className="grid grid-cols-7 divide-x divide-border">
                 {week.days.map((dObj) => (
                   <button
                     key={dObj.iso}
@@ -100,7 +100,7 @@ export function MonthOverviewView({
                       <span
                         className={`text-xs font-bold ${
                           dObj.iso === todayIso
-                            ? "px-1.5 py-0.5 rounded bg-accent text-white"
+                            ? "px-1.5 py-0.5 rounded bg-accent text-on-solid"
                             : "text-fg-secondary"
                         }`}
                       >

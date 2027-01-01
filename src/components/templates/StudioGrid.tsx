@@ -296,7 +296,7 @@ export function StudioGrid({
                       aria-hidden="true"
                       className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
-                          ? "border-accent bg-accent text-white"
+                          ? "border-accent bg-accent text-on-solid"
                           : "border-border bg-surface"
                       }`}
                     >

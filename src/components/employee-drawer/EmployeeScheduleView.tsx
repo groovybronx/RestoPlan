@@ -265,12 +265,9 @@ export function EmployeeScheduleView({
                   return (
                     <div
                       key={day.iso}
-                      style={
-                        isToday
-                          ? { backgroundColor: "var(--rp-today-bg)" }
-                          : undefined
-                      }
                       className={`p-1 border-r last:border-r-0 border-border flex flex-col gap-1 ${
+                        isToday ? "bg-today" : ""
+                      } ${
                         periodMode === "MONTH"
                           ? "min-h-[78px]"
                           : "min-h-[112px]"
@@ -280,7 +277,7 @@ export function EmployeeScheduleView({
                         <span
                           className={`text-[10px] font-semibold leading-none ${
                             isToday
-                              ? "inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white font-bold"
+                              ? "inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-on-solid font-bold"
                               : "text-fg-secondary"
                           }`}
                         >

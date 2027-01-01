@@ -122,7 +122,7 @@ export function TeamStep({
         </div>
         <button
           type="submit"
-          className="w-full py-2 rounded-lg bg-muted hover:bg-accent hover:text-white text-xs font-semibold text-fg transition-colors inline-flex items-center justify-center gap-1.5"
+          className="w-full py-2 rounded-lg bg-muted hover:bg-accent hover:text-on-solid text-xs font-semibold text-fg transition-colors inline-flex items-center justify-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" />
           Ajouter à l'équipe

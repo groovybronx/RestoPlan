@@ -479,7 +479,7 @@ export function TemplateStudioView({
                     (rolesMap[activeDrag.shift.roleId]?.name ?? "Créneau")}
                 </span>
                 {isPaletteDrag && previewTargetDays.length > 1 && (
-                  <span className="px-1.5 py-0.5 rounded bg-accent text-white text-[10px] font-bold leading-none tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-accent text-on-solid text-[10px] font-bold leading-none tabular-nums">
                     ×{previewTargetDays.length}
                   </span>
                 )}

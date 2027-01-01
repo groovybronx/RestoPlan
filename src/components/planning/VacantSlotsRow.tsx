@@ -63,10 +63,9 @@ export function VacantSlotsRow({
         return (
           <td
             key={d.iso}
-            style={
-              isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined
-            }
-            className="border-r border-b border-border p-1.5 align-top"
+            className={`border-r border-b border-border p-1.5 align-top ${
+              isToday ? "bg-today" : ""
+            }`}
           >
             <div className="flex flex-col gap-1">
               {slots.map((slot) => (

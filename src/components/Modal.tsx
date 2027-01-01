@@ -46,7 +46,7 @@ export function Modal({
         onClose();
       }}
       onClick={handleBackdropClick}
-      className={`fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent text-inherit backdrop:bg-black/70 backdrop:backdrop-blur-sm ${VARIANT_CLASSES[variant]}`}
+      className={`fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent text-inherit backdrop:bg-backdrop backdrop:backdrop-blur-sm ${VARIANT_CLASSES[variant]}`}
     >
       {children}
     </dialog>

@@ -234,7 +234,7 @@ export function WeekTemplatesModal({
                   ? "Ajoutez au moins un créneau travaillé sur cette semaine pour créer un modèle"
                   : "Enregistrer la semaine affichée comme emploi du temps type"
               }
-              className="h-8 px-3 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="rp-btn-primary h-8 px-3 py-0 rounded-lg disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5"
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
               Enregistrer cette semaine
@@ -284,7 +284,7 @@ export function WeekTemplatesModal({
               <button
                 type="submit"
                 disabled={!newName.trim() || workedWeekShiftCount === 0}
-                className="h-9 px-3.5 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="rp-btn-primary h-9 py-0 rounded-lg disabled:opacity-40 flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" />
                 Enregistrer ({workedWeekShiftCount} créneau
@@ -378,7 +378,7 @@ export function WeekTemplatesModal({
               disabled={
                 !selectedTemplate || Boolean(cannotApplyReason) || isApplying
               }
-              className="h-9 px-4 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="rp-btn-primary h-9 px-4 py-0 rounded-lg disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               {isApplying

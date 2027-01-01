@@ -279,11 +279,11 @@ export function ImportExportModal({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleApplyImport()}
-                  className={`w-full py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 ${
+                  className={`${
                     importMode === "replace"
-                      ? "bg-danger hover:brightness-95"
-                      : "bg-success hover:brightness-95"
-                  }`}
+                      ? "rp-btn-danger"
+                      : "rp-btn-success"
+                  } w-full font-bold disabled:opacity-50`}
                 >
                   {importMode === "replace"
                     ? "Confirmer le remplacement complet"
@@ -338,7 +338,7 @@ export function ImportExportModal({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleRestore(snap)}
-                        className="px-2.5 py-1 rounded-lg bg-muted hover:bg-accent text-[11px] font-semibold text-fg hover:text-white transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-muted hover:bg-accent text-[11px] font-semibold text-fg hover:text-on-solid transition-colors"
                       >
                         Restaurer
                       </button>

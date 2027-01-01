@@ -52,7 +52,7 @@ export function TeamTable({
               <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70 text-xs">
+          <tbody className="divide-y divide-border text-xs">
             {employees.map((emp) => {
               const primaryRole = getEmployeePrimaryRole(emp, rolesMap);
               const dept = primaryRole?.department ?? "SALLE";

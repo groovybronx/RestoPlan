@@ -250,7 +250,7 @@ export const StatsView = memo(function StatsView({
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/70">
+            <tbody className="divide-y divide-border">
               {db.employees.map((emp) => {
                 const h = analytics.employeeHours[emp.id] ?? 0;
                 const contract =
@@ -330,7 +330,7 @@ export const StatsView = memo(function StatsView({
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => onOpenEmployeeDetail(emp.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-muted hover:bg-accent text-fg hover:text-white text-[11px] font-medium transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-muted hover:bg-accent text-fg hover:text-on-solid text-[11px] font-medium transition-colors"
                       >
                         Mini-planning
                       </button>

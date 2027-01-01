@@ -132,12 +132,9 @@ export const PlanningByRoleView = memo(function PlanningByRoleView({
                 return (
                   <td
                     key={d.iso}
-                    style={
-                      isToday
-                        ? { backgroundColor: "var(--rp-today-bg)" }
-                        : undefined
-                    }
-                    className="border-r border-b border-border p-1.5 align-top min-w-[132px]"
+                    className={`border-r border-b border-border p-1.5 align-top min-w-[132px] ${
+                      isToday ? "bg-today" : ""
+                    }`}
                   >
                     <div className="flex flex-col gap-1.5">
                       {activeServices.map((service) => {

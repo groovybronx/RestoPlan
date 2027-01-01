@@ -28,14 +28,14 @@ export function ToastView({ toast }: { toast: ToastState }) {
       ) : (
         <Check className="w-4 h-4 text-success" />
       )}
-      <span className="text-white">{toast.message}</span>
+      <span className="text-toast-fg">{toast.message}</span>
       {toast.action && (
         <button
           type="button"
           onClick={() => {
             toast.action?.onClick();
           }}
-          className="ml-2 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold"
+          className="ml-2 px-2.5 py-1 rounded-lg bg-toast-action hover:bg-toast-action-hover text-toast-fg text-xs font-semibold"
         >
           {toast.action.label}
         </button>

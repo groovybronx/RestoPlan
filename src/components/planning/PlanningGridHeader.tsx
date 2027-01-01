@@ -91,10 +91,9 @@ export function PlanningGridHeader({
           return (
             <th
               key={d.iso}
-              style={
-                isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined
-              }
-              className="bg-surface border-r border-b border-border px-2 py-2 font-medium min-w-[132px]"
+              className={`${
+                isToday ? "bg-today" : "bg-surface"
+              } border-r border-b border-border px-2 py-2 font-medium min-w-[132px]`}
             >
               <div className="flex items-center justify-center gap-1.5 text-[12px]">
                 <span
@@ -107,7 +106,7 @@ export function PlanningGridHeader({
                 <span
                   className={
                     isToday
-                      ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent text-white font-bold text-[11px]"
+                      ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent text-on-solid font-bold text-[11px]"
                       : "font-semibold text-fg"
                   }
                 >
