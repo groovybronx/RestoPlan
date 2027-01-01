@@ -25,7 +25,14 @@ import {
   getRequiredRestUnits,
   type HalfDayConfigGetter,
 } from "./analytics";
+import { previewFixedScheduleApplication } from "./fixedSchedule";
 import { ShiftBook } from "./shiftBook";
+
+export interface AutoPlanResult {
+  shifts: Shift[];
+  injectedFixedCount: number;
+  skippedFixedConflicts: number;
+}
 
 export interface FillExtrasResult {
   shifts: Shift[];
@@ -172,7 +179,8 @@ function canEmployeeWorkSlotBase(
       emp.id,
       dObj.iso,
       dObj.dayOfWeek,
-      emp.fixedRestDays,
+      emp.fixedSchedule,
+      service,
     )
   ) {
     return false;
@@ -317,7 +325,8 @@ function planConsecutiveRestBlocks(
         emp.id,
         meta.dObj.iso,
         meta.dObj.dayOfWeek,
-        emp.fixedRestDays,
+        emp.fixedSchedule,
+        meta.srv,
       );
       manualBlocked.push(hasNonWorkedShift || isBlocked);
       unavail.push(meta.isClosed || hasNonWorkedShift || isBlocked);
@@ -478,16 +487,34 @@ export function copyPreviousWeekShifts(
   const currentWeekKey = formatDateISO(activeMonday);
   const currentDateSet = new Set(weekDates.map((d) => d.iso));
 
-  const cloned: Shift[] = prevShifts.map((s) => ({
-    ...s,
-    id: generateId("sh_cpy"),
-    weekKey: currentWeekKey,
-    date: formatDateISO(addDays(parseISODate(s.date), 7)),
-  }));
+  // Preserve locked shifts already on the target week
+  const keptCurrentLocked = db.shifts.filter(
+    (s) => currentDateSet.has(s.date) && s.isLocked === true,
+  );
+  const lockedSlotKeys = new Set(
+    keptCurrentLocked.map((s) => `${s.employeeId}|${s.date}|${s.service}`),
+  );
+
+  const cloned: Shift[] = [];
+  for (const s of prevShifts) {
+    const nextDate = formatDateISO(addDays(parseISODate(s.date), 7));
+    if (lockedSlotKeys.has(`${s.employeeId}|${nextDate}|${s.service}`)) {
+      continue;
+    }
+    const copy: Shift = {
+      ...s,
+      id: generateId("sh_cpy"),
+      weekKey: currentWeekKey,
+      date: nextDate,
+    };
+    delete copy.isLocked;
+    cloned.push(copy);
+  }
 
   return {
     shifts: [
       ...db.shifts.filter((s) => !currentDateSet.has(s.date)),
+      ...keptCurrentLocked,
       ...cloned,
     ],
     copiedCount: cloned.length,
@@ -587,20 +614,51 @@ export function fillGapsWithExtras(
   return { shifts: book.shifts, addedCount, hasExtras: true };
 }
 
-export function autoPlanWeek(
+export function autoPlanWeekWithSummary(
   db: Database,
   activeMonday: Date,
   weekDates: DateInfo[],
   activeServices: ServiceType[],
   getHalfDayConfig: HalfDayConfigGetter,
   getExpectedSlots?: ExpectedSlotsGetter,
-): Shift[] {
+): AutoPlanResult {
   const weekDateSet = new Set(weekDates.map((d) => d.iso));
   const wk = formatDateISO(activeMonday);
-  // Keep other weeks + already set REST/CP/AM shifts on the active week
+  // Keep other weeks + non-WORKED shifts (REST/CP/AM) + locked shifts on the active week
   const keptShifts: Shift[] = db.shifts.filter(
-    (s) => !weekDateSet.has(s.date) || s.status !== "WORKED",
+    (s) =>
+      !weekDateSet.has(s.date) || s.status !== "WORKED" || s.isLocked === true,
   );
+
+  // Auto-inject fixed schedules for active employees who opted in
+  const autoApplyEmpIds = db.employees
+    .filter(
+      (e) =>
+        e.active &&
+        e.fixedSchedule?.autoApplyOnAutoSchedule &&
+        e.fixedSchedule.shifts.length > 0,
+    )
+    .map((e) => e.id);
+
+  let injectedFixedCount = 0;
+  let skippedFixedConflicts = 0;
+  if (autoApplyEmpIds.length > 0) {
+    const fixedPreview = previewFixedScheduleApplication({
+      db: { ...db, shifts: keptShifts },
+      employeeIds: autoApplyEmpIds,
+      weekDates,
+      activeMonday,
+      activeServices,
+      getHalfDayConfig,
+      lockAppliedShifts: true,
+      skipExistingSlots: true,
+    });
+    if (fixedPreview.toInsert.length > 0) {
+      keptShifts.push(...fixedPreview.toInsert);
+      injectedFixedCount = fixedPreview.toInsert.length;
+    }
+    skippedFixedConflicts = fixedPreview.conflicts.length;
+  }
   const contracted = db.employees.filter(
     (e) => e.active && e.status === "CONTRACT",
   );
@@ -884,6 +942,7 @@ export function autoPlanWeek(
 
       const shiftIdx = book.shifts.findIndex((s) => {
         if (s.status !== "WORKED" || !weekDateSet.has(s.date)) return false;
+        if (s.isLocked) return false;
         if (s.employeeId === emp.id) return false;
         const donor = contractedById.get(s.employeeId);
         if (!donor) return false;
@@ -963,5 +1022,27 @@ export function autoPlanWeek(
   // Phase 4: Fill remaining unfilled slots with EXTRA employees
   fillPool(extras, true, false, true);
 
-  return book.shifts;
+  return {
+    shifts: book.shifts,
+    injectedFixedCount,
+    skippedFixedConflicts,
+  };
+}
+
+export function autoPlanWeek(
+  db: Database,
+  activeMonday: Date,
+  weekDates: DateInfo[],
+  activeServices: ServiceType[],
+  getHalfDayConfig: HalfDayConfigGetter,
+  getExpectedSlots?: ExpectedSlotsGetter,
+): Shift[] {
+  return autoPlanWeekWithSummary(
+    db,
+    activeMonday,
+    weekDates,
+    activeServices,
+    getHalfDayConfig,
+    getExpectedSlots,
+  ).shifts;
 }

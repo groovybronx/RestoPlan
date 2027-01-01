@@ -2,6 +2,7 @@ import type {
   Absence,
   AbsenceType,
   Employee,
+  EmployeeFixedSchedule,
   ServiceType,
   Shift,
 } from "../types";
@@ -61,11 +62,33 @@ export function getEmployeeAbsenceForDate(
   );
 }
 
-export function isFixedRestDay(
-  fixedRestDays: number[] | undefined,
+/**
+ * Returns true if the employee has an explicit REST entry in their fixed schedule
+ * on the given dayOfWeek and service (or on every provided activeService when
+ * `service` is omitted).
+ */
+export function isFixedRestOnSlot(
+  fixedSchedule: EmployeeFixedSchedule | undefined,
   dayOfWeek: number,
+  service?: ServiceType,
+  activeServices: readonly ServiceType[] = ["MIDI", "SOIR"],
 ): boolean {
-  return Array.isArray(fixedRestDays) && fixedRestDays.includes(dayOfWeek);
+  if (!fixedSchedule || fixedSchedule.shifts.length === 0) return false;
+  if (service !== undefined) {
+    return fixedSchedule.shifts.some(
+      (s) =>
+        s.dayOfWeek === dayOfWeek &&
+        s.service === service &&
+        s.status === "REST",
+    );
+  }
+  if (activeServices.length === 0) return false;
+  return activeServices.every((srv) =>
+    fixedSchedule.shifts.some(
+      (s) =>
+        s.dayOfWeek === dayOfWeek && s.service === srv && s.status === "REST",
+    ),
+  );
 }
 
 export function getEmployeeSlotBlockReason(
@@ -73,7 +96,9 @@ export function getEmployeeSlotBlockReason(
   employeeId: string,
   dateIso: string,
   dayOfWeek: number,
-  fixedRestDays?: number[],
+  fixedSchedule?: EmployeeFixedSchedule,
+  service?: ServiceType,
+  activeServices?: readonly ServiceType[],
 ): SlotBlockReason | null {
   const absence = getEmployeeAbsenceForDate(absences, employeeId, dateIso);
   if (absence) {
@@ -89,12 +114,15 @@ export function getEmployeeSlotBlockReason(
     };
   }
 
-  if (isFixedRestDay(fixedRestDays, dayOfWeek)) {
+  if (isFixedRestOnSlot(fixedSchedule, dayOfWeek, service, activeServices)) {
     return {
       kind: "FIXED_REST",
       short: "RF",
       label: "Repos fixe",
-      detail: "Jour de repos fixe",
+      detail:
+        service !== undefined
+          ? `Repos fixe (${service === "MIDI" ? "Midi" : "Soir"})`
+          : "Jour de repos fixe",
     };
   }
 
@@ -106,7 +134,9 @@ export function isEmployeeBlockedOnSlot(
   employeeId: string,
   dateIso: string,
   dayOfWeek: number,
-  fixedRestDays?: number[],
+  fixedSchedule?: EmployeeFixedSchedule,
+  service?: ServiceType,
+  activeServices?: readonly ServiceType[],
 ): boolean {
   return (
     getEmployeeSlotBlockReason(
@@ -114,7 +144,9 @@ export function isEmployeeBlockedOnSlot(
       employeeId,
       dateIso,
       dayOfWeek,
-      fixedRestDays,
+      fixedSchedule,
+      service,
+      activeServices,
     ) !== null
   );
 }
@@ -166,7 +198,8 @@ export function validateShiftDrop({
       targetEmployee.id,
       targetDateIso,
       targetDayOfWeek,
-      targetEmployee.fixedRestDays,
+      targetEmployee.fixedSchedule,
+      targetService,
     );
     if (block) {
       return {

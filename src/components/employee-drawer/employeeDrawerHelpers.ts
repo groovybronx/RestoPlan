@@ -33,16 +33,12 @@ export function buildDraftFromEmployee(
     return {
       ...initialDraft,
       skills: initialDraft.skills.map((s) => ({ ...s })),
-      fixedRestDays: initialDraft.fixedRestDays
-        ? [...initialDraft.fixedRestDays]
-        : [],
     };
   }
   if (employee) {
     return {
       ...employee,
       skills: employee.skills.map((s) => ({ ...s })),
-      fixedRestDays: employee.fixedRestDays ? [...employee.fixedRestDays] : [],
     };
   }
   return {
@@ -53,7 +49,6 @@ export function buildDraftFromEmployee(
     maxHoursPerDay: 10,
     maxHoursPerWeek: 48,
     skills: roles[0] ? [{ roleId: roles[0].id, priority: 1 }] : [],
-    fixedRestDays: [],
   };
 }
 
@@ -117,7 +112,6 @@ export function normalizeProfileDraftForSave(
       form.status === "EXTRA" ? null : Number(form.weeklyContractHours) || 35,
     maxHoursPerDay: Number(form.maxHoursPerDay) || 10,
     maxHoursPerWeek: Number(form.maxHoursPerWeek) || 48,
-    fixedRestDays: [...(form.fixedRestDays ?? [])].sort((a, b) => a - b),
     skills: sortedSkills,
   };
 }

@@ -5,7 +5,13 @@ import type {
   HalfDayConfigGetter,
 } from "../domain/analytics";
 import {
-  autoPlanWeek,
+  applyFixedScheduleToShifts,
+  captureEmployeeFixedSchedule,
+  type FixedSchedulePreview,
+  previewFixedScheduleApplication,
+} from "../domain/fixedSchedule";
+import {
+  autoPlanWeekWithSummary,
   copyPreviousWeekShifts,
   fillGapsWithExtras,
 } from "../domain/scheduler";
@@ -18,6 +24,7 @@ import {
 import type {
   DateInfo,
   Database,
+  EmployeeFixedSchedule,
   ServiceType,
   Shift,
   ShiftInput,
@@ -76,6 +83,10 @@ export function usePlanningActions({
   onShiftModalDone,
 }: UsePlanningActionsParams) {
   const [pendingAutoPlan, setPendingAutoPlan] = useState<boolean>(false);
+  const [pendingFixedScheduleApply, setPendingFixedScheduleApply] = useState<{
+    preview: FixedSchedulePreview;
+    label: string;
+  } | null>(null);
 
   const toggleLockDate = (dateIso: string): void => {
     const isCurrentlyLocked = (db.lockedDates ?? []).includes(dateIso);
@@ -301,22 +312,32 @@ export function usePlanningActions({
     );
     if (!saved) return;
     pushUndo();
+    const result = autoPlanWeekWithSummary(
+      db,
+      activeMonday,
+      weekDates,
+      activeServices,
+      getHalfDayConfig,
+      getExpectedSlots,
+    );
     setDb((prev) => ({
       ...prev,
-      shifts: autoPlanWeek(
-        prev,
-        activeMonday,
-        weekDates,
-        activeServices,
-        getHalfDayConfig,
-        getExpectedSlots,
-      ),
+      shifts: result.shifts,
     }));
-    showToast(
+    const parts = [
       "Semaine auto-planifiée (Contrats prioritaires puis Extras).",
-      "success",
-      undoAction,
-    );
+    ];
+    if (result.injectedFixedCount > 0) {
+      parts.push(
+        `${result.injectedFixedCount} créneau${result.injectedFixedCount > 1 ? "x" : ""} fixe${result.injectedFixedCount > 1 ? "s" : ""} injecté${result.injectedFixedCount > 1 ? "s" : ""}.`,
+      );
+    }
+    if (result.skippedFixedConflicts > 0) {
+      parts.push(
+        `${result.skippedFixedConflicts} conflit${result.skippedFixedConflicts > 1 ? "s" : ""} ignoré${result.skippedFixedConflicts > 1 ? "s" : ""} (absence/fermé).`,
+      );
+    }
+    showToast(parts.join(" "), "success", undoAction);
   };
 
   const handleAutoPlanWeek = (): void => {
@@ -691,10 +712,176 @@ export function usePlanningActions({
     showToast("Créneau déplacé.", "success", undoAction);
   };
 
+  const handleToggleShiftLock = (shiftId: string): void => {
+    const target = db.shifts.find((s) => s.id === shiftId);
+    if (!target) return;
+    if (isDateLockedInDb(db, target.date)) {
+      showToast(
+        "Journée ou semaine verrouillée : impossible de modifier ce créneau.",
+        "error",
+      );
+      return;
+    }
+    const nextLocked = !target.isLocked;
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      shifts: prev.shifts.map((s) =>
+        s.id === shiftId
+          ? { ...s, isLocked: nextLocked ? true : undefined }
+          : s,
+      ),
+    }));
+    showToast(
+      nextLocked
+        ? "Créneau épinglé (protégé de l'auto-planning)."
+        : "Créneau désépinglé.",
+      "info",
+      undoAction,
+    );
+  };
+
+  const handleToggleEmployeeWeekLock = (employeeId: string): void => {
+    if (
+      !ensureWeekEditable(
+        "Une ou plusieurs journées de cette semaine sont verrouillées.",
+      )
+    ) {
+      return;
+    }
+    const weekDateSet = new Set(weekDates.map((d) => d.iso));
+    const empWeekShifts = db.shifts.filter(
+      (s) => s.employeeId === employeeId && weekDateSet.has(s.date),
+    );
+    if (empWeekShifts.length === 0) return;
+
+    const allLocked = empWeekShifts.every((s) => s.isLocked === true);
+    const nextLocked = !allLocked;
+    const targetIds = new Set(empWeekShifts.map((s) => s.id));
+
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      shifts: prev.shifts.map((s) =>
+        targetIds.has(s.id)
+          ? { ...s, isLocked: nextLocked ? true : undefined }
+          : s,
+      ),
+    }));
+    showToast(
+      nextLocked
+        ? `${empWeekShifts.length} créneau${empWeekShifts.length > 1 ? "x" : ""} épinglé${empWeekShifts.length > 1 ? "s" : ""} pour cet équipier.`
+        : `Créneaux désépinglés pour cet équipier.`,
+      "info",
+      undoAction,
+    );
+  };
+
+  const handleSaveEmployeeFixedSchedule = (
+    employeeId: string,
+    schedule: EmployeeFixedSchedule,
+  ): void => {
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      employees: prev.employees.map((e) =>
+        e.id === employeeId ? { ...e, fixedSchedule: schedule } : e,
+      ),
+    }));
+    showToast("Planning fixe enregistré.", "success", undoAction);
+  };
+
+  const handleCaptureEmployeeFixedSchedule = (employeeId: string): void => {
+    const emp = db.employees.find((e) => e.id === employeeId);
+    if (!emp) return;
+    const weekDateSet = new Set(weekDates.map((d) => d.iso));
+    const schedule = captureEmployeeFixedSchedule(
+      db.shifts,
+      weekDateSet,
+      employeeId,
+      emp.fixedSchedule?.autoApplyOnAutoSchedule ?? false,
+    );
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      employees: prev.employees.map((e) =>
+        e.id === employeeId ? { ...e, fixedSchedule: schedule } : e,
+      ),
+    }));
+    showToast(
+      `${schedule.shifts.length} créneau${schedule.shifts.length > 1 ? "x" : ""} enregistré${schedule.shifts.length > 1 ? "s" : ""} comme planning fixe.`,
+      "success",
+      undoAction,
+    );
+  };
+
+  const commitFixedSchedulePreview = (
+    preview: FixedSchedulePreview,
+    label: string,
+  ): void => {
+    pushUndo();
+    setDb((prev) => ({
+      ...prev,
+      shifts: applyFixedScheduleToShifts(prev.shifts, preview),
+    }));
+    const parts = [
+      `Planning fixe appliqué (${label}) : ${preview.toInsert.length} créneau${preview.toInsert.length > 1 ? "x" : ""}.`,
+    ];
+    if (preview.conflicts.length > 0) {
+      parts.push(
+        `${preview.conflicts.length} conflit${preview.conflicts.length > 1 ? "s" : ""} ignoré${preview.conflicts.length > 1 ? "s" : ""}.`,
+      );
+    }
+    showToast(parts.join(" "), "success", undoAction);
+  };
+
+  const handleApplyEmployeeFixedSchedule = (
+    employeeId: string,
+    lockApplied: boolean,
+  ): void => {
+    if (
+      !ensureWeekEditable(
+        "Une ou plusieurs journées de cette semaine sont verrouillées.",
+      )
+    ) {
+      return;
+    }
+    const emp = db.employees.find((e) => e.id === employeeId);
+    if (!emp?.fixedSchedule || emp.fixedSchedule.shifts.length === 0) {
+      showToast("Aucun planning fixe défini pour cet équipier.", "info");
+      return;
+    }
+    const preview = previewFixedScheduleApplication({
+      db,
+      employeeIds: [employeeId],
+      weekDates,
+      activeMonday,
+      activeServices,
+      getHalfDayConfig,
+      lockAppliedShifts: lockApplied,
+    });
+    const label = `${emp.firstName} ${emp.lastName}`;
+    if (preview.conflicts.length > 0 || preview.replacedShiftIds.length > 0) {
+      setPendingFixedScheduleApply({ preview, label });
+      return;
+    }
+    commitFixedSchedulePreview(preview, label);
+  };
+
+  const confirmFixedScheduleApply = (): void => {
+    if (!pendingFixedScheduleApply) return;
+    const { preview, label } = pendingFixedScheduleApply;
+    setPendingFixedScheduleApply(null);
+    commitFixedSchedulePreview(preview, label);
+  };
+
   return {
     pendingAutoPlan,
     cancelAutoPlan: (): void => setPendingAutoPlan(false),
     confirmAutoPlan,
+    pendingFixedScheduleApply,
+    cancelFixedScheduleApply: (): void => setPendingFixedScheduleApply(null),
+    confirmFixedScheduleApply,
     handleCopyPreviousWeek,
     handleSaveShift,
     handleDeleteShift,
@@ -709,6 +896,11 @@ export function usePlanningActions({
     handleDeleteWeekTemplate,
     handleApplyWeekTemplate,
     handleShiftDrop,
+    handleToggleShiftLock,
+    handleToggleEmployeeWeekLock,
+    handleSaveEmployeeFixedSchedule,
+    handleCaptureEmployeeFixedSchedule,
+    handleApplyEmployeeFixedSchedule,
     toggleLockDate,
     togglePublishWeek,
   };

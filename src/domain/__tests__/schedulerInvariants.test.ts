@@ -135,7 +135,8 @@ function assertInvariants(scenario: Scenario, shifts: Shift[]): void {
       s.employeeId,
       s.date,
       dObj?.dayOfWeek ?? 0,
-      emp?.fixedRestDays,
+      emp?.fixedSchedule,
+      s.service,
     );
     expect(block, `shift planned during absence ${slot}`).toBeNull();
 

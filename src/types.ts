@@ -62,6 +62,22 @@ export interface EmployeeSkill {
   priority: number;
 }
 
+export interface EmployeeFixedShift {
+  dayOfWeek: number; // 0 = Monday .. 6 = Sunday
+  service: ServiceType;
+  roleId: string;
+  department: Department;
+  startTime: string;
+  endTime: string;
+  breakMinutes?: number;
+  status: "WORKED" | "REST";
+}
+
+export interface EmployeeFixedSchedule {
+  autoApplyOnAutoSchedule: boolean;
+  shifts: EmployeeFixedShift[];
+}
+
 export interface Employee {
   id: string;
   firstName: string;
@@ -71,7 +87,7 @@ export interface Employee {
   maxHoursPerDay: number;
   maxHoursPerWeek: number;
   skills: EmployeeSkill[];
-  fixedRestDays?: number[]; // 0 = Monday .. 6 = Sunday
+  fixedSchedule?: EmployeeFixedSchedule;
   active: boolean;
 }
 
@@ -93,6 +109,8 @@ export interface Shift {
   breakMinutes?: number;
   status: ShiftStatus;
   isAutoFilledExtra?: boolean;
+  /** Protects the shift from auto-scheduling and bulk overwrites while remaining manually editable. */
+  isLocked?: boolean;
 }
 
 export interface ShiftTemplate {

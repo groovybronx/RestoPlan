@@ -56,7 +56,6 @@ const SAMPLE_EMPLOYEE: Employee = {
     { roleId: "role-serveur", priority: 1 },
     { roleId: "role-barman", priority: 2 },
   ],
-  fixedRestDays: [0, 1],
   active: true,
 };
 
@@ -72,7 +71,6 @@ describe("buildDraftFromEmployee", () => {
       maxHoursPerDay: 10,
       maxHoursPerWeek: 48,
       skills: [{ roleId: "role-serveur", priority: 1 }],
-      fixedRestDays: [],
     });
   });
 
@@ -82,23 +80,20 @@ describe("buildDraftFromEmployee", () => {
     expect(draft.skills).toEqual([]);
   });
 
-  it("deep-copies employee skills and fixedRestDays so mutations do not affect the source", () => {
+  it("deep-copies employee skills so mutations do not affect the source", () => {
     const source: Employee = {
       ...SAMPLE_EMPLOYEE,
       skills: SAMPLE_EMPLOYEE.skills.map((s) => ({ ...s })),
-      fixedRestDays: [2, 6],
     };
 
     const draft = buildDraftFromEmployee(source, undefined, SAMPLE_ROLES);
     draft.skills[0].priority = 99;
     draft.skills.push({ roleId: "role-cuisinier", priority: 3 });
-    draft.fixedRestDays?.push(4);
 
     expect(source.skills).toEqual([
       { roleId: "role-serveur", priority: 1 },
       { roleId: "role-barman", priority: 2 },
     ]);
-    expect(source.fixedRestDays).toEqual([2, 6]);
   });
 
   it("prefers initialDraft over employee and deep-copies its nested arrays", () => {
@@ -110,7 +105,6 @@ describe("buildDraftFromEmployee", () => {
       maxHoursPerDay: 9,
       maxHoursPerWeek: 30,
       skills: [{ roleId: "role-cuisinier", priority: 1 }],
-      fixedRestDays: [3],
     };
 
     const draft = buildDraftFromEmployee(
@@ -119,13 +113,11 @@ describe("buildDraftFromEmployee", () => {
       SAMPLE_ROLES,
     );
     draft.skills[0].roleId = "mutated";
-    draft.fixedRestDays?.push(5);
 
     expect(draft.firstName).toBe("Lucas");
     expect(initialDraft.skills).toEqual([
       { roleId: "role-cuisinier", priority: 1 },
     ]);
-    expect(initialDraft.fixedRestDays).toEqual([3]);
   });
 });
 
@@ -212,7 +204,6 @@ describe("normalizeProfileDraftForSave", () => {
       maxHoursPerDay: 10,
       maxHoursPerWeek: 48,
       skills: [{ roleId: "role-serveur", priority: 1 }],
-      fixedRestDays: [],
     };
 
     expect(
@@ -222,7 +213,7 @@ describe("normalizeProfileDraftForSave", () => {
     expect(normalizeProfileDraftForSave({ ...base, skills: [] })).toBeNull();
   });
 
-  it("normalizes CONTRACT hours, sorts fixedRestDays, and re-indexes skills", () => {
+  it("normalizes CONTRACT hours and re-indexes skills", () => {
     const draft: EmployeeDraft = {
       firstName: "Camille",
       lastName: "Durand",
@@ -234,7 +225,6 @@ describe("normalizeProfileDraftForSave", () => {
         { roleId: "role-barman", priority: 5 },
         { roleId: "role-serveur", priority: 2 },
       ],
-      fixedRestDays: [5, 1, 3],
     };
 
     const result = normalizeProfileDraftForSave(draft);
@@ -244,7 +234,6 @@ describe("normalizeProfileDraftForSave", () => {
       weeklyContractHours: 35,
       maxHoursPerDay: 10,
       maxHoursPerWeek: 48,
-      fixedRestDays: [1, 3, 5],
       skills: [
         { roleId: "role-serveur", priority: 1 },
         { roleId: "role-barman", priority: 2 },
@@ -261,7 +250,6 @@ describe("normalizeProfileDraftForSave", () => {
       maxHoursPerDay: 8,
       maxHoursPerWeek: 30,
       skills: [{ roleId: "role-serveur", priority: 1 }],
-      fixedRestDays: [6, 0],
     };
 
     const result = normalizeProfileDraftForSave(draft);
@@ -269,7 +257,6 @@ describe("normalizeProfileDraftForSave", () => {
     expect(result?.weeklyContractHours).toBeNull();
     expect(result?.maxHoursPerDay).toBe(8);
     expect(result?.maxHoursPerWeek).toBe(30);
-    expect(result?.fixedRestDays).toEqual([0, 6]);
   });
 });
 

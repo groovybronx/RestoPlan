@@ -4,13 +4,16 @@ import type {
   CalendarWeek,
   DateInfo,
   Employee,
+  EmployeeFixedSchedule,
   OperationMode,
   PeriodMode,
   RolesMap,
   ScheduleAlert,
+  ServiceType,
   Shift,
 } from "../../types";
 import { formatHours } from "../../utils/time";
+import { EmployeeFixedScheduleSection } from "./EmployeeFixedScheduleSection";
 import {
   EmployeeScheduleView,
   type EmployeeScheduleViewMode,
@@ -25,12 +28,24 @@ interface EmployeeOverviewTabProps {
   contractHours: number | null;
   restDays: number;
   rolesMap: RolesMap;
+  closedDays: number[];
   operationMode: OperationMode;
+  activeServices: ServiceType[];
+  defaultMidiStart: string;
+  defaultMidiEnd: string;
+  defaultSoirStart: string;
+  defaultSoirEnd: string;
   periodMode: PeriodMode;
   weekDates: DateInfo[];
   monthWeeks: CalendarWeek[];
   scheduleViewMode: EmployeeScheduleViewMode;
   onScheduleViewModeChange: (mode: EmployeeScheduleViewMode) => void;
+  onSaveFixedSchedule: (
+    employeeId: string,
+    schedule: EmployeeFixedSchedule,
+  ) => void;
+  onCaptureFixedSchedule: (employeeId: string) => void;
+  onApplyFixedSchedule: (employeeId: string, lockApplied: boolean) => void;
 }
 
 export function EmployeeOverviewTab({
@@ -42,12 +57,21 @@ export function EmployeeOverviewTab({
   contractHours,
   restDays,
   rolesMap,
+  closedDays,
   operationMode,
+  activeServices,
+  defaultMidiStart,
+  defaultMidiEnd,
+  defaultSoirStart,
+  defaultSoirEnd,
   periodMode,
   weekDates,
   monthWeeks,
   scheduleViewMode,
   onScheduleViewModeChange,
+  onSaveFixedSchedule,
+  onCaptureFixedSchedule,
+  onApplyFixedSchedule,
 }: EmployeeOverviewTabProps) {
   const sortedSkills = [...employee.skills].sort(
     (a, b) => a.priority - b.priority,
@@ -148,6 +172,20 @@ export function EmployeeOverviewTab({
         monthWeeks={monthWeeks}
         viewMode={scheduleViewMode}
         onViewModeChange={onScheduleViewModeChange}
+      />
+
+      <EmployeeFixedScheduleSection
+        employee={employee}
+        rolesMap={rolesMap}
+        closedDays={closedDays}
+        activeServices={activeServices}
+        defaultMidiStart={defaultMidiStart}
+        defaultMidiEnd={defaultMidiEnd}
+        defaultSoirStart={defaultSoirStart}
+        defaultSoirEnd={defaultSoirEnd}
+        onSaveFixedSchedule={onSaveFixedSchedule}
+        onCaptureFixedSchedule={onCaptureFixedSchedule}
+        onApplyFixedSchedule={onApplyFixedSchedule}
       />
     </>
   );

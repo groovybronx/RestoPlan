@@ -233,7 +233,20 @@ describe("computeAnalytics", () => {
     const db = makeDb([
       worked("a", "emp_c", "2026-12-28", "MIDI", "11:00", "15:00"),
     ]);
-    db.employees[0].fixedRestDays = [0]; // Monday
+    db.employees[0].fixedSchedule = {
+      autoApplyOnAutoSchedule: false,
+      shifts: [
+        {
+          dayOfWeek: 0, // Monday
+          service: "MIDI",
+          roleId: "serveur",
+          department: "SALLE",
+          startTime: "11:00",
+          endTime: "15:00",
+          status: "REST",
+        },
+      ],
+    };
     const result = analyze(db);
     expect(result.alerts.some((a) => a.id === "absence_conflict_a")).toBe(true);
   });

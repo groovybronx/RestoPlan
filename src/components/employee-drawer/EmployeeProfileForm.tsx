@@ -1,7 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import type { Employee, EmployeeDraft, Role, RolesMap } from "../../types";
-import { DAYS } from "../../utils/time";
 import {
   buildDraftFromEmployee,
   moveEmployeeSkill,
@@ -15,7 +14,6 @@ interface EmployeeProfileFormProps {
   initialDraft?: EmployeeDraft;
   roles: Role[];
   rolesMap: RolesMap;
-  closedDays: number[];
   onSaveEmployee: (employee: EmployeeDraft) => void;
   onCancel: () => void;
 }
@@ -26,7 +24,6 @@ export function EmployeeProfileForm({
   initialDraft,
   roles,
   rolesMap,
-  closedDays,
   onSaveEmployee,
   onCancel,
 }: EmployeeProfileFormProps) {
@@ -189,55 +186,6 @@ export function EmployeeProfileForm({
             className="w-full rp-input"
           />
         </div>
-      </div>
-
-      <div>
-        <label className="block text-xs text-fg-muted mb-2">
-          Jours de repos fixes (journée entière figée)
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          {DAYS.map((d) => {
-            const isClosed = closedDays.includes(d.index);
-            const isSelected = (form.fixedRestDays ?? []).includes(d.index);
-            const shortTwo = d.short.slice(0, 2);
-            return (
-              <button
-                type="button"
-                key={d.index}
-                disabled={isClosed}
-                aria-pressed={isSelected}
-                aria-label={`${d.label}${isClosed ? " (fermé)" : isSelected ? " (repos fixe)" : ""}`}
-                title={
-                  isClosed
-                    ? `${d.label} : établissement fermé`
-                    : isSelected
-                      ? `${d.label} : repos fixe (cliquer pour retirer)`
-                      : `Figer ${d.label} en repos fixe`
-                }
-                onClick={() => {
-                  const current = form.fixedRestDays ?? [];
-                  const next = isSelected
-                    ? current.filter((i) => i !== d.index)
-                    : [...current, d.index].sort((a, b) => a - b);
-                  setForm({ ...form, fixedRestDays: next });
-                }}
-                className={`w-10 h-10 rounded-full text-xs font-semibold border transition-all ${
-                  isClosed
-                    ? "bg-muted/70 border-border-strong/60 text-slate-400 dark:text-slate-500 cursor-not-allowed"
-                    : isSelected
-                      ? "bg-blue-100 dark:bg-blue-500/20 border-blue-200 dark:border-blue-500/40 text-blue-700 dark:text-blue-300"
-                      : "bg-subtle border-border-strong text-fg hover:border-blue-400 dark:hover:border-blue-500"
-                }`}
-              >
-                {shortTwo}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[10px] text-fg-muted mt-1.5">
-          Les jours sélectionnés sont bloqués en auto-planning et signalés lors
-          du drag &amp; drop ou de l'assignation rapide.
-        </p>
       </div>
 
       <div>

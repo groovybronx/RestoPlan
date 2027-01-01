@@ -178,7 +178,15 @@ export function AppOverlays({
           closedDays={derived.closedDays}
           analytics={derived.analytics}
           operationMode={db.settings.operationMode}
+          activeServices={derived.activeServices}
+          defaultMidiStart={db.settings.defaultMidiStart}
+          defaultMidiEnd={db.settings.defaultMidiEnd}
+          defaultSoirStart={db.settings.defaultSoirStart}
+          defaultSoirEnd={db.settings.defaultSoirEnd}
           onSaveEmployee={team.handleSaveEmployee}
+          onSaveFixedSchedule={planning.handleSaveEmployeeFixedSchedule}
+          onCaptureFixedSchedule={planning.handleCaptureEmployeeFixedSchedule}
+          onApplyFixedSchedule={planning.handleApplyEmployeeFixedSchedule}
           onAddAbsence={team.handleAddAbsence}
           onDeleteAbsence={team.handleDeleteAbsence}
           onClose={onCloseEmployeeDrawer}
@@ -248,10 +256,36 @@ export function AppOverlays({
       {planning.pendingAutoPlan && (
         <ConfirmDialog
           title="Remplacer le planning de la semaine ?"
-          description="Les créneaux existants de cette semaine seront remplacés. Un snapshot de sécurité est créé et l'action reste annulable."
+          description="Les créneaux existants non épinglés de cette semaine seront remplacés. Un snapshot de sécurité est créé et l'action reste annulable."
           confirmLabel="Auto-planifier"
           onCancel={planning.cancelAutoPlan}
           onConfirm={planning.confirmAutoPlan}
+        />
+      )}
+
+      {planning.pendingFixedScheduleApply && (
+        <ConfirmDialog
+          title={`Appliquer le planning fixe (${planning.pendingFixedScheduleApply.label}) ?`}
+          description={[
+            `${planning.pendingFixedScheduleApply.preview.toInsert.length} créneau${planning.pendingFixedScheduleApply.preview.toInsert.length > 1 ? "x" : ""} sera${planning.pendingFixedScheduleApply.preview.toInsert.length > 1 ? "ont" : ""} appliqué${planning.pendingFixedScheduleApply.preview.toInsert.length > 1 ? "s" : ""}.`,
+            planning.pendingFixedScheduleApply.preview.replacedShiftIds.length >
+            0
+              ? `${planning.pendingFixedScheduleApply.preview.replacedShiftIds.length} créneau${planning.pendingFixedScheduleApply.preview.replacedShiftIds.length > 1 ? "x" : ""} existant${planning.pendingFixedScheduleApply.preview.replacedShiftIds.length > 1 ? "s" : ""} (Travaillé/Repos) sera${planning.pendingFixedScheduleApply.preview.replacedShiftIds.length > 1 ? "ont" : ""} remplacé${planning.pendingFixedScheduleApply.preview.replacedShiftIds.length > 1 ? "s" : ""}.`
+              : null,
+            planning.pendingFixedScheduleApply.preview.conflicts.length > 0
+              ? `${planning.pendingFixedScheduleApply.preview.conflicts.length} conflit${planning.pendingFixedScheduleApply.preview.conflicts.length > 1 ? "s" : ""} ignoré${planning.pendingFixedScheduleApply.preview.conflicts.length > 1 ? "s" : ""} : ${planning.pendingFixedScheduleApply.preview.conflicts
+                  .slice(0, 3)
+                  .map((c) => `${c.dateIso} ${c.service} (${c.detail})`)
+                  .join(
+                    ", ",
+                  )}${planning.pendingFixedScheduleApply.preview.conflicts.length > 3 ? "…" : ""}.`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          confirmLabel="Appliquer"
+          onCancel={planning.cancelFixedScheduleApply}
+          onConfirm={planning.confirmFixedScheduleApply}
         />
       )}
 

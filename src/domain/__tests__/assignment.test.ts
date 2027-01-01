@@ -107,7 +107,29 @@ describe("rankCandidatesForSlot", () => {
     const empFixedRest = makeEmp({
       id: "rest",
       firstName: "David",
-      fixedRestDays: [1], // Tuesday
+      fixedSchedule: {
+        autoApplyOnAutoSchedule: false,
+        shifts: [
+          {
+            dayOfWeek: 1, // Tuesday
+            service: "MIDI",
+            roleId: "serveur",
+            department: "SALLE",
+            startTime: "11:00",
+            endTime: "15:00",
+            status: "REST",
+          },
+          {
+            dayOfWeek: 1,
+            service: "SOIR",
+            roleId: "serveur",
+            department: "SALLE",
+            startTime: "18:00",
+            endTime: "22:00",
+            status: "REST",
+          },
+        ],
+      },
     });
     const empShortRest = makeEmp({ id: "short_rest", firstName: "Eva" });
     const empAmplitude = makeEmp({ id: "amp", firstName: "Frank" });

@@ -19,14 +19,25 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Auto-Scheduling (`src/domain/scheduler.ts`)
 
-- `autoPlanWeek()`: generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, fixed rest days, meal breaks, and configured rest/amplitude rules. Uses `ShiftBook` (`src/domain/shiftBook.ts`) as an indexed in-memory shift ledger (`add`, `reassign`, `weeklyHours`, `dailyHours`, `isBooked`, `findWorked`, `assignedCount`).
-- `fillGapsWithExtras()`: fills remaining `understaffedSlots` using available `EXTRA` staff without replacing existing worked shifts.
-- `copyPreviousWeekShifts()`: duplicates shifts from the previous Monday week into the active week.
+- `autoPlanWeekWithSummary()` (and the backwards-compatible `autoPlanWeek()` wrapper): generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, fixed rest days, meal breaks, and configured rest/amplitude rules. Uses `ShiftBook` (`src/domain/shiftBook.ts`) as an indexed in-memory shift ledger (`add`, `reassign`, `weeklyHours`, `dailyHours`, `isBooked`, `findWorked`, `assignedCount`).
+  - Preserves all shifts marked `isLocked: true` on the active week (counts them toward headcount, hours, and HCR rest rules, and excludes them from Phase 3 rebalancing).
+  - Auto-injects recurring `Employee.fixedSchedule` entries for active employees with `autoApplyOnAutoSchedule: true` (marking injected shifts `isLocked: true`, skipping conflicts such as absences/closed slots/missing roles, and reporting `injectedFixedCount` / `skippedFixedConflicts`).
+- `fillGapsWithExtras()`: fills remaining `understaffedSlots` using available `EXTRA` staff without replacing existing worked or locked shifts.
+- `copyPreviousWeekShifts()`: duplicates shifts from the previous Monday week into the active week while preserving target-week `isLocked` shifts (and stripping `isLocked` from copied shifts).
+- `applyWeekTemplateToWeek()` (`src/domain/weekTemplates.ts`): preserves target-week `isLocked` shifts and skips colliding template slots.
 
-## Absences & Fixed Rest Days (`src/domain/absences.ts`)
+## Per-Employee Fixed Schedules (`src/domain/fixedSchedule.ts`)
+
+- `captureEmployeeFixedSchedule()`: extracts an employee's `WORKED` and `REST` shifts from a target week into a reusable `EmployeeFixedSchedule` (`CP` and `AM` are ignored).
+- `previewFixedScheduleApplication()`: computes shifts to insert, replaceable `WORKED`/`REST` shift IDs, and conflicts (`ABSENCE`, `CLOSED_SLOT`, `MISSING_ROLE`, `FIXED_REST_DAY`, `EXISTING_NON_WORKED`). Never overwrites existing `CP` or `AM` shifts.
+- `applyFixedScheduleToShifts()`: applies a preview cleanly without modifying other weeks or `CP`/`AM` entries.
+- `getFixedScheduleContradictions()`: flags `WORKED` fixed entries that reference a deleted role.
+- `getFixedRestDaysFromSchedule()`: derives full-day rest indices (`0..6`) for compact roster badges (`TeamTable` / `TeamCardsGrid`).
+
+## Absences & Fixed Rest Slots (`src/domain/absences.ts`)
 
 - **Date-range absences**: inclusive range (`startDate <= dateIso && dateIso <= endDate`) for `CONGE_PAYE` (`CP`), `MALADIE` (`AM`), and `REPOS_EXC` (`RE`).
-- **Fixed rest days**: per-employee recurring weekly days off (`Employee.fixedRestDays`, `0` = Monday .. `6` = Sunday), checked via `isFixedRestDay()`.
+- **Fixed rest slots**: recurring weekly rest entries stored in `Employee.fixedSchedule.shifts` (`status: "REST"`), checked per `(dayOfWeek, service)` via `isFixedRestOnSlot()` (single source of truth; legacy `fixedRestDays` was removed and auto-migrated on load/import).
 - `getEmployeeSlotBlockReason()` returns a `SlotBlockReason` (`kind: "ABSENCE" | "FIXED_REST"`) with display labels (`short`, `label`, `detail` — e.g. `RF` / `Repos fixe` for fixed rest days).
 - `validateShiftDrop()` strictly validates drag-and-drop moves and copies across:
   1. Open service check (`isSlotOpen`)
@@ -56,21 +67,22 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Lock & Publish Enforcement (`src/hooks/usePlanningActions.ts`)
 
-- `isWeekPublishedInDb(db, weekKey)` checks whether a week key is published.
-- `isDateLockedInDb(db, dateIso)` returns `true` if either the date itself is in `lockedDates` or its ISO week is published.
-- Strictly blocks shift save, shift delete, drag-and-drop moves/copies, `copyPreviousWeek`, `fillGapsWithExtras`, and `autoPlanWeek` when locked or published.
+- **Strict day/week locks (`Lock`)**: `isWeekPublishedInDb(db, weekKey)` and `isDateLockedInDb(db, dateIso)` block all edits (save, delete, drag-and-drop, bulk actions, and pin toggles) on locked dates or published weeks.
+- **Shift-level pin (`Shift.isLocked` / `Pin`)**: `handleToggleShiftLock()` and `handleToggleEmployeeWeekLock()` protect individual shifts or an employee's active week against auto-scheduling, Phase 3 rebalancing, `copyPreviousWeekShifts`, and `applyWeekTemplateToWeek`, while still allowing manual edits.
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `183` tests across `13` test files:
+Run `npm test` (Vitest) to execute `206` tests across `15` test files:
 
 - `src/utils/__tests__/time.test.ts`
 - `src/domain/__tests__/absences.test.ts`
 - `src/domain/__tests__/analytics.test.ts`
 - `src/domain/__tests__/assignment.test.ts`
+- `src/domain/__tests__/fixedSchedule.test.ts`
 - `src/domain/__tests__/scheduler.test.ts`
 - `src/domain/__tests__/schedulerInvariants.test.ts` (property-based invariants)
 - `src/domain/__tests__/shiftBook.test.ts`
+- `src/domain/__tests__/weekTemplates.test.ts`
 - `src/storage/__tests__/importExport.test.ts`
 - `src/hooks/__tests__/usePlanningDerivedState.test.ts`
 - `src/components/__tests__/employeeGridHelpers.test.ts`

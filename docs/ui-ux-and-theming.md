@@ -19,7 +19,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
   - One cell per day per employee with stacked pastel shift cards (left role accent bar, start–end time, effective duration, `Sun`/`Moon` Midi/Soir icon, conflict `!` badge, hover `+` action on empty unlocked cells).
   - Blocked slots (absences and fixed rest days) render distinct badges, icons, and `.rp-rest-hatch` styling.
   - Department-tinted initials avatars (`SALLE` sky / `CUISINE` amber).
-  - Per-day lock/unlock toggle (`Lock` / `LockOpen`).
+  - Per-day lock/unlock toggle (`Lock` / `LockOpen`) for strict read-only protection, distinct from the per-card and per-row **`Pin` / `PinOff`** controls (`Shift.isLocked`) which protect shifts against auto-scheduling and bulk overwrites while keeping them manually editable.
   - Sticky right `Total` column showing worked hours (`HHhMM`) and delta vs weekly contract (`+`/`-`/`OK`/`Extra`).
   - Sticky bottom `Heures travaillées` footer showing daily headcount, daily hours, and grand week total recalculated dynamically for currently visible employees.
 - **`src/components/PlanningByRoleView.tsx`** (`WEEK` / `ROLE`): role-centric matrix with quick-assign buttons for understaffed slots and per-day locks.
@@ -31,7 +31,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 ## Team, Settings & Onboarding Views
 
 - **`src/components/TeamView.tsx`** (modularized under `src/components/team/`): redesigned roster workspace defaulting to `table` view (with `table` / `cards` toggle), status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`). Contract targets and deltas in `TeamTable`, `TeamCardsGrid`, and delta sorting scale to the active period via `analytics.weekFactor` (`getPeriodContractHours()` / `getContractDelta()`), with `tabular-nums` 3-column alignment in the `Planifié / Contrat` table column.
-- **`src/components/EmployeeDetailDrawer.tsx`** (modularized under `src/components/employee-drawer/`): 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, `fixedRestDays` configuration, absence management, and shift-book sharing/printing.
+- **`src/components/EmployeeDetailDrawer.tsx`** (modularized under `src/components/employee-drawer/`): 3-tab drawer (`overview`, `profile`, `absences`) supporting employee creation/editing, ranked skills, absence management, shift-book sharing/printing, and the collapsible **`EmployeeFixedScheduleSection`** inside `overview` (just below `EmployeeScheduleView`), which uses a single unified weekly grid (`Lun–Dim × Midi/Soir`) with clickable day column headers to toggle full-day `REST` in one click, reuses centralized `getRoleCardTintStyle()` / `STATUS_META.REST.badge` styling, and filters the role selector strictly to the employee's assigned `skills`.
 - **`src/components/SettingsView.tsx`** (modularized under `src/components/settings/`): live-saved establishment settings, operation mode, configurable HCR vigilance rules (daily rest, daily amplitude, meal break deduction, weekly/consecutive rest), role management (including `isManager`), and per-half-day opening/headcount matrix.
 - **`src/components/OnboardingWizard.tsx`** (modularized under `src/components/onboarding/`): 3-step initial setup (restaurant & HCR rules, default/custom roles, optional first employees) plus JSON backup import or demo dataset loader.
 

@@ -62,12 +62,49 @@ describe("absences domain helpers", () => {
     );
   });
 
-  it("detects fixed rest days", () => {
-    const block = getEmployeeSlotBlockReason([], "emp_1", "2026-12-28", 0, [0]);
-    expect(block?.kind).toBe("FIXED_REST");
-    expect(isEmployeeBlockedOnSlot([], "emp_1", "2026-12-29", 1, [0])).toBe(
-      false,
+  it("detects fixed rest slots from fixedSchedule", () => {
+    const fixedSchedule = {
+      autoApplyOnAutoSchedule: false,
+      shifts: [
+        {
+          dayOfWeek: 0,
+          service: "MIDI" as const,
+          roleId: "serveur",
+          department: "SALLE" as const,
+          startTime: "11:00",
+          endTime: "15:00",
+          status: "REST" as const,
+        },
+        {
+          dayOfWeek: 0,
+          service: "SOIR" as const,
+          roleId: "serveur",
+          department: "SALLE" as const,
+          startTime: "18:00",
+          endTime: "22:00",
+          status: "REST" as const,
+        },
+      ],
+    };
+    const block = getEmployeeSlotBlockReason(
+      [],
+      "emp_1",
+      "2026-12-28",
+      0,
+      fixedSchedule,
+      "MIDI",
     );
+    expect(block?.kind).toBe("FIXED_REST");
+    expect(
+      isEmployeeBlockedOnSlot(
+        [],
+        "emp_1",
+        "2026-12-29",
+        1,
+        fixedSchedule,
+        "MIDI",
+      ),
+    ).toBe(false);
   });
 
   it("strictly blocks drag & drop when employee is absent", () => {
@@ -86,10 +123,26 @@ describe("absences domain helpers", () => {
     expect(res.reason).toContain("indisponible");
   });
 
-  it("strictly blocks drag & drop when employee has a fixed rest day", () => {
+  it("strictly blocks drag & drop when employee has a fixed rest slot", () => {
     const res = validateShiftDrop({
       shift: baseShift,
-      targetEmployee: { ...baseEmployee, fixedRestDays: [4] },
+      targetEmployee: {
+        ...baseEmployee,
+        fixedSchedule: {
+          autoApplyOnAutoSchedule: false,
+          shifts: [
+            {
+              dayOfWeek: 4,
+              service: "MIDI",
+              roleId: "serveur",
+              department: "SALLE",
+              startTime: "11:00",
+              endTime: "15:00",
+              status: "REST",
+            },
+          ],
+        },
+      },
       targetDateIso: "2027-01-01",
       targetDayOfWeek: 4,
       targetService: "MIDI",
@@ -99,7 +152,7 @@ describe("absences domain helpers", () => {
       absences: [],
     });
     expect(res.allowed).toBe(false);
-    expect(res.reason).toContain("Jour de repos fixe");
+    expect(res.reason).toContain("Repos fixe");
   });
 
   it("strictly blocks drag & drop when employee lacks required role", () => {

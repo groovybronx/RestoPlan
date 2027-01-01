@@ -77,7 +77,8 @@ export function rankCandidatesForSlot({
       emp.id,
       dateIso,
       dayOfWeek,
-      emp.fixedRestDays,
+      emp.fixedSchedule,
+      service,
     );
     if (block) {
       reasons.push(block.label);

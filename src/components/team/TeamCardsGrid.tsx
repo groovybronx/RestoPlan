@@ -1,4 +1,5 @@
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
+import { getFixedRestDaysFromSchedule } from "../../domain/fixedSchedule";
 import type { Employee, RolesMap } from "../../types";
 import { formatHours } from "../../utils/time";
 import { EmployeeStatusBadge } from "../EmployeeStatusBadge";
@@ -127,12 +128,19 @@ export function TeamCardsGrid({
                   <strong className="text-fg">{emp.maxHoursPerWeek}h</strong>
                 </span>
               </div>
-              {emp.fixedRestDays && emp.fixedRestDays.length > 0 && (
-                <div className="flex items-center gap-1">
-                  <span className="mr-1">Repos fixes :</span>
-                  <FixedRestDaysPills fixedRestDays={emp.fixedRestDays} />
-                </div>
-              )}
+              {(() => {
+                const restDays = getFixedRestDaysFromSchedule(
+                  emp.fixedSchedule,
+                );
+                return (
+                  restDays.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <span className="mr-1">Repos fixes :</span>
+                      <FixedRestDaysPills fixedRestDays={restDays} />
+                    </div>
+                  )
+                );
+              })()}
             </div>
           </div>
         );

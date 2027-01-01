@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { computeAnalytics } from "../analytics";
-import { autoPlanWeek, fillGapsWithExtras } from "../scheduler";
+import {
+  autoPlanWeek,
+  autoPlanWeekWithSummary,
+  copyPreviousWeekShifts,
+  fillGapsWithExtras,
+} from "../scheduler";
 import { createDefaultDatabase } from "../../data/defaults";
 import type { Database, HalfDayConfig, ServiceType } from "../../types";
 import { getWeekDates, parseISODate } from "../../utils/time";
@@ -87,10 +92,37 @@ describe("scheduler and analytics with absences", () => {
     expect(soirShift?.employeeId).toBe("emp_e");
   });
 
-  it("fillGapsWithExtras skips employees on fixed rest days", () => {
+  it("fillGapsWithExtras skips employees on fixed rest slots", () => {
     const db = makeDb();
     db.employees = db.employees.map((e) =>
-      e.id === "emp_e" ? { ...e, fixedRestDays: [0] } : e,
+      e.id === "emp_e"
+        ? {
+            ...e,
+            fixedSchedule: {
+              autoApplyOnAutoSchedule: false,
+              shifts: [
+                {
+                  dayOfWeek: 0,
+                  service: "MIDI",
+                  roleId: "serveur",
+                  department: "SALLE",
+                  startTime: "11:00",
+                  endTime: "15:00",
+                  status: "REST",
+                },
+                {
+                  dayOfWeek: 0,
+                  service: "SOIR",
+                  roleId: "serveur",
+                  department: "SALLE",
+                  startTime: "18:00",
+                  endTime: "22:00",
+                  status: "REST",
+                },
+              ],
+            },
+          }
+        : e,
     );
     const result = fillGapsWithExtras(
       db,
@@ -653,5 +685,82 @@ describe("weekly and consecutive rest enforcement", () => {
       if (count >= 2) daysWithTwoShifts.add(key);
     }
     expect(daysWithTwoShifts.size).toBeGreaterThan(0);
+  });
+
+  it("autoPlanWeekWithSummary preserves locked shifts and auto-injects fixed schedules", () => {
+    const db = makeDb();
+    db.absences = [];
+    db.employees[0].fixedSchedule = {
+      autoApplyOnAutoSchedule: true,
+      shifts: [
+        {
+          dayOfWeek: 0,
+          service: "MIDI",
+          roleId: "serveur",
+          department: "SALLE",
+          startTime: "11:00",
+          endTime: "15:00",
+          status: "WORKED",
+        },
+      ],
+    };
+    const monday = parseISODate("2026-12-28");
+    const weekDates = getWeekDates(monday);
+
+    const result = autoPlanWeekWithSummary(
+      db,
+      monday,
+      weekDates,
+      ["MIDI", "SOIR"],
+      getCfg,
+    );
+
+    expect(result.injectedFixedCount).toBe(1);
+    expect(result.skippedFixedConflicts).toBe(0);
+    const midiShift = result.shifts.find(
+      (s) => s.date === "2026-12-28" && s.service === "MIDI",
+    );
+    expect(midiShift?.employeeId).toBe("emp_c");
+    expect(midiShift?.isLocked).toBe(true);
+  });
+
+  it("copyPreviousWeekShifts preserves locked shifts on target week", () => {
+    const db = makeDb();
+    const monday = parseISODate("2026-12-28");
+    const weekDates = getWeekDates(monday);
+    db.shifts = [
+      {
+        id: "prev_1",
+        weekKey: "2026-12-21",
+        date: "2026-12-21",
+        service: "MIDI",
+        employeeId: "emp_c",
+        roleId: "serveur",
+        department: "SALLE",
+        startTime: "11:00",
+        endTime: "15:00",
+        status: "WORKED",
+        isLocked: true,
+      },
+      {
+        id: "cur_locked",
+        weekKey: "2026-12-28",
+        date: "2026-12-28",
+        service: "MIDI",
+        employeeId: "emp_c",
+        roleId: "serveur",
+        department: "SALLE",
+        startTime: "10:00",
+        endTime: "14:00",
+        status: "WORKED",
+        isLocked: true,
+      },
+    ];
+
+    const copied = copyPreviousWeekShifts(db, monday, weekDates);
+    expect(copied.copiedCount).toBe(0);
+    const kept = copied.shifts.find((s) => s.id === "cur_locked");
+    expect(kept?.startTime).toBe("10:00");
+    expect(kept?.isLocked).toBe(true);
   });
 });

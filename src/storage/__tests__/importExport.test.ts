@@ -302,4 +302,76 @@ describe("importExport", () => {
       "2026-07-06": "wtpl_1",
     });
   });
+
+  it("round-trips Shift.isLocked and Employee.fixedSchedule and rejects invalid shapes", () => {
+    const db = createDefaultDatabase();
+    db.employees[0] = {
+      ...db.employees[0],
+      fixedSchedule: {
+        autoApplyOnAutoSchedule: true,
+        shifts: [
+          {
+            dayOfWeek: 0,
+            service: "MIDI",
+            roleId: db.roles[0].id,
+            department: db.roles[0].department,
+            startTime: "11:00",
+            endTime: "15:00",
+            status: "WORKED",
+          },
+        ],
+      },
+    };
+    if (db.shifts[0]) {
+      db.shifts[0] = { ...db.shifts[0], isLocked: true };
+    }
+
+    const exported = serializeDatabaseExport(db);
+    const parsed = parseImportJsonText(exported);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.database.employees[0].fixedSchedule).toEqual(
+        db.employees[0].fixedSchedule,
+      );
+      if (db.shifts[0]) {
+        expect(parsed.database.shifts[0].isLocked).toBe(true);
+      }
+    }
+
+    const invalid = parseImportJsonText(
+      JSON.stringify({
+        ...db,
+        employees: [
+          {
+            ...db.employees[0],
+            fixedSchedule: { autoApplyOnAutoSchedule: "yes", shifts: [] },
+          },
+        ],
+      }),
+    );
+    expect(invalid.ok).toBe(false);
+  });
+
+  it("migrates legacy fixedRestDays arrays into fixedSchedule REST entries on import", () => {
+    const db = createDefaultDatabase();
+    const legacyPayload = {
+      ...db,
+      employees: [
+        {
+          ...db.employees[0],
+          fixedRestDays: [2, 3],
+        },
+      ],
+    };
+
+    const parsed = parseImportJsonText(JSON.stringify(legacyPayload));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const emp = parsed.database.employees[0];
+      expect(emp).not.toHaveProperty("fixedRestDays");
+      expect(
+        emp.fixedSchedule?.shifts.filter((s) => s.status === "REST"),
+      ).toHaveLength(4);
+    }
+  });
 });
