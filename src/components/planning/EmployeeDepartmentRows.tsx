@@ -7,6 +7,7 @@ import type {
   DateInfo,
   Department,
   Employee,
+  OperationMode,
   RolesMap,
   ServiceType,
   Shift,
@@ -22,6 +23,7 @@ export interface EmployeeDepartmentRowsProps {
   employees: Employee[];
   weekDates: DateInfo[];
   todayIso: string;
+  operationMode?: OperationMode;
   activeServices: ServiceType[];
   getHalfDayConfig: HalfDayConfigGetter;
   isWeekPublished: boolean;
@@ -50,6 +52,7 @@ export function EmployeeDepartmentRows({
   employees,
   weekDates,
   todayIso,
+  operationMode,
   activeServices,
   getHalfDayConfig,
   isWeekPublished,
@@ -181,7 +184,7 @@ export function EmployeeDepartmentRows({
                   }`}
                 >
                   <span
-                    className={`inline-block h-3 w-3 rounded-full bg-white shadow-sm transition-transform ${
+                    className={`inline-block h-3 w-3 rounded-full bg-knob shadow-sm transition-transform ${
                       isVisible ? "translate-x-3.5" : "translate-x-0.5"
                     }`}
                   />
@@ -209,6 +212,7 @@ export function EmployeeDepartmentRows({
                           emp.fixedSchedule,
                           undefined,
                           openServices,
+                          operationMode,
                         )
                       : null;
 
@@ -224,6 +228,7 @@ export function EmployeeDepartmentRows({
                       rolesMap={rolesMap}
                       conflictKeys={conflictKeys}
                       block={block}
+                      operationMode={operationMode}
                       activeServices={activeServices}
                       onCellClick={onCellClick}
                       onToggleShiftLock={onToggleShiftLock}

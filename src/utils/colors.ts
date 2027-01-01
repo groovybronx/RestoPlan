@@ -4,6 +4,7 @@
  */
 
 export const FALLBACK_ROLE_COLOR = "#64748B";
+export const CHEF_ROLE_COLOR = "#EF4444";
 export const DEFAULT_TEMPLATE_COLOR = "#6366F1";
 
 export const ROLE_COLOR_PALETTE: readonly string[] = [

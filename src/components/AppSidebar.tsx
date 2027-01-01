@@ -45,7 +45,7 @@ export function AppSidebar({
       <div className="flex md:flex-col items-center gap-3 md:gap-4 w-auto md:w-full">
         <div
           title={`${restaurantName} · ${operationMode}`}
-          className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center shadow-sm text-white shrink-0"
+          className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center shadow-sm text-on-solid shrink-0"
         >
           <Utensils className="w-4 h-4" />
         </div>

@@ -3,6 +3,7 @@ import type {
   AbsenceType,
   Employee,
   EmployeeFixedSchedule,
+  OperationMode,
   ServiceType,
   Shift,
 } from "../types";
@@ -94,6 +95,7 @@ export function getEmployeeSlotBlockReason(
   fixedSchedule?: EmployeeFixedSchedule,
   service?: ServiceType,
   activeServices?: readonly ServiceType[],
+  operationMode?: OperationMode,
 ): SlotBlockReason | null {
   const absence = getEmployeeAbsenceForDate(absences, employeeId, dateIso);
   if (absence) {
@@ -116,7 +118,7 @@ export function getEmployeeSlotBlockReason(
       label: "Repos fixe",
       detail:
         service !== undefined
-          ? `Repos fixe (${formatServiceLabel(service)})`
+          ? `Repos fixe (${formatServiceLabel(service, operationMode)})`
           : "Jour de repos fixe",
     };
   }

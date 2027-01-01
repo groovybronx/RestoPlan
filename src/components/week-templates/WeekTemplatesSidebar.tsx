@@ -102,7 +102,7 @@ export function WeekTemplatesSidebar({
                   </button>
                   <button
                     type="submit"
-                    className="px-2.5 py-1 rounded-md bg-accent text-white text-[11px] font-semibold"
+                    className="rp-btn-primary px-2.5 py-1 rounded-md text-[11px]"
                   >
                     Valider
                   </button>
@@ -164,7 +164,7 @@ export function WeekTemplatesSidebar({
                       <button
                         type="button"
                         onClick={() => onConfirmDelete(tpl.id)}
-                        className="px-2 py-0.5 rounded bg-danger text-white text-[11px] font-semibold hover:brightness-95"
+                        className="rp-btn-danger px-2 py-0.5 rounded text-[11px]"
                       >
                         Oui
                       </button>

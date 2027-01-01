@@ -123,7 +123,7 @@ export function TeamView({
 
           <button
             onClick={onCreateEmployee}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover shadow-lg shadow-accent/20"
+            className="rp-btn-primary flex items-center gap-2 px-4 shadow-lg shadow-accent/20"
           >
             <Plus className="w-4 h-4" />
             Nouvel équipier

@@ -270,6 +270,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 totalNeededHours={analytics.totalNeededHours}
                 totalPlannedHours={analytics.totalPlannedHours}
                 rolesMap={rolesMap}
+                operationMode={db.settings.operationMode}
                 lockedDateSet={lockedDateSet}
                 isWeekPublished={isWeekPublished}
                 onQuickAssignSlot={onQuickAssignSlot}
@@ -281,6 +282,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 employees={salleEmployees}
                 weekDates={weekDates}
                 todayIso={todayIso}
+                operationMode={db.settings.operationMode}
                 activeServices={activeServices}
                 getHalfDayConfig={getHalfDayConfig}
                 isWeekPublished={isWeekPublished}
@@ -304,6 +306,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
                 employees={cuisineEmployees}
                 weekDates={weekDates}
                 todayIso={todayIso}
+                operationMode={db.settings.operationMode}
                 activeServices={activeServices}
                 getHalfDayConfig={getHalfDayConfig}
                 isWeekPublished={isWeekPublished}
@@ -347,7 +350,11 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
         {activeDrag?.kind === "vacant" && (
           <div className="rounded-md border border-dashed border-accent bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-fg pointer-events-none">
             {rolesMap[activeDrag.slot.roleId]?.name ?? "Poste"} (
-            {formatServiceLabel(activeDrag.slot.service)})
+            {formatServiceLabel(
+              activeDrag.slot.service,
+              db.settings.operationMode,
+            )}
+            )
           </div>
         )}
       </DragOverlay>

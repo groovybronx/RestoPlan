@@ -308,7 +308,7 @@ export function ShiftModal({
                       setTemplateName("");
                       setShowSaveTemplate(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent text-white hover:bg-accent-hover"
+                    className="rp-btn-primary px-3 py-1.5 rounded-lg text-[11px]"
                   >
                     Sauver
                   </button>
@@ -341,10 +341,7 @@ export function ShiftModal({
               >
                 Annuler
               </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover"
-              >
+              <button type="submit" className="rp-btn-primary px-4">
                 Enregistrer
               </button>
             </div>

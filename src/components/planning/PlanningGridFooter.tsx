@@ -26,10 +26,9 @@ export function PlanningGridFooter({
           return (
             <td
               key={day.iso}
-              style={
-                isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined
-              }
-              className="bg-surface border-r border-t border-border px-2 py-2.5 text-center"
+              className={`${
+                isToday ? "bg-today" : "bg-surface"
+              } border-r border-t border-border px-2 py-2.5 text-center`}
             >
               <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums">
                 <span className="text-fg-muted">{day.count} pers.</span>

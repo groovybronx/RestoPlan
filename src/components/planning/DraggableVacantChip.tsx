@@ -2,13 +2,14 @@ import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
 import { ServiceIcon } from "../ServiceIcon";
-import type { Role, UnderstaffedSlot } from "../../types";
+import type { OperationMode, Role, UnderstaffedSlot } from "../../types";
 import { formatServiceLabel } from "../../utils/time";
 import type { DragPayload } from "./employeeGridHelpers";
 
 export interface DraggableVacantChipProps {
   slot: UnderstaffedSlot;
   role: Role | undefined;
+  operationMode?: OperationMode;
   isLocked: boolean;
   onClick: () => void;
 }
@@ -16,6 +17,7 @@ export interface DraggableVacantChipProps {
 export function DraggableVacantChip({
   slot,
   role,
+  operationMode,
   isLocked,
   onClick,
 }: DraggableVacantChipProps) {
@@ -59,7 +61,7 @@ export function DraggableVacantChip({
       title={
         isLocked
           ? "Journée verrouillée"
-          : `${slot.missing} ${role?.name ?? "poste"}(s) vacant(s) (${formatServiceLabel(slot.service)}${timeHint ? ` ${timeHint}` : ""}) — Cliquer pour assigner ou glisser vers un employé`
+          : `${slot.missing} ${role?.name ?? "poste"}(s) vacant(s) (${formatServiceLabel(slot.service, operationMode)}${timeHint ? ` ${timeHint}` : ""}) — Cliquer pour assigner ou glisser vers un employé`
       }
       className={`rounded-md border border-dashed px-2 py-1 text-[10px] font-medium flex items-center justify-between gap-1 select-none transition-colors ${
         isLocked

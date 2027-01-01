@@ -9,6 +9,7 @@ import type {
   StatusMetaItem,
 } from "../types";
 import {
+  CHEF_ROLE_COLOR,
   DEFAULT_TEMPLATE_COLOR,
   FALLBACK_ROLE_COLOR,
   ROLE_COLOR_PALETTE,
@@ -65,7 +66,7 @@ export const DEFAULT_ROLES: Role[] = [
     id: "chef",
     name: "Chef",
     department: "CUISINE",
-    color: "#EF4444",
+    color: CHEF_ROLE_COLOR,
     sortOrder: 5,
     isManager: true,
   },

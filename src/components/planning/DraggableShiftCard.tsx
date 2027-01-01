@@ -14,7 +14,7 @@ import {
   FALLBACK_ROLE_COLOR,
   getRoleCardTintStyle,
 } from "../../styles/palette";
-import type { Role, Shift } from "../../types";
+import type { OperationMode, Role, Shift } from "../../types";
 import {
   calculateDurationHours,
   formatHours,
@@ -25,6 +25,7 @@ import type { DragPayload } from "./employeeGridHelpers";
 export interface DraggableShiftCardProps {
   shift: Shift;
   role: Role | undefined;
+  operationMode?: OperationMode;
   hasConflict: boolean;
   isLocked: boolean;
   onClick: () => void;
@@ -34,6 +35,7 @@ export interface DraggableShiftCardProps {
 export function DraggableShiftCard({
   shift,
   role,
+  operationMode,
   hasConflict,
   isLocked,
   onClick,
@@ -112,7 +114,7 @@ export function DraggableShiftCard({
               ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} — Épinglé (protégé de l'auto-planning, modifiable manuellement)`
               : `${meta.label} — Épinglé (protégé de l'auto-planning)`
             : isWorked
-              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${formatServiceLabel(shift.service)}) — Cliquer pour éditer ou glisser`
+              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${formatServiceLabel(shift.service, operationMode)}) — Cliquer pour éditer ou glisser`
               : `${meta.label} — Cliquer pour éditer`
       }
     >
@@ -195,7 +197,7 @@ export function DraggableShiftCard({
             )}
             <span className="truncate">{meta.label}</span>
           </span>
-          <span className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/15 text-[9px] font-bold leading-none shrink-0">
+          <span className="px-1 py-0.5 rounded bg-chip-scrim text-[9px] font-bold leading-none shrink-0">
             {shift.service === "MIDI" ? "M" : "S"}
           </span>
         </>

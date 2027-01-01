@@ -25,7 +25,7 @@ function ToggleSwitch({ checked, onToggle, ariaLabel }: ToggleSwitchProps) {
       aria-label={ariaLabel}
     >
       <div
-        className={`w-5 h-5 rounded-full bg-white transition-transform ${
+        className={`w-5 h-5 rounded-full bg-knob transition-transform ${
           checked ? "translate-x-6" : "translate-x-0"
         }`}
       />
@@ -196,7 +196,7 @@ export function HcrRulesCard({ settings, updateSettings }: HcrRulesCardProps) {
           onChange={(e) =>
             updateSettings({ minWeeklyRestDays: Number(e.target.value) })
           }
-          className="w-full accent-indigo-500"
+          className="w-full accent-accent"
         />
         <div className="flex justify-between text-[10px] text-fg-muted">
           <span>0j</span>

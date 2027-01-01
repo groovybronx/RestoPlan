@@ -4,6 +4,7 @@ import { ABSENCE_TYPE_META, type SlotBlockReason } from "../../domain/absences";
 import type {
   DateInfo,
   Employee,
+  OperationMode,
   RolesMap,
   ServiceType,
   Shift,
@@ -25,6 +26,7 @@ export interface EmployeeDayCellProps {
   rolesMap: RolesMap;
   conflictKeys: ReadonlySet<string>;
   block: SlotBlockReason | null;
+  operationMode?: OperationMode;
   activeServices: ServiceType[];
   onCellClick: (
     employeeId: string,
@@ -45,6 +47,7 @@ export function EmployeeDayCell({
   rolesMap,
   conflictKeys,
   block,
+  operationMode,
   activeServices,
   onCellClick,
   onToggleShiftLock,
@@ -69,22 +72,23 @@ export function EmployeeDayCell({
   return (
     <td
       ref={setNodeRef}
-      style={isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined}
       onClick={() => {
         if (canAdd) {
           onCellClick(emp.id, dateInfo.iso, defaultService, null);
         }
       }}
       className={`group/cell align-top border-r border-b border-border p-1.5 min-w-[132px] h-[64px] transition-colors relative ${
-        isLocked
-          ? "bg-subtle/70"
-          : !isOpen
-            ? "bg-muted/40"
-            : isOver
-              ? "ring-2 ring-inset ring-accent bg-accent-soft"
-              : canAdd
-                ? "cursor-pointer hover:bg-hover/60"
-                : ""
+        isOver
+          ? "ring-2 ring-inset ring-accent bg-accent-soft"
+          : isToday
+            ? "bg-today"
+            : isLocked
+              ? "bg-subtle/70"
+              : !isOpen
+                ? "bg-muted/40"
+                : canAdd
+                  ? "cursor-pointer hover:bg-hover/60"
+                  : ""
       }`}
     >
       <div className="flex flex-col gap-1 min-h-[50px]">
@@ -95,6 +99,7 @@ export function EmployeeDayCell({
               key={shift.id}
               shift={shift}
               role={rolesMap[shift.roleId]}
+              operationMode={operationMode}
               hasConflict={conflictKeys.has(conflictKey)}
               isLocked={isLocked}
               onClick={() =>

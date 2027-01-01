@@ -297,7 +297,7 @@ export function EmployeeProfileForm({
         <button
           type="submit"
           disabled={sortedFormSkills.length === 0}
-          className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover disabled:opacity-40"
+          className="rp-btn-primary px-4 disabled:opacity-40"
         >
           {isCreate ? "Créer l'équipier" : "Enregistrer la fiche"}
         </button>

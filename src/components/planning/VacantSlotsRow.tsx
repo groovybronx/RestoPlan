@@ -1,5 +1,6 @@
 import type {
   DateInfo,
+  OperationMode,
   RolesMap,
   ServiceType,
   UnderstaffedSlot,
@@ -15,6 +16,7 @@ export interface VacantSlotsRowProps {
   totalNeededHours: number;
   totalPlannedHours: number;
   rolesMap: RolesMap;
+  operationMode?: OperationMode;
   lockedDateSet: ReadonlySet<string>;
   isWeekPublished: boolean;
   onQuickAssignSlot: (
@@ -32,6 +34,7 @@ export function VacantSlotsRow({
   totalNeededHours,
   totalPlannedHours,
   rolesMap,
+  operationMode,
   lockedDateSet,
   isWeekPublished,
   onQuickAssignSlot,
@@ -63,10 +66,9 @@ export function VacantSlotsRow({
         return (
           <td
             key={d.iso}
-            style={
-              isToday ? { backgroundColor: "var(--rp-today-bg)" } : undefined
-            }
-            className="border-r border-b border-border p-1.5 align-top"
+            className={`border-r border-b border-border p-1.5 align-top ${
+              isToday ? "bg-today" : ""
+            }`}
           >
             <div className="flex flex-col gap-1">
               {slots.map((slot) => (
@@ -74,6 +76,7 @@ export function VacantSlotsRow({
                   key={`${slot.dateIso}_${slot.service}_${slot.roleId}`}
                   slot={slot}
                   role={rolesMap[slot.roleId]}
+                  operationMode={operationMode}
                   isLocked={isLocked}
                   onClick={() => {
                     if (!isLocked) {

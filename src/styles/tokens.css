@@ -26,32 +26,45 @@
   --rp-accent-border: #bfdbfe;
   --rp-today-bg: #f0f6ff;
   --rp-today-pill: #2563eb;
+  --rp-on-solid: #ffffff;
 
   /* Feedback / Toast / Banner */
   --rp-danger: #ef4444;
+  --rp-danger-hover: #dc2626;
   --rp-danger-soft: rgba(239, 68, 68, 0.12);
   --rp-danger-border: rgba(239, 68, 68, 0.35);
   --rp-danger-fg: #991b1b;
 
   --rp-success: #10b981;
+  --rp-success-hover: #059669;
   --rp-success-soft: rgba(16, 185, 129, 0.14);
   --rp-success-border: rgba(16, 185, 129, 0.35);
   --rp-success-fg: #065f46;
 
   --rp-warning: #f59e0b;
+  --rp-warning-hover: #d97706;
   --rp-warning-soft: rgba(245, 158, 11, 0.16);
   --rp-warning-border: rgba(245, 158, 11, 0.4);
   --rp-warning-fg: #92400e;
 
   --rp-info: #0ea5e9;
+  --rp-info-hover: #0284c7;
   --rp-info-soft: rgba(14, 165, 233, 0.14);
   --rp-info-border: rgba(14, 165, 233, 0.35);
   --rp-info-fg: #075985;
+
+  /* Overlays, controls & scrims */
+  --rp-overlay-backdrop: rgba(0, 0, 0, 0.7);
+  --rp-knob-bg: #ffffff;
+  --rp-chip-scrim: rgba(0, 0, 0, 0.1);
 
   /* Service icons */
   --rp-service-midi: #f59e0b;
   --rp-service-soir: var(--rp-accent);
 
+  --rp-toast-fg: #ffffff;
+  --rp-toast-action-bg: rgba(255, 255, 255, 0.15);
+  --rp-toast-action-hover: rgba(255, 255, 255, 0.25);
   --rp-toast-success-bg: rgba(6, 78, 59, 0.92);
   --rp-toast-success-border: rgba(16, 185, 129, 0.4);
   --rp-toast-info-bg: rgba(30, 41, 59, 0.95);
@@ -131,6 +144,9 @@
   --rp-info-border: rgba(14, 165, 233, 0.4);
   --rp-info-fg: #7dd3fc;
 
+  /* Overlays, controls & scrims */
+  --rp-chip-scrim: rgba(255, 255, 255, 0.15);
+
   /* Patterns & status cell colors */
   --rp-rest-hatch-a: rgba(51, 65, 85, 0.55);
   --rp-rest-hatch-b: rgba(15, 23, 42, 0.55);
@@ -179,25 +195,38 @@
 
   --color-today: var(--rp-today-bg);
   --color-today-pill: var(--rp-today-pill);
+  --color-on-solid: var(--rp-on-solid);
+
   --color-danger: var(--rp-danger);
+  --color-danger-hover: var(--rp-danger-hover);
   --color-danger-soft: var(--rp-danger-soft);
   --color-danger-border: var(--rp-danger-border);
   --color-danger-fg: var(--rp-danger-fg);
 
   --color-success: var(--rp-success);
+  --color-success-hover: var(--rp-success-hover);
   --color-success-soft: var(--rp-success-soft);
   --color-success-border: var(--rp-success-border);
   --color-success-fg: var(--rp-success-fg);
 
   --color-warning: var(--rp-warning);
+  --color-warning-hover: var(--rp-warning-hover);
   --color-warning-soft: var(--rp-warning-soft);
   --color-warning-border: var(--rp-warning-border);
   --color-warning-fg: var(--rp-warning-fg);
 
   --color-info: var(--rp-info);
+  --color-info-hover: var(--rp-info-hover);
   --color-info-soft: var(--rp-info-soft);
   --color-info-border: var(--rp-info-border);
   --color-info-fg: var(--rp-info-fg);
+
+  --color-backdrop: var(--rp-overlay-backdrop);
+  --color-knob: var(--rp-knob-bg);
+  --color-chip-scrim: var(--rp-chip-scrim);
+  --color-toast-fg: var(--rp-toast-fg);
+  --color-toast-action: var(--rp-toast-action-bg);
+  --color-toast-action-hover: var(--rp-toast-action-hover);
 
   --color-service-midi: var(--rp-service-midi);
   --color-service-soir: var(--rp-service-soir);

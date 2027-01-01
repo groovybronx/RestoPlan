@@ -72,7 +72,7 @@ export function TemplatesAndSeasonsView({
             onClick={() => setSubView("studio")}
             className={`h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               subView === "studio"
-                ? "bg-accent text-white shadow-sm"
+                ? "bg-accent text-on-solid shadow-sm"
                 : "text-fg-secondary hover:bg-hover"
             }`}
           >
@@ -86,7 +86,7 @@ export function TemplatesAndSeasonsView({
             onClick={() => setSubView("calendar")}
             className={`h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               subView === "calendar"
-                ? "bg-accent text-white shadow-sm"
+                ? "bg-accent text-on-solid shadow-sm"
                 : "text-fg-secondary hover:bg-hover"
             }`}
           >

@@ -82,7 +82,7 @@ export function StudioToolbar({
           <button
             type="button"
             onClick={onCreateBlank}
-            className="h-8 px-3 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="rp-btn-primary h-8 px-3 py-0 rounded-lg flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             Nouveau modèle vierge
@@ -152,7 +152,7 @@ export function StudioToolbar({
                     }`}
                   >
                     {selectedTemplate.color === c && (
-                      <Check className="w-3 h-3 text-white" />
+                      <Check className="w-3 h-3 text-on-solid" />
                     )}
                   </button>
                 ))}
@@ -194,7 +194,7 @@ export function StudioToolbar({
                     <button
                       type="button"
                       onClick={() => onConfirmDelete(selectedTemplate.id)}
-                      className="text-[11px] px-1.5 py-0.5 rounded bg-danger text-white font-semibold"
+                      className="rp-btn-danger text-[11px] px-1.5 py-0.5 rounded"
                     >
                       Oui
                     </button>
