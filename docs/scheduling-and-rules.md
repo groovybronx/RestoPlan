@@ -17,7 +17,9 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 - **Meal break deduction** (`enableMealBreak`, `defaultBreakMinutes`): automatically deducts break minutes from effective shift duration (`calculateEffectiveDurationHours()`), with optional per-shift override via `Shift.breakMinutes` (`resolveShiftBreakMinutes()`).
 - **Weekly rest** (`minWeeklyRestDays`, `requireConsecutiveRestDays`): minimum rest days per week for `CONTRACT` staff, with optional consecutive-days enforcement.
 
-## Auto-Scheduling (`src/domain/scheduler.ts`)
+## Auto-Scheduling (`src/domain/scheduler.ts` & `src/domain/scheduler/`)
+
+Orchestrated by `src/domain/scheduler.ts` with focused helpers under `src/domain/scheduler/` (`rules.ts`, `restBlocks.ts`, `operations.ts`).
 
 - `autoPlanWeekWithSummary()` (and the backwards-compatible `autoPlanWeek()` wrapper): generates weekly shifts prioritizing `CONTRACT` employees over `EXTRA`, respecting skills, daily/weekly caps, absences, fixed rest days, meal breaks, and configured rest/amplitude rules. Uses `ShiftBook` (`src/domain/shiftBook.ts`) as an indexed in-memory shift ledger (`add`, `reassign`, `weeklyHours`, `dailyHours`, `isBooked`, `findWorked`, `assignedCount`).
   - Preserves all shifts marked `isLocked: true` on the active week (counts them toward headcount, hours, and HCR rest rules, and excludes them from Phase 3 rebalancing).
@@ -65,10 +67,10 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
   - `alerts` (`WARNING` / `ERROR`): understaffed slots, weekly/daily hour caps, contract overtime, weekly/consecutive rest rules, daily rest (`ERROR`), daily amplitude (`ERROR`), and absence or fixed-rest-day conflicts (`ERROR`)
   - `weekFactor` scales contract/needed targets for `DAY` (`1/7`), `WEEK` (`1`), and `MONTH` (`daysInMonth / 7`).
 
-## Lock & Publish Enforcement (`src/hooks/usePlanningActions.ts`)
+## Lock & Publish Enforcement (`src/hooks/planning/`)
 
-- **Strict day/week locks (`Lock`)**: `isWeekPublishedInDb(db, weekKey)` and `isDateLockedInDb(db, dateIso)` block all edits (save, delete, drag-and-drop, bulk actions, and pin toggles) on locked dates or published weeks.
-- **Shift-level pin (`Shift.isLocked` / `Pin`)**: `handleToggleShiftLock()` and `handleToggleEmployeeWeekLock()` protect individual shifts or an employee's active week against auto-scheduling, Phase 3 rebalancing, `copyPreviousWeekShifts`, and `applyWeekTemplateToWeek`, while still allowing manual edits.
+- **Strict day/week locks (`Lock`)**: `isWeekPublishedInDb(db, weekKey)` and `isDateLockedInDb(db, dateIso)` (in `src/hooks/planning/useWeekLockAndPublish.ts`) block all edits (save, delete, drag-and-drop, bulk actions, and pin toggles) on locked dates or published weeks.
+- **Shift-level pin (`Shift.isLocked` / `Pin`)**: `handleToggleShiftLock()` and `handleToggleEmployeeWeekLock()` (in `src/hooks/planning/useShiftMutations.ts`) protect individual shifts or an employee's active week against auto-scheduling, Phase 3 rebalancing, `copyPreviousWeekShifts`, and `applyWeekTemplateToWeek`, while still allowing manual edits.
 
 ## Automated Tests
 
@@ -93,3 +95,7 @@ Run `npm test` (Vitest) to execute `220` tests across `19` test files:
 - `src/components/__tests__/employeeDrawerHelpers.test.ts`
 - `src/components/__tests__/onboardingHelpers.test.ts`
 - `src/components/__tests__/teamHelpers.test.ts`
+
+Run `npm run test:e2e` (Playwright) to execute `5` end-to-end tests in Chromium covering critical UI flows:
+
+- `e2e/critical-flows.spec.ts`
