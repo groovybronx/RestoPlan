@@ -521,18 +521,31 @@ export function previewWeekTemplateApplication(params: {
     plannedShifts.push(newShift);
   }
 
+  // Match applyWeekTemplateToWeek: preserve locked shifts on the target week
+  const lockedOnWeek = db.shifts.filter(
+    (s) => weekDateSet.has(s.date) && s.isLocked === true,
+  );
+  const lockedSlotKeys = new Set(
+    lockedOnWeek.map((s) => employeeSlotKey(s.employeeId, s.date, s.service)),
+  );
+  const nonCollidingPlanned = plannedShifts.filter(
+    (s) =>
+      !lockedSlotKeys.has(employeeSlotKey(s.employeeId, s.date, s.service)),
+  );
+  const effectiveWeekShifts = [...lockedOnWeek, ...nonCollidingPlanned];
+
   const simulatedShifts = [
     ...db.shifts.filter((s) => !weekDateSet.has(s.date)),
-    ...plannedShifts,
+    ...effectiveWeekShifts,
   ];
 
   const analytics = computeAnalytics({
     db: { ...db, shifts: simulatedShifts },
     periodMode: "WEEK",
     periodDates: weekDates,
-    periodShifts: plannedShifts,
+    periodShifts: effectiveWeekShifts,
     weekDates,
-    weekShifts: plannedShifts,
+    weekShifts: effectiveWeekShifts,
     activeServices,
     getHalfDayConfig: effectiveGetHalfDayConfig,
     getExpectedSlots: expectedSlotsGetter,

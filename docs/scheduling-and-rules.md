@@ -72,9 +72,13 @@ Rules are stored in `Settings` (editable live in `SettingsView` and during `Onbo
 
 ## Automated Tests
 
-Run `npm test` (Vitest) to execute `206` tests across `15` test files:
+Run `npm test` (Vitest) to execute `220` tests across `19` test files:
 
 - `src/utils/__tests__/time.test.ts`
+- `src/utils/__tests__/keys.test.ts`
+- `src/utils/__tests__/labels.test.ts`
+- `src/data/__tests__/defaults.test.ts`
+- `src/storage/__tests__/database.test.ts`
 - `src/domain/__tests__/absences.test.ts`
 - `src/domain/__tests__/analytics.test.ts`
 - `src/domain/__tests__/assignment.test.ts`

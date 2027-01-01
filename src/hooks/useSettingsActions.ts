@@ -8,15 +8,20 @@ import type {
 } from "../types";
 import { generateId } from "../utils/time";
 import type { ShowToast } from "./useToast";
+import type { UndoControls } from "./useUndoableDb";
 
 interface UseSettingsActionsParams {
   setDb: React.Dispatch<React.SetStateAction<Database>>;
   showToast: ShowToast;
+  pushUndo: UndoControls["pushUndo"];
+  undoAction: { label: string; onClick: () => void };
 }
 
 export function useSettingsActions({
   setDb,
   showToast,
+  pushUndo,
+  undoAction,
 }: UseSettingsActionsParams) {
   const updateSettings = (patch: Partial<Settings>): void => {
     setDb((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
@@ -66,13 +71,14 @@ export function useSettingsActions({
   };
 
   const deleteShiftTemplate = (templateId: string): void => {
+    pushUndo();
     setDb((prev) => ({
       ...prev,
       shiftTemplates: (prev.shiftTemplates ?? []).filter(
         (t) => t.id !== templateId,
       ),
     }));
-    showToast("Modèle de shift supprimé.", "info");
+    showToast("Modèle de shift supprimé.", "info", undoAction);
   };
 
   return {

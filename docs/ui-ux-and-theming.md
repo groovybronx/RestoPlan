@@ -4,7 +4,7 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 
 ## Navigation Shell
 
-- **`src/components/AppSidebar.tsx`**: slim icon sidebar (`Planning`, `Équipe`, `Stats`, `Paramètres`) with restaurant tooltip and bottom theme toggle (`Sun` / `Moon`).
+- **`src/components/AppSidebar.tsx`**: slim icon sidebar (`Planning`, `Modèles`, `Équipe`, `Stats`, `Paramètres`) with restaurant tooltip, `aria-current="page"`, and bottom theme toggle (`Sun` / `Moon`).
 - **`src/components/PeriodToolbar.tsx`**: sticky single top toolbar (`z-40` so overflow menus always layer above sticky table headers):
   - Left: date range stepper (`< label >`), `Semaine XX` badge, week lock/publish indicator.
   - Center: `Jour | Semaine | Mois` segmented tabs.

@@ -38,6 +38,18 @@ export function DraggableVacantChip({
       {...listeners}
       {...attributes}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (listeners?.onKeyDown) listeners.onKeyDown(e);
+        if (
+          !isLocked &&
+          (e.key === "Enter" || e.key === " ") &&
+          !e.defaultPrevented
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          onClick();
+        }
+      }}
       style={{
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.35 : 1,

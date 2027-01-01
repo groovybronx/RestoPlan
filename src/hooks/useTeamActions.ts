@@ -47,11 +47,12 @@ export function useTeamActions({
   };
 
   const handleDeleteAbsence = (absenceId: string): void => {
+    pushUndo();
     setDb((prev) => ({
       ...prev,
       absences: prev.absences.filter((a) => a.id !== absenceId),
     }));
-    showToast("Absence supprimée.", "info");
+    showToast("Absence supprimée.", "info", undoAction);
   };
 
   const handleSaveEmployee = (empData: EmployeeDraft): void => {

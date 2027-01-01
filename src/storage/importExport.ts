@@ -371,13 +371,16 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
   if (
     rawRoles.some(
       (r) =>
-        !hasId(r) || (r.isManager !== undefined && !isBoolean(r.isManager)),
+        !hasId(r) ||
+        !isString(r.name) ||
+        !isString(r.department) ||
+        (r.isManager !== undefined && !isBoolean(r.isManager)),
     )
   ) {
     return {
       ok: false,
       error:
-        "Chaque rôle importé doit posséder un identifiant 'id' (et 'isManager' booléen si présent).",
+        "Chaque rôle importé doit posséder 'id', 'name', 'department' (et 'isManager' booléen si présent).",
     };
   }
 
@@ -386,6 +389,13 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     rawEmployees.some(
       (e) =>
         !hasId(e) ||
+        !Array.isArray(e.skills) ||
+        e.skills.some(
+          (sk) =>
+            !isRecord(sk) ||
+            !isString(sk.roleId) ||
+            !isFiniteNumber(sk.priority),
+        ) ||
         (e.fixedRestDays !== undefined &&
           (!Array.isArray(e.fixedRestDays) ||
             e.fixedRestDays.some(
@@ -399,16 +409,23 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     return {
       ok: false,
       error:
-        "Chaque employé importé doit posséder un identifiant 'id' (ainsi que 'fixedSchedule' valide si présent).",
+        "Chaque employé importé doit posséder 'id', un tableau 'skills' valide (et 'fixedSchedule' valide si présent).",
     };
   }
 
   const rawShifts = Array.isArray(raw.shifts) ? raw.shifts : [];
+  const validShiftStatuses = new Set(["WORKED", "REST", "CP", "AM"]);
   if (
     rawShifts.some(
       (s) =>
         !hasId(s) ||
         !isRecord(s) ||
+        !isString(s.employeeId) ||
+        !isString(s.roleId) ||
+        !isString(s.department) ||
+        !isString(s.service) ||
+        !isString(s.status) ||
+        !validShiftStatuses.has(s.status) ||
         !isIsoDateString(s.date) ||
         (s.startTime !== undefined && !isTimeString(s.startTime)) ||
         (s.endTime !== undefined && !isTimeString(s.endTime)) ||
@@ -420,7 +437,7 @@ export function validateDatabasePayload(raw: unknown): ParseImportOutcome {
     return {
       ok: false,
       error:
-        "Chaque shift importé doit posséder 'id', une 'date' ISO (AAAA-MM-JJ), des horaires valides (HH:MM), une pause et 'isLocked' valides si présents.",
+        "Chaque shift importé doit posséder 'id', 'employeeId', 'roleId', 'department', 'service', 'status', une 'date' ISO (AAAA-MM-JJ), des horaires valides (HH:MM), une pause et 'isLocked' valides si présents.",
     };
   }
 
@@ -681,6 +698,23 @@ export function applyDatabaseImport(
       ? current.roles
       : mergeById(current.roles, incoming.roles);
 
+  const mergedWeekTemplatesRaw = mergeById(
+    current.weekTemplates ?? [],
+    incoming.weekTemplates ?? [],
+  );
+  // Ensure at most one default template after merge (prefer existing default).
+  const currentDefaultId = (current.weekTemplates ?? []).find(
+    (t) => t.isDefault,
+  )?.id;
+  const preferredDefaultId =
+    currentDefaultId ??
+    mergedWeekTemplatesRaw.find((t) => t.isDefault)?.id ??
+    null;
+  const mergedWeekTemplates = mergedWeekTemplatesRaw.map((t) => ({
+    ...t,
+    isDefault: preferredDefaultId !== null && t.id === preferredDefaultId,
+  }));
+
   return {
     settings: mergedSettings,
     roles: mergedRoles,
@@ -691,10 +725,7 @@ export function applyDatabaseImport(
       current.shiftTemplates ?? [],
       incoming.shiftTemplates ?? [],
     ),
-    weekTemplates: mergeById(
-      current.weekTemplates ?? [],
-      incoming.weekTemplates ?? [],
-    ),
+    weekTemplates: mergedWeekTemplates,
     weekTemplateAssignments: {
       ...(current.weekTemplateAssignments ?? {}),
       ...(incoming.weekTemplateAssignments ?? {}),

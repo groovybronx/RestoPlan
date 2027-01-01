@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { PlanningDerivedState } from "../hooks/usePlanningDerivedState";
 import {
   isDateLockedInDb,
@@ -20,12 +21,27 @@ import type {
 import { getDayOfWeekIndex, parseISODate } from "../utils/time";
 import { AlertsDrawer } from "./AlertsDrawer";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { EmployeeDetailDrawer } from "./EmployeeDetailDrawer";
-import { ImportExportModal } from "./ImportExportModal";
 import { QuickAssignModal } from "./QuickAssignModal";
-import { ShiftModal } from "./ShiftModal";
 import { ToastView } from "./ToastView";
-import { WeekTemplatesModal } from "./WeekTemplatesModal";
+
+const EmployeeDetailDrawer = lazy(() =>
+  import("./EmployeeDetailDrawer").then((m) => ({
+    default: m.EmployeeDetailDrawer,
+  })),
+);
+const ImportExportModal = lazy(() =>
+  import("./ImportExportModal").then((m) => ({
+    default: m.ImportExportModal,
+  })),
+);
+const ShiftModal = lazy(() =>
+  import("./ShiftModal").then((m) => ({ default: m.ShiftModal })),
+);
+const WeekTemplatesModal = lazy(() =>
+  import("./WeekTemplatesModal").then((m) => ({
+    default: m.WeekTemplatesModal,
+  })),
+);
 
 type PlanningActions = ReturnType<typeof usePlanningActions>;
 type TeamActions = ReturnType<typeof useTeamActions>;
@@ -103,7 +119,7 @@ export function AppOverlays({
   onConfirmResetOnboarding,
 }: AppOverlaysProps) {
   return (
-    <>
+    <Suspense fallback={null}>
       {shiftModal && (
         <ShiftModal
           modal={shiftModal}
@@ -263,6 +279,16 @@ export function AppOverlays({
         />
       )}
 
+      {planning.pendingCopyPreviousWeek && (
+        <ConfirmDialog
+          title="Copier la semaine précédente ?"
+          description="Les créneaux existants non épinglés de cette semaine seront remplacés par ceux de la semaine précédente. Un snapshot de sécurité est créé et l'action reste annulable."
+          confirmLabel="Copier"
+          onCancel={planning.cancelCopyPreviousWeek}
+          onConfirm={planning.confirmCopyPreviousWeek}
+        />
+      )}
+
       {planning.pendingFixedScheduleApply && (
         <ConfirmDialog
           title={`Appliquer le planning fixe (${planning.pendingFixedScheduleApply.label}) ?`}
@@ -298,6 +324,6 @@ export function AppOverlays({
           onConfirm={onConfirmResetOnboarding}
         />
       )}
-    </>
+    </Suspense>
   );
 }

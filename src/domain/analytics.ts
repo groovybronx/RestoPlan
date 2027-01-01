@@ -166,6 +166,8 @@ export function computeAnalytics({
   const assignedByRoleSlot = new Map<string, number>();
   for (const s of periodShifts) {
     if (s.status !== "WORKED") continue;
+    const dObj = dateByIso.get(s.date);
+    if (!dObj || !getHalfDayConfig(dObj.dayOfWeek, s.service).isOpen) continue;
     const slot = employeeSlotKey(s.employeeId, s.date, s.service);
     if (!workedBySlot.has(slot)) workedBySlot.set(slot, s);
     const roleSlot = roleSlotKey(s.date, s.service, s.roleId);

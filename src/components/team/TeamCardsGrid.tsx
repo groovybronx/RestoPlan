@@ -137,7 +137,7 @@ export function TeamCardsGrid({
                   restDays.length > 0 && (
                     <div className="flex items-center gap-1">
                       <span className="mr-1">Repos fixes :</span>
-                      <FixedRestDaysPills fixedRestDays={restDays} />
+                      <FixedRestDaysPills restDays={restDays} />
                     </div>
                   )
                 );
