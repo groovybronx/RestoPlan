@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
+  buildAllOpenSlots,
   buildOpenSlotsFromSettings,
   getWeekTemplateTotalHours,
   isTemplateSlotOpen,
@@ -404,7 +405,7 @@ export function TemplateStudioView({
       name: `Nouveau modèle ${templates.length + 1}`,
       color: TEMPLATE_COLOR_PALETTE[colorIdx],
       isDefault: templates.length === 0,
-      openSlots: buildOpenSlotsFromSettings(db.settings),
+      openSlots: buildAllOpenSlots(),
       createdAt: new Date().toISOString(),
       shifts: [],
     };

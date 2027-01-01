@@ -57,6 +57,16 @@ export function isTemplateSlotOpen(
   return baseCfg ? baseCfg.isOpen : true;
 }
 
+export function buildAllOpenSlots(): Record<string, boolean> {
+  const openSlots: Record<string, boolean> = {};
+  for (let day = 0; day < 7; day++) {
+    for (const service of ["MIDI", "SOIR"] as const) {
+      openSlots[templateSlotKey(day, service)] = true;
+    }
+  }
+  return openSlots;
+}
+
 export function buildOpenSlotsFromSettings(
   settings: Settings,
 ): Record<string, boolean> {

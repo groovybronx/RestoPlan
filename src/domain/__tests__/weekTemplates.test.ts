@@ -12,6 +12,7 @@ import { getWeekDates, parseISODate } from "../../utils/time";
 import { autoPlanWeek } from "../scheduler";
 import {
   applyWeekTemplateToWeek,
+  buildAllOpenSlots,
   buildDefaultWeekTemplateFromSettings,
   buildExpectedSlotsGetterForTemplate,
   buildHalfDayConfigGetterForTemplate,
@@ -423,5 +424,14 @@ describe("weekTemplates domain", () => {
     expect(peakWeek?.neededHours).toBe(14);
     expect(peakWeek?.deltaHours).toBe(4);
     expect(forecast.totalExtraHoursNeeded).toBe(4);
+  });
+
+  it("buildAllOpenSlots opens every day/service slot explicitly", () => {
+    const slots = buildAllOpenSlots();
+    expect(Object.keys(slots)).toHaveLength(14);
+    for (let day = 0; day < 7; day++) {
+      expect(slots[templateSlotKey(day, "MIDI")]).toBe(true);
+      expect(slots[templateSlotKey(day, "SOIR")]).toBe(true);
+    }
   });
 });
