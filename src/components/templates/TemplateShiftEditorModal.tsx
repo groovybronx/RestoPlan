@@ -186,7 +186,7 @@ export function TemplateShiftEditorModal({
           <div>
             <label
               htmlFor="tpl-shift-employee"
-              className="block text-xs font-semibold text-fg-secondary mb-1 flex items-center gap-1.5"
+              className="flex items-center gap-1.5 text-xs font-semibold text-fg-secondary mb-1"
             >
               <User className="w-3.5 h-3.5 text-fg-muted" />
               Pré-assignation d&apos;équipier (optionnel)
