@@ -7,6 +7,8 @@ dist/
 
 # Tooling caches
 .graph-it/
+playwright-report/
+test-results/
 
 # Logs
 *.log

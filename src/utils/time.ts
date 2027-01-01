@@ -285,5 +285,5 @@ export function getISOWeekNumber(date: Date): number {
 }
 
 export function generateId(prefix = "id"): string {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  return `${prefix}_${crypto.randomUUID()}`;
 }

@@ -51,14 +51,21 @@ Storing `locked_dates` and `published_weeks` inside `meta` preserves backwards c
 - Up to `15` rotating `DatabaseSnapshot` records (`MAX_SNAPSHOTS = 15`).
 - Created before JSON imports, onboarding resets, snapshot restores, and `autoPlanWeek`, or manually from `ImportExportModal`.
 
-## JSON Import / Export (`src/storage/importExport.ts`)
+## JSON Import / Export (`src/storage/importExport.ts` & `src/storage/schemas.ts`)
 
 - `EXPORT_SCHEMA_VERSION = 1`: `serializeDatabaseExport()` includes `schemaVersion` in every JSON export.
   - Older unversioned exports are accepted as schema version `0`.
   - Payloads with a higher `schemaVersion` than supported are rejected with an explicit upgrade message.
-- `validateDatabasePayload()` strictly validates object shapes, ISO dates, `HH:MM` times, required IDs, `absence.type`, `settings` fields (including configurable HCR rule toggles and thresholds), `shiftTemplates`, `fixedSchedule` (`EmployeeFixedSchedule`), `isLocked` (`Shift.isLocked`), `breakMinutes`, and `lockedDates`/`publishedWeeks` string arrays.
+- `validateDatabasePayload()` validates payloads declaratively using **Zod** schemas (`src/storage/schemas.ts`: `databaseImportPayloadSchema`, `settingsPatchSchema`, `roleSchema`, `rawEmployeeSchema`, `shiftSchema`, `absenceSchema`, `shiftTemplateSchema`, `weekTemplateSchema`). Missing `Shift.weekKey` values are computed cleanly from `date`.
 - Legacy `fixedRestDays` arrays found in older IndexedDB records or JSON exports are automatically migrated into explicit `REST` entries inside `Employee.fixedSchedule.shifts` (via `migrateLegacyEmployeeRecord()`).
 - Older JSON backups without `shiftTemplates`, `fixedSchedule`, `isLocked`, `lockedDates`, or `publishedWeeks` remain importable and default safely.
 - Supported import modes:
   - `merge`: merges collections by `id`, unions `lockedDates` / `publishedWeeks`, and uses `ImportMergeHints` (`settingsPatch`, `hasRoles`) so omitted optional sections do not overwrite customized local settings or roles with defaults.
   - `replace`: replaces the full database after taking a safety snapshot.
+
+## Persistence Boundary & Future Sync Conventions
+
+- **`StorageAdapter` (`src/storage/storageAdapter.ts`)**: `useRestoPlanDb` interacts with storage exclusively through `StorageAdapter` (defaulting to `dexieStorageAdapter` from `src/storage/database.ts`), so future cloud or hybrid sync adapters can be plugged in without modifying hooks or domain code.
+- **Collision-free client IDs**: `generateId(prefix)` (`src/utils/time.ts`) uses `crypto.randomUUID()` (`${prefix}_${uuid}`) to avoid ID collisions across devices.
+- **Sync timestamps**: core entities (`Role`, `Employee`, `Shift`, `ShiftTemplate`, `WeekTemplate`, `Absence`) carry an optional ISO `updatedAt?: string` field to prepare for conflict resolution.
+- **Planned vs. Actual separation**: `Shift` strictly represents the **planned** schedule. Future time-clock / attendance tracking must be stored in a dedicated entity (e.g., `TimeEntry` / `ClockEvent`) instead of overloading `Shift`.
