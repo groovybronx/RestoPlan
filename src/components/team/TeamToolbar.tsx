@@ -53,14 +53,14 @@ export function TeamToolbar({
     <div className="rp-card p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-fg-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Rechercher un équipier..."
             aria-label="Rechercher un équipier"
-            className="pl-8 pr-3 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500 w-48"
+            className="pl-8 pr-3 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-accent w-48"
           />
         </div>
 
@@ -71,7 +71,7 @@ export function TeamToolbar({
               onClick={() => onFilterChange(f.id)}
               className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                 filter === f.id
-                  ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                  ? "bg-fg text-surface"
                   : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -87,7 +87,7 @@ export function TeamToolbar({
               onClick={() => onCategoryChange(c.id)}
               className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                 category === c.id
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-accent text-white"
                   : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -102,7 +102,7 @@ export function TeamToolbar({
           value={roleFilter}
           onChange={(e) => onRoleFilterChange(e.target.value)}
           aria-label="Filtrer par poste"
-          className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500"
+          className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-accent"
         >
           <option value="ALL">Tous les postes</option>
           {roles.map((r) => (
@@ -118,7 +118,7 @@ export function TeamToolbar({
             value={sortBy}
             onChange={(e) => onSortByChange(e.target.value as SortField)}
             aria-label="Trier l'équipe"
-            className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-indigo-500"
+            className="px-2.5 py-1.5 rounded-xl bg-subtle border border-border text-xs text-fg focus:outline-none focus:border-accent"
           >
             <option value="name">Nom (A → Z)</option>
             <option value="role">Poste principal</option>

@@ -96,7 +96,7 @@ export function EmployeeOverviewTab({
         </div>
         <div className="rp-card-subtle p-3 text-center">
           <div className="text-[10px] text-fg-muted">Repos (sem.)</div>
-          <div className="text-base font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
+          <div className="text-base font-bold text-success-fg mt-0.5">
             {restDays}j
           </div>
         </div>
@@ -137,21 +137,19 @@ export function EmployeeOverviewTab({
 
       {alerts.length > 0 && (
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-warning">
             Alertes actives ({alerts.length})
           </div>
           {alerts.map((a) => (
             <div
               key={a.id}
               className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
-                a.severity === "ERROR"
-                  ? "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
-                  : "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200"
+                a.severity === "ERROR" ? "rp-alert-danger" : "rp-alert-warning"
               }`}
             >
               <AlertTriangle
                 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                  a.severity === "ERROR" ? "text-rose-400" : "text-amber-400"
+                  a.severity === "ERROR" ? "text-danger" : "text-warning"
                 }`}
               />
               <span>{a.message}</span>

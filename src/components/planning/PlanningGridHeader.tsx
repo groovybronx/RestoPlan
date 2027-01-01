@@ -52,7 +52,7 @@ export function PlanningGridHeader({
               <span
                 className={
                   isFiltered
-                    ? "font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums"
+                    ? "font-semibold text-accent tabular-nums"
                     : "font-normal text-fg-muted"
                 }
               >
@@ -65,7 +65,7 @@ export function PlanningGridHeader({
                   <button
                     type="button"
                     onClick={onShowAllEmployees}
-                    className="text-indigo-600 dark:text-indigo-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                    className="text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                   >
                     Tout
                   </button>
@@ -74,7 +74,7 @@ export function PlanningGridHeader({
                   <button
                     type="button"
                     onClick={onHideAllEmployees}
-                    className="text-fg-muted hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                    className="text-fg-muted hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                   >
                     Aucun
                   </button>
@@ -99,9 +99,7 @@ export function PlanningGridHeader({
               <div className="flex items-center justify-center gap-1.5 text-[12px]">
                 <span
                   className={
-                    isToday
-                      ? "font-semibold text-blue-700 dark:text-blue-300"
-                      : "text-fg-secondary"
+                    isToday ? "font-semibold text-accent" : "text-fg-secondary"
                   }
                 >
                   {d.short}.
@@ -109,7 +107,7 @@ export function PlanningGridHeader({
                 <span
                   className={
                     isToday
-                      ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[11px]"
+                      ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent text-white font-bold text-[11px]"
                       : "font-semibold text-fg"
                   }
                 >
@@ -136,7 +134,7 @@ export function PlanningGridHeader({
                   }
                   className={`p-0.5 rounded transition-colors ${
                     effectivelyLocked
-                      ? "text-amber-600 dark:text-amber-400"
+                      ? "text-warning-fg"
                       : "text-fg-muted/60 hover:text-fg"
                   } disabled:cursor-not-allowed`}
                 >

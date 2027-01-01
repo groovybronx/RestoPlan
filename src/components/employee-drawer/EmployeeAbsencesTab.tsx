@@ -40,7 +40,7 @@ export function EmployeeAbsencesTab({
 
   return (
     <div className="space-y-2.5 rp-card-subtle p-3.5">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-info-fg">
         <CalendarOff className="w-3.5 h-3.5" />
         Absences & Congés ({absences.length})
       </div>
@@ -75,7 +75,7 @@ export function EmployeeAbsencesTab({
                   type="button"
                   onClick={() => onDeleteAbsence(a.id)}
                   aria-label="Supprimer l'absence"
-                  className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 shrink-0"
+                  className="p-1 rounded text-fg-muted hover:text-danger-fg hover:bg-danger-soft shrink-0"
                   title="Supprimer l'absence"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -118,11 +118,11 @@ export function EmployeeAbsencesTab({
             placeholder="Note optionnelle..."
             value={absNote}
             onChange={(e) => setAbsNote(e.target.value)}
-            className="flex-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border-strong text-[11px] text-fg placeholder:text-slate-500"
+            className="flex-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border-strong text-[11px] text-fg placeholder:text-fg-muted"
           />
           <button
             type="submit"
-            className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1"
+            className="px-3 py-1.5 rounded-lg bg-info hover:brightness-95 text-white text-xs font-semibold flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter

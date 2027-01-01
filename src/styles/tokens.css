@@ -29,6 +29,29 @@
 
   /* Feedback / Toast / Banner */
   --rp-danger: #ef4444;
+  --rp-danger-soft: rgba(239, 68, 68, 0.12);
+  --rp-danger-border: rgba(239, 68, 68, 0.35);
+  --rp-danger-fg: #991b1b;
+
+  --rp-success: #10b981;
+  --rp-success-soft: rgba(16, 185, 129, 0.14);
+  --rp-success-border: rgba(16, 185, 129, 0.35);
+  --rp-success-fg: #065f46;
+
+  --rp-warning: #f59e0b;
+  --rp-warning-soft: rgba(245, 158, 11, 0.16);
+  --rp-warning-border: rgba(245, 158, 11, 0.4);
+  --rp-warning-fg: #92400e;
+
+  --rp-info: #0ea5e9;
+  --rp-info-soft: rgba(14, 165, 233, 0.14);
+  --rp-info-border: rgba(14, 165, 233, 0.35);
+  --rp-info-fg: #075985;
+
+  /* Service icons */
+  --rp-service-midi: #f59e0b;
+  --rp-service-soir: var(--rp-accent);
+
   --rp-toast-success-bg: rgba(6, 78, 59, 0.92);
   --rp-toast-success-border: rgba(16, 185, 129, 0.4);
   --rp-toast-info-bg: rgba(30, 41, 59, 0.95);
@@ -38,15 +61,30 @@
   --rp-banner-error-bg: rgba(136, 19, 55, 0.95);
   --rp-banner-error-border: rgba(244, 63, 94, 0.4);
 
-  /* Patterns */
+  /* Patterns & status cell colors */
   --rp-rest-hatch-a: #f1f5f9;
   --rp-rest-hatch-b: #e2e8f0;
+  --rp-rest-fg: #0f172a;
+  --rp-rest-border: #94a3b8;
+  --rp-rest-accent: #475569;
+
   --rp-cp-hatch-a: #fdf4ff;
   --rp-cp-hatch-b: #f5d0fe;
+  --rp-cp-fg: #4a044e;
+  --rp-cp-border: #e879f9;
+  --rp-cp-accent: #c026d3;
+
   --rp-am-hatch-a: #fff1f2;
   --rp-am-hatch-b: #fecdd3;
+  --rp-am-fg: #4c0519;
+  --rp-am-border: #fb7185;
+  --rp-am-accent: #e11d48;
+
   --rp-re-hatch-a: #f5f3ff;
   --rp-re-hatch-b: #ddd6fe;
+  --rp-re-fg: #2e1065;
+  --rp-re-border: #a78bfa;
+  --rp-re-accent: #7c3aed;
 }
 
 .dark {
@@ -76,15 +114,47 @@
   --rp-today-bg: rgba(59, 130, 246, 0.08);
   --rp-today-pill: #3b82f6;
 
-  /* Patterns */
+  /* Semantic feedback */
+  --rp-danger-soft: rgba(239, 68, 68, 0.16);
+  --rp-danger-border: rgba(239, 68, 68, 0.4);
+  --rp-danger-fg: #fca5a5;
+
+  --rp-success-soft: rgba(16, 185, 129, 0.16);
+  --rp-success-border: rgba(16, 185, 129, 0.4);
+  --rp-success-fg: #6ee7b7;
+
+  --rp-warning-soft: rgba(245, 158, 11, 0.16);
+  --rp-warning-border: rgba(245, 158, 11, 0.4);
+  --rp-warning-fg: #fcd34d;
+
+  --rp-info-soft: rgba(14, 165, 233, 0.16);
+  --rp-info-border: rgba(14, 165, 233, 0.4);
+  --rp-info-fg: #7dd3fc;
+
+  /* Patterns & status cell colors */
   --rp-rest-hatch-a: rgba(51, 65, 85, 0.55);
   --rp-rest-hatch-b: rgba(15, 23, 42, 0.55);
+  --rp-rest-fg: #f1f5f9;
+  --rp-rest-border: #64748b;
+  --rp-rest-accent: #cbd5e1;
+
   --rp-cp-hatch-a: rgba(217, 70, 239, 0.24);
   --rp-cp-hatch-b: rgba(112, 26, 117, 0.32);
+  --rp-cp-fg: #fae8ff;
+  --rp-cp-border: rgba(232, 121, 249, 0.5);
+  --rp-cp-accent: #e879f9;
+
   --rp-am-hatch-a: rgba(244, 63, 94, 0.24);
   --rp-am-hatch-b: rgba(136, 19, 55, 0.32);
+  --rp-am-fg: #ffe4e6;
+  --rp-am-border: rgba(251, 113, 133, 0.5);
+  --rp-am-accent: #fb7185;
+
   --rp-re-hatch-a: rgba(139, 92, 246, 0.24);
   --rp-re-hatch-b: rgba(76, 29, 149, 0.32);
+  --rp-re-fg: #ede9fe;
+  --rp-re-border: rgba(167, 139, 250, 0.5);
+  --rp-re-accent: #a78bfa;
 }
 
 /* Tailwind v4 theme bridge: exposes semantic utilities backed by CSS vars */
@@ -110,6 +180,27 @@
   --color-today: var(--rp-today-bg);
   --color-today-pill: var(--rp-today-pill);
   --color-danger: var(--rp-danger);
+  --color-danger-soft: var(--rp-danger-soft);
+  --color-danger-border: var(--rp-danger-border);
+  --color-danger-fg: var(--rp-danger-fg);
+
+  --color-success: var(--rp-success);
+  --color-success-soft: var(--rp-success-soft);
+  --color-success-border: var(--rp-success-border);
+  --color-success-fg: var(--rp-success-fg);
+
+  --color-warning: var(--rp-warning);
+  --color-warning-soft: var(--rp-warning-soft);
+  --color-warning-border: var(--rp-warning-border);
+  --color-warning-fg: var(--rp-warning-fg);
+
+  --color-info: var(--rp-info);
+  --color-info-soft: var(--rp-info-soft);
+  --color-info-border: var(--rp-info-border);
+  --color-info-fg: var(--rp-info-fg);
+
+  --color-service-midi: var(--rp-service-midi);
+  --color-service-soir: var(--rp-service-soir);
 }
 
 @media print {

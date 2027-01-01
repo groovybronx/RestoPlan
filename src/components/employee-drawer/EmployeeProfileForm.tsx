@@ -106,7 +106,7 @@ export function EmployeeProfileForm({
             }
             className={`py-2 rounded-xl border text-xs font-semibold ${
               form.status === "CONTRACT"
-                ? "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:text-emerald-300"
+                ? "rp-badge-success"
                 : "bg-subtle border-border text-fg-muted"
             }`}
           >
@@ -123,7 +123,7 @@ export function EmployeeProfileForm({
             }
             className={`py-2 rounded-xl border text-xs font-semibold ${
               form.status === "EXTRA"
-                ? "bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-300"
+                ? "rp-badge-warning"
                 : "bg-subtle border-border text-fg-muted"
             }`}
           >
@@ -242,13 +242,13 @@ export function EmployeeProfileForm({
                 className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface border border-border"
               >
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-bold text-indigo-400">#{idx + 1}</span>
+                  <span className="font-bold text-accent">#{idx + 1}</span>
                   <span
                     className="w-2 h-2 rounded-full"
                     style={{ backgroundColor: r.color }}
                   />
                   <span className="text-fg font-medium">{r.name}</span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[10px] text-fg-muted">
                     ({r.department})
                   </span>
                 </div>
@@ -281,7 +281,7 @@ export function EmployeeProfileForm({
       )}
 
       {sortedFormSkills.length === 0 && (
-        <p className="text-xs text-rose-400">
+        <p className="text-xs text-danger-fg">
           Sélectionnez au moins un poste maîtrisé.
         </p>
       )}
@@ -297,7 +297,7 @@ export function EmployeeProfileForm({
         <button
           type="submit"
           disabled={sortedFormSkills.length === 0}
-          className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-40"
+          className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white hover:bg-accent-hover disabled:opacity-40"
         >
           {isCreate ? "Créer l'équipier" : "Enregistrer la fiche"}
         </button>

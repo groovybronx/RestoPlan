@@ -280,7 +280,7 @@ export function EmployeeScheduleView({
                         <span
                           className={`text-[10px] font-semibold leading-none ${
                             isToday
-                              ? "inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white font-bold"
+                              ? "inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-white font-bold"
                               : "text-fg-secondary"
                           }`}
                         >
@@ -344,7 +344,7 @@ export function EmployeeScheduleView({
                             title={block.detail}
                             className={`rounded border border-l-[3px] px-1 py-1 text-[9px] font-semibold flex items-center justify-center gap-0.5 text-center leading-tight ${
                               block.kind === "FIXED_REST"
-                                ? "rp-rest-hatch border-slate-400 dark:border-slate-500 border-l-slate-600 dark:border-l-slate-300 text-fg"
+                                ? "rp-rest-hatch rp-status-rest text-fg"
                                 : block.absence
                                   ? ABSENCE_TYPE_META[block.absence.type].cellBg
                                   : ABSENCE_TYPE_META.CONGE_PAYE.cellBg

@@ -50,16 +50,16 @@ body {
 
   /* Form controls */
   .rp-input {
-    @apply px-3 py-2 rounded-xl bg-subtle border border-border text-sm text-fg focus:outline-none focus:border-indigo-500;
+    @apply px-3 py-2 rounded-xl bg-subtle border border-border text-sm text-fg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30;
   }
 
   .rp-input-sm {
-    @apply px-2.5 py-1.5 rounded-lg bg-surface border border-border-strong text-xs text-fg focus:outline-none focus:border-indigo-500;
+    @apply px-2.5 py-1.5 rounded-lg bg-surface border border-border-strong text-xs text-fg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30;
   }
 
   /* Buttons */
   .rp-btn-primary {
-    @apply px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors;
+    @apply px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors;
   }
 
   .rp-btn-secondary {
@@ -67,7 +67,95 @@ body {
   }
 
   .rp-btn-danger {
-    @apply px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors;
+    @apply px-3.5 py-2 rounded-xl bg-danger hover:brightness-95 text-white text-xs font-semibold transition-colors;
+  }
+
+  /* Semantic badges */
+  .rp-badge-accent {
+    @apply bg-accent-soft text-accent border border-accent-border;
+  }
+
+  .rp-badge-success {
+    @apply bg-success-soft text-success-fg border border-success-border;
+  }
+
+  .rp-badge-warning {
+    @apply bg-warning-soft text-warning-fg border border-warning-border;
+  }
+
+  .rp-badge-danger {
+    @apply bg-danger-soft text-danger-fg border border-danger-border;
+  }
+
+  .rp-badge-info {
+    @apply bg-info-soft text-info-fg border border-info-border;
+  }
+
+  .rp-badge-neutral {
+    @apply bg-muted text-fg-secondary border border-border;
+  }
+
+  /* Semantic alerts & banners */
+  .rp-alert-success {
+    @apply bg-success-soft border border-success-border text-success-fg;
+  }
+
+  .rp-alert-warning {
+    @apply bg-warning-soft border border-warning-border text-warning-fg;
+  }
+
+  .rp-alert-danger {
+    @apply bg-danger-soft border border-danger-border text-danger-fg;
+  }
+
+  .rp-alert-info {
+    @apply bg-info-soft border border-info-border text-info-fg;
+  }
+
+  /* KPI icon boxes */
+  .rp-icon-box-accent {
+    @apply flex items-center justify-center shrink-0 bg-accent-soft text-accent;
+  }
+
+  .rp-icon-box-success {
+    @apply flex items-center justify-center shrink-0 bg-success-soft text-success-fg;
+  }
+
+  .rp-icon-box-warning {
+    @apply flex items-center justify-center shrink-0 bg-warning-soft text-warning-fg;
+  }
+
+  .rp-icon-box-danger {
+    @apply flex items-center justify-center shrink-0 bg-danger-soft text-danger-fg;
+  }
+
+  /* Status cells (distinctive hues backed by tokens.css) */
+  .rp-status-rest {
+    color: var(--rp-rest-fg);
+    border-color: var(--rp-rest-border);
+    border-left-width: 3.5px;
+    border-left-color: var(--rp-rest-accent);
+  }
+
+  .rp-status-cp {
+    color: var(--rp-cp-fg);
+    border-color: var(--rp-cp-border);
+    border-left-width: 3.5px;
+    border-left-color: var(--rp-cp-accent);
+  }
+
+  .rp-status-am {
+    color: var(--rp-am-fg);
+    border-color: var(--rp-am-border);
+    border-left-width: 3.5px;
+    border-left-color: var(--rp-am-accent);
+  }
+
+  .rp-status-re {
+    color: var(--rp-re-fg);
+    border-color: var(--rp-re-border);
+    border-left-width: 3.5px;
+    border-left-color: var(--rp-re-accent);
   }
 
   /* Diagonal stripe patterns for rest-day and absence cells */

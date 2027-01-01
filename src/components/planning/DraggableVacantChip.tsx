@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { Moon, Sun } from "lucide-react";
 import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
+import { ServiceIcon } from "../ServiceIcon";
 import type { Role, UnderstaffedSlot } from "../../types";
 import { formatServiceLabel } from "../../utils/time";
 import type { DragPayload } from "./employeeGridHelpers";
@@ -57,11 +57,7 @@ export function DraggableVacantChip({
     >
       <span className="flex flex-col min-w-0">
         <span className="flex items-center gap-1 truncate text-fg">
-          {slot.service === "MIDI" ? (
-            <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-          ) : (
-            <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-          )}
+          <ServiceIcon service={slot.service} size="xs" />
           <span className="truncate">{role?.name ?? "Poste"}</span>
         </span>
         {timeHint && (
@@ -70,7 +66,7 @@ export function DraggableVacantChip({
           </span>
         )}
       </span>
-      <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 tabular-nums">
+      <span className="font-bold text-danger-fg shrink-0 tabular-nums">
         -{slot.missing}
       </span>
     </div>

@@ -4,12 +4,11 @@ import {
   AlertCircle,
   Coffee,
   HeartPulse,
-  Moon,
   Pin,
   PinOff,
-  Sun,
   Umbrella,
 } from "lucide-react";
+import { ServiceIcon } from "../ServiceIcon";
 import { STATUS_META } from "../../data/defaults";
 import {
   FALLBACK_ROLE_COLOR,
@@ -81,14 +80,14 @@ export function DraggableShiftCard({
       className={
         isWorked
           ? `group/card relative rounded-md border px-2 py-1.5 text-left transition-all select-none ${
-              isPinned ? "ring-1 ring-amber-500/60 dark:ring-amber-400/50" : ""
+              isPinned ? "ring-1 ring-warning" : ""
             } ${
               isLocked
                 ? "cursor-not-allowed opacity-85"
                 : "cursor-grab active:cursor-grabbing hover:brightness-97 dark:hover:brightness-110"
             }`
           : `group/card relative rounded-md border px-2 py-1.5 text-[11px] font-semibold flex items-center justify-between select-none ${
-              isPinned ? "ring-1 ring-amber-500/60 dark:ring-amber-400/50" : ""
+              isPinned ? "ring-1 ring-warning" : ""
             } ${
               isLocked ? "cursor-not-allowed opacity-75" : "cursor-grab"
             } ${meta.badge}`
@@ -125,8 +124,8 @@ export function DraggableShiftCard({
           }
           className={`no-print absolute -top-1.5 -right-1.5 z-10 p-0.5 rounded-full border shadow-sm transition-opacity ${
             isPinned
-              ? "opacity-100 bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900/80 dark:border-amber-500 dark:text-amber-200"
-              : "opacity-0 group-hover/card:opacity-100 bg-surface border-border text-fg-muted hover:text-amber-600 dark:hover:text-amber-300"
+              ? "opacity-100 bg-warning-soft border-warning-border text-warning-fg"
+              : "opacity-0 group-hover/card:opacity-100 bg-surface border-border text-fg-muted hover:text-warning-fg"
           }`}
         >
           {isPinned ? (
@@ -139,7 +138,7 @@ export function DraggableShiftCard({
       {isPinned && (!onToggleLock || isLocked) && (
         <span
           aria-label="Créneau épinglé"
-          className="absolute -top-1.5 -right-1.5 z-10 p-0.5 rounded-full border bg-amber-100 border-amber-400 text-amber-800 dark:bg-amber-900/80 dark:border-amber-500 dark:text-amber-200"
+          className="absolute -top-1.5 -right-1.5 z-10 p-0.5 rounded-full border bg-warning-soft border-warning-border text-warning-fg"
         >
           <Pin className="w-2.5 h-2.5" />
         </span>
@@ -156,14 +155,10 @@ export function DraggableShiftCard({
           </div>
           <div className="flex items-center justify-between gap-1 mt-0.5">
             <span className="text-[10px] text-fg-secondary truncate flex items-center gap-1">
-              {shift.service === "MIDI" ? (
-                <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-              ) : (
-                <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-              )}
+              <ServiceIcon service={shift.service} size="xs" />
               <span className="truncate">{role?.name ?? "Poste"}</span>
               {shift.isAutoFilledExtra && (
-                <span className="text-[9px] font-bold px-1 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                <span className="text-[9px] font-bold px-1 rounded bg-warning-soft text-warning-fg">
                   E
                 </span>
               )}
@@ -171,7 +166,7 @@ export function DraggableShiftCard({
             {hasConflict && (
               <AlertCircle
                 aria-label="Conflit détecté"
-                className="w-3.5 h-3.5 text-rose-500 shrink-0"
+                className="w-3.5 h-3.5 text-danger shrink-0"
               />
             )}
           </div>

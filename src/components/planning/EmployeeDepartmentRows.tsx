@@ -148,10 +148,10 @@ export function EmployeeDepartmentRows({
                       isWeekPublished || !hasWeekShifts
                         ? "border-transparent text-fg-muted/30 cursor-not-allowed"
                         : allWeekShiftsLocked
-                          ? "bg-amber-100 border-amber-400/80 text-amber-800 dark:bg-amber-900/50 dark:border-amber-500/70 dark:text-amber-300"
+                          ? "bg-warning-soft border-warning-border text-warning-fg"
                           : anyWeekShiftLocked
-                            ? "bg-amber-50 border-amber-300/70 text-amber-700 dark:bg-amber-900/25 dark:border-amber-600/50 dark:text-amber-300"
-                            : "border-transparent text-fg-muted hover:text-amber-700 hover:bg-amber-50 dark:hover:text-amber-300 dark:hover:bg-amber-900/30"
+                            ? "bg-warning-soft/70 border-warning-border/70 text-warning-fg"
+                            : "border-transparent text-fg-muted hover:text-warning-fg hover:bg-warning-soft/60"
                     }`}
                   >
                     {allWeekShiftsLocked ? (
@@ -176,10 +176,8 @@ export function EmployeeDepartmentRows({
                       : "Afficher les shifts de cet équipier"
                   }
                   onClick={() => onToggleEmployeeVisibility(emp.id)}
-                  className={`no-print mr-2.5 shrink-0 relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 ${
-                    isVisible
-                      ? "bg-indigo-600 dark:bg-indigo-500"
-                      : "bg-slate-300 dark:bg-slate-700"
+                  className={`no-print mr-2.5 shrink-0 relative inline-flex h-4 w-7 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 ${
+                    isVisible ? "bg-accent" : "bg-border-strong"
                   }`}
                 >
                   <span
@@ -250,10 +248,10 @@ export function EmployeeDepartmentRows({
                     <div
                       className={`text-[10px] font-semibold tabular-nums mt-0.5 ${
                         Math.abs(delta) < 0.05
-                          ? "text-emerald-600 dark:text-emerald-400"
+                          ? "text-success-fg"
                           : delta > 0
-                            ? "text-rose-600 dark:text-rose-400"
-                            : "text-blue-600 dark:text-blue-400"
+                            ? "text-danger-fg"
+                            : "text-accent"
                       }`}
                     >
                       {Math.abs(delta) < 0.05

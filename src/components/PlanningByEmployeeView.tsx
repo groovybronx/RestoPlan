@@ -236,7 +236,7 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
     >
       <div className="rp-grid-frame print-clean">
         {isWeekPublished && (
-          <div className="no-print px-3 py-1.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
+          <div className="no-print px-3 py-1.5 rp-alert-success border-x-0 border-t-0 text-xs font-medium flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>
               Semaine publiée et verrouillée. Repassez en brouillon dans la
@@ -338,14 +338,14 @@ export const PlanningByEmployeeView = memo(function PlanningByEmployeeView({
               rolesMap[activeDrag.shift.roleId]?.color ?? FALLBACK_ROLE_COLOR,
               { bgAlpha: "33" },
             )}
-            className="rounded-md border border-blue-500/60 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-fg pointer-events-none"
+            className="rounded-md border border-accent/60 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-bold text-fg pointer-events-none"
           >
             {activeDrag.shift.startTime} - {activeDrag.shift.endTime} ·{" "}
             {rolesMap[activeDrag.shift.roleId]?.name ?? "Shift"}
           </div>
         )}
         {activeDrag?.kind === "vacant" && (
-          <div className="rounded-md border border-dashed border-blue-500 bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-fg pointer-events-none">
+          <div className="rounded-md border border-dashed border-accent bg-surface px-2.5 py-1.5 shadow-xl text-[11px] font-semibold text-fg pointer-events-none">
             {rolesMap[activeDrag.slot.roleId]?.name ?? "Poste"} (
             {formatServiceLabel(activeDrag.slot.service)})
           </div>

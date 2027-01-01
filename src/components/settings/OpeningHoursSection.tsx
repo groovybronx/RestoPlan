@@ -60,8 +60,8 @@ export function OpeningHoursSection({
                       }
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         cfg.isOpen
-                          ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30"
-                          : "bg-muted text-slate-500 border-border-strong"
+                          ? "rp-badge-success"
+                          : "bg-muted text-fg-muted border-border-strong"
                       }`}
                     >
                       {cfg.isOpen ? "OUVERT" : "FERMÉ"}
@@ -79,7 +79,7 @@ export function OpeningHoursSection({
                         }
                         className="w-full px-2 py-1 rounded-lg bg-surface border border-border text-[11px] text-fg"
                       />
-                      <span className="text-slate-600 text-xs">–</span>
+                      <span className="text-fg-muted text-xs">–</span>
                       <input
                         type="time"
                         value={cfg.endTime}

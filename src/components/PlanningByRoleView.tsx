@@ -1,4 +1,5 @@
-import { Moon, Plus, Sun } from "lucide-react";
+import { Plus } from "lucide-react";
+import { ServiceIcon } from "./ServiceIcon";
 import { Fragment, memo, useMemo } from "react";
 import type { HalfDayConfigGetter } from "../domain/analytics";
 import { getRoleCardTintStyle } from "../styles/palette";
@@ -187,11 +188,7 @@ export const PlanningByRoleView = memo(function PlanningByRoleView({
                                         ? `${emp.firstName} ${emp.lastName.charAt(0)}.`
                                         : "?"}
                                     </span>
-                                    {service === "MIDI" ? (
-                                      <Sun className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-                                    ) : (
-                                      <Moon className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
-                                    )}
+                                    <ServiceIcon service={service} size="xs" />
                                   </div>
                                   <div className="text-[9px] text-fg-secondary tabular-nums">
                                     {shift.startTime} - {shift.endTime}
@@ -207,7 +204,7 @@ export const PlanningByRoleView = memo(function PlanningByRoleView({
                                 onClick={() =>
                                   onQuickAssign(role.id, d.iso, service)
                                 }
-                                className="rounded-md border border-dashed border-rose-400/70 bg-rose-50/70 dark:bg-rose-500/10 px-2 py-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300 flex items-center justify-between hover:bg-rose-100 dark:hover:bg-rose-500/20 disabled:opacity-50"
+                                className="rounded-md border border-dashed border-danger-border bg-danger-soft px-2 py-1 text-[10px] font-semibold text-danger-fg flex items-center justify-between hover:bg-danger/20 disabled:opacity-50"
                               >
                                 <span className="inline-flex items-center gap-1">
                                   <Plus className="w-3 h-3" />

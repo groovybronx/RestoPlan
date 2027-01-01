@@ -18,7 +18,7 @@ function ToggleSwitch({ checked, onToggle, ariaLabel }: ToggleSwitchProps) {
       type="button"
       onClick={onToggle}
       className={`w-12 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-        checked ? "bg-indigo-600" : "bg-border-strong"
+        checked ? "bg-accent" : "bg-border-strong"
       }`}
       role="switch"
       aria-checked={checked}
@@ -37,7 +37,7 @@ export function HcrRulesCard({ settings, updateSettings }: HcrRulesCardProps) {
   return (
     <div className="rp-card p-5 space-y-4">
       <div className="flex items-center gap-2">
-        <ShieldAlert className="w-4 h-4 text-amber-400" />
+        <ShieldAlert className="w-4 h-4 text-warning" />
         <h3 className="text-sm font-bold text-fg">
           Règles de vigilance (Alertes visuelles uniquement)
         </h3>
@@ -183,7 +183,7 @@ export function HcrRulesCard({ settings, updateSettings }: HcrRulesCardProps) {
               Paramétrable par palier de 0,5 journée
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-500/30 text-xs font-bold">
+          <span className="px-2.5 py-1 rounded-lg rp-badge-accent text-xs font-bold">
             {settings.minWeeklyRestDays} j
           </span>
         </div>
@@ -198,7 +198,7 @@ export function HcrRulesCard({ settings, updateSettings }: HcrRulesCardProps) {
           }
           className="w-full accent-indigo-500"
         />
-        <div className="flex justify-between text-[10px] text-slate-500">
+        <div className="flex justify-between text-[10px] text-fg-muted">
           <span>0j</span>
           <span>0.5j</span>
           <span>1j</span>

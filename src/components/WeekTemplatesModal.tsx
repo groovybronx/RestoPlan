@@ -438,7 +438,7 @@ export function WeekTemplatesModal({
                     <div className="px-3 pb-2.5 pt-1 flex items-center justify-end gap-1 border-t border-border/50">
                       {confirmDeleteId === tpl.id ? (
                         <div className="flex items-center gap-1.5 w-full justify-between">
-                          <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                          <span className="text-[11px] text-danger-fg font-medium">
                             Supprimer ?
                           </span>
                           <div className="flex items-center gap-1">
@@ -452,7 +452,7 @@ export function WeekTemplatesModal({
                             <button
                               type="button"
                               onClick={() => handleConfirmDelete(tpl.id)}
-                              className="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"
+                              className="px-2 py-0.5 rounded bg-danger text-white text-[11px] font-semibold hover:brightness-95"
                             >
                               Oui
                             </button>
@@ -474,7 +474,7 @@ export function WeekTemplatesModal({
                             onClick={() => setConfirmDeleteId(tpl.id)}
                             aria-label={`Supprimer le modèle ${tpl.name}`}
                             title="Supprimer"
-                            className="p-1 rounded-md text-fg-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            className="p-1 rounded-md text-fg-muted hover:text-danger-fg hover:bg-danger-soft transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -527,8 +527,8 @@ export function WeekTemplatesModal({
                   <div
                     className={`p-3 rounded-xl border ${
                       preview.totalMissingPositions > 0
-                        ? "border-amber-500/40 bg-amber-500/10"
-                        : "border-emerald-500/35 bg-emerald-500/10"
+                        ? "border-warning-border bg-warning-soft"
+                        : "border-success-border bg-success-soft"
                     }`}
                   >
                     <div className="text-[11px] text-fg-muted">
@@ -537,8 +537,8 @@ export function WeekTemplatesModal({
                     <div
                       className={`text-base font-bold mt-0.5 flex items-center gap-1.5 ${
                         preview.totalMissingPositions > 0
-                          ? "text-amber-700 dark:text-amber-300"
-                          : "text-emerald-700 dark:text-emerald-300"
+                          ? "text-warning-fg"
+                          : "text-success-fg"
                       }`}
                     >
                       {preview.totalMissingPositions > 0 ? (
@@ -561,7 +561,7 @@ export function WeekTemplatesModal({
 
                 {/* Warnings */}
                 {cannotApplyReason && (
-                  <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
+                  <div className="p-3 rounded-xl rp-alert-danger text-xs flex items-start gap-2">
                     <Lock className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{cannotApplyReason}</span>
                   </div>
@@ -571,12 +571,12 @@ export function WeekTemplatesModal({
                   preview.skippedInactiveEmployees.length > 0 ||
                   preview.skippedClosedSlots > 0 ||
                   preview.skippedMissingRoles > 0) && (
-                  <div className="p-3 rounded-xl border border-amber-500/35 bg-amber-500/10 text-xs space-y-1.5">
-                    <div className="font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                  <div className="p-3 rounded-xl rp-alert-warning text-xs space-y-1.5">
+                    <div className="font-semibold text-warning-fg flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       Ajustements automatiques sur cette semaine
                     </div>
-                    <ul className="list-disc pl-5 space-y-0.5 text-amber-900/90 dark:text-amber-100/90">
+                    <ul className="list-disc pl-5 space-y-0.5 text-warning-fg/90">
                       {preview.skippedAbsences.length > 0 && (
                         <li>
                           {preview.skippedAbsences.length} créneau
@@ -654,7 +654,7 @@ export function WeekTemplatesModal({
                           <td className="px-3 py-2 align-top font-medium text-fg">
                             <div className="flex items-center gap-1.5">
                               {row.status !== "active" && (
-                                <UserX className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                                <UserX className="w-3.5 h-3.5 text-danger shrink-0" />
                               )}
                               <span
                                 className={
@@ -667,7 +667,7 @@ export function WeekTemplatesModal({
                               </span>
                             </div>
                             {row.status !== "active" && (
-                              <div className="text-[10px] text-rose-600 dark:text-rose-400">
+                              <div className="text-[10px] text-danger-fg">
                                 {row.status === "missing"
                                   ? "Supprimé"
                                   : "Archivé"}
@@ -730,7 +730,7 @@ export function WeekTemplatesModal({
                                             {role?.name ?? "Poste supprimé"}
                                           </span>
                                           {absEntry ? (
-                                            <span className="px-1 rounded bg-sky-500/20 text-sky-700 dark:text-sky-300 font-bold text-[9px] shrink-0">
+                                            <span className="px-1 rounded bg-info-soft text-info-fg font-bold text-[9px] shrink-0">
                                               {absEntry.absenceShort}
                                             </span>
                                           ) : (
@@ -757,13 +757,13 @@ export function WeekTemplatesModal({
 
                       {/* Vacant positions row */}
                       {preview.totalMissingPositions > 0 && (
-                        <tr className="bg-amber-500/10 border-t-2 border-amber-500/35">
-                          <td className="px-3 py-2 align-top font-bold text-amber-800 dark:text-amber-200">
+                        <tr className="bg-warning-soft border-t-2 border-warning-border">
+                          <td className="px-3 py-2 align-top font-bold text-warning-fg">
                             <div className="flex items-center gap-1.5">
                               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                               Postes à pourvoir
                             </div>
-                            <div className="text-[10px] font-normal text-amber-700 dark:text-amber-300 mt-0.5">
+                            <div className="text-[10px] font-normal text-warning-fg/85 mt-0.5">
                               Affichés sur le planning après application
                             </div>
                           </td>
@@ -772,7 +772,7 @@ export function WeekTemplatesModal({
                             return (
                               <td
                                 key={d.iso}
-                                className="px-1.5 py-1.5 align-top border-l border-amber-500/25"
+                                className="px-1.5 py-1.5 align-top border-l border-warning-border/60"
                               >
                                 <div className="space-y-1">
                                   {missing.map((slot) => {
@@ -780,13 +780,13 @@ export function WeekTemplatesModal({
                                     return (
                                       <div
                                         key={`${slot.service}-${slot.roleId}`}
-                                        className="px-1.5 py-1 rounded-md border border-dashed border-amber-500/50 bg-amber-500/15 text-[10px] text-amber-900 dark:text-amber-100 leading-tight"
+                                        className="px-1.5 py-1 rounded-md border border-dashed border-warning-border bg-warning-soft text-[10px] text-warning-fg leading-tight"
                                       >
                                         <div className="font-semibold truncate">
                                           {role?.name ?? slot.roleId} ×
                                           {slot.missing}
                                         </div>
-                                        <div className="text-[9px] text-amber-800/80 dark:text-amber-200/80">
+                                        <div className="text-[9px] text-warning-fg/80">
                                           {formatServiceLabel(
                                             slot.service,
                                             db.settings.operationMode,

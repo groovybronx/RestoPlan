@@ -227,7 +227,7 @@ export function EmployeeFixedScheduleSection({
           ) : (
             <ChevronRight className="w-4 h-4 text-fg-muted shrink-0" />
           )}
-          <Pin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <Pin className="w-3.5 h-3.5 text-warning shrink-0" />
           <span className="text-xs font-semibold text-fg">
             Planning fixe &amp; repos
           </span>
@@ -235,13 +235,13 @@ export function EmployeeFixedScheduleSection({
             ({workedCount} trav. · {restCount} repos)
           </span>
           {draft.autoApplyOnAutoSchedule && (
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent-soft text-accent">
               Auto
             </span>
           )}
         </div>
         {contradictions.length > 0 && (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-warning-soft text-warning-fg shrink-0">
             <AlertTriangle className="w-3 h-3" />
             {contradictions.length} alerte{contradictions.length > 1 ? "s" : ""}
           </span>
@@ -265,9 +265,7 @@ export function EmployeeFixedScheduleSection({
                 }))
               }
               className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                draft.autoApplyOnAutoSchedule
-                  ? "bg-indigo-600 dark:bg-indigo-500"
-                  : "bg-slate-300 dark:bg-slate-700"
+                draft.autoApplyOnAutoSchedule ? "bg-accent" : "bg-border-strong"
               }`}
             >
               <span
@@ -281,7 +279,7 @@ export function EmployeeFixedScheduleSection({
           </div>
 
           {contradictions.length > 0 && (
-            <div className="p-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
+            <div className="p-2 rounded-lg rp-alert-warning text-[11px] flex items-start gap-2">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 {contradictions.length} créneau
@@ -376,7 +374,7 @@ export function EmployeeFixedScheduleSection({
                                 : undefined
                             }
                             className={`w-full h-9 rounded-md border text-[9px] font-semibold px-0.5 transition-colors flex flex-col items-center justify-center leading-tight ${
-                              isSelected ? "ring-2 ring-indigo-500" : ""
+                              isSelected ? "ring-2 ring-accent" : ""
                             } ${
                               isClosed
                                 ? "border-border/50 bg-muted/40 text-fg-muted/40 cursor-not-allowed"
@@ -493,7 +491,7 @@ export function EmployeeFixedScheduleSection({
               type="button"
               onClick={handleSave}
               disabled={!isDirty}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-500 disabled:opacity-40 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-accent text-white text-[11px] font-semibold hover:bg-accent-hover disabled:opacity-40 transition-colors"
             >
               <Save className="w-3 h-3" />
               Enregistrer
@@ -521,7 +519,7 @@ export function EmployeeFixedScheduleSection({
                   ? "Enregistrez vos modifications avant d'appliquer"
                   : "Appliquer le planning fixe sur la semaine active"
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-500 disabled:opacity-40 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-success text-white text-[11px] font-semibold hover:brightness-95 disabled:opacity-40 transition-colors"
             >
               <Play className="w-3 h-3" />
               Appliquer à la semaine

@@ -12,7 +12,7 @@ RestoPlan is a local-first restaurant staff scheduling SPA built with React 18, 
 | Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `assignment.ts`, `fixedSchedule.ts`, `shiftBook.ts`, `weekTemplates.ts`                                                              | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, fixed schedules, conflict detection, smart candidate ranking, and hybrid week templates |
 | Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                                                               | Dexie IndexedDB (`v4`) wrapper, legacy `localStorage` migration, rotating snapshots, versioned strict JSON import/export                                                                |
 | Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                                                              | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, pure JS role palette, `.rp-*` recipes                                                                   |
-| Pure Foundations      | `src/types.ts`, `src/utils/time.ts`                                                                                                                                                            | Shared types, calendar/date helpers, duration/meal-break/amplitude calculations, ISO week key & week number helpers                                                                     |
+| Pure Foundations      | `src/types.ts`, `src/utils/{time,keys,labels,colors}.ts`                                                                                                                                       | Shared types, calendar/date/service helpers, composite slot keys, French domain labels & ID prefixes, unified hex palette                                                               |
 
 ## 2. Project Structure
 
@@ -28,9 +28,14 @@ src/
 ├── data/
 │   └── defaults.ts                 # Seed data: roles, employees, default settings & shifts
 ├── utils/
-│   ├── time.ts                     # Pure calendar/date/duration/amplitude utilities + DAYS
+│   ├── time.ts                     # Pure calendar/date/duration/amplitude utilities, DAYS, MONTH_LABELS_FR, DEFAULT_LOCALE, getActiveServicesForMode
+│   ├── keys.ts                     # Composite slot key builders (dayServiceKey, employeeSlotKey, roleSlotKey, employeeDateKey, dateServiceKey)
+│   ├── labels.ts                   # Domain labels and ID prefixes (formatDepartmentLabel, formatEmployeeStatusLabel, getEmployeeIdPrefix)
+│   ├── colors.ts                   # Unified pure hex palette for roles and templates
 │   └── __tests__/
-│       └── time.test.ts            # Unit tests for date & duration helpers
+│       ├── time.test.ts            # Unit tests for date, duration, and service helpers
+│       ├── keys.test.ts            # Unit tests for composite slot keys
+│       └── labels.test.ts          # Unit tests for domain labels and ID prefixes
 ├── domain/
 │   ├── absences.ts                 # Absence & fixed-rest-day rules + DnD drop validator
 │   ├── analytics.ts                # Period hours, rest days, HCR alerts, conflicts, coverage

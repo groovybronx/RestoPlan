@@ -22,7 +22,7 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
           placeholder="Ex: Le Bistrot du Port"
           value={settings.restaurantName}
           onChange={(e) => onChange("restaurantName", e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl bg-subtle border border-border-strong text-sm text-fg placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
+          className="w-full px-3.5 py-2.5 rounded-xl bg-subtle border border-border-strong text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:border-accent"
         />
       </div>
 
@@ -88,7 +88,7 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
             type="checkbox"
             checked={settings.enableDailyRestRule}
             onChange={(e) => onChange("enableDailyRestRule", e.target.checked)}
-            className="rounded border-slate-600"
+            className="rounded border-border-strong accent-accent"
           />
           Alerter si repos quotidien &lt; {settings.minDailyRestHours}h
         </label>
@@ -114,7 +114,7 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
             onChange={(e) =>
               onChange("enableDailyAmplitudeRule", e.target.checked)
             }
-            className="rounded border-slate-600"
+            className="rounded border-border-strong accent-accent"
           />
           Amplitude max
         </label>
@@ -137,7 +137,7 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
             type="checkbox"
             checked={settings.enableMealBreak}
             onChange={(e) => onChange("enableMealBreak", e.target.checked)}
-            className="rounded border-slate-600"
+            className="rounded border-border-strong accent-accent"
           />
           Pause repas
         </label>
@@ -176,7 +176,7 @@ export function RestaurantStep({ settings, onChange }: RestaurantStepProps) {
             onChange={(e) =>
               onChange("requireConsecutiveRestDays", e.target.checked)
             }
-            className="rounded border-slate-600"
+            className="rounded border-border-strong accent-accent"
           />
           Exiger que les jours de repos soient consécutifs
         </label>

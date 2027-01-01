@@ -119,8 +119,8 @@ export function QuickAssignModal({
                   onClick={() => onAssign(emp.id)}
                   className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
                     blocked
-                      ? "bg-slate-100/70 dark:bg-slate-900/50 border-border/70 opacity-75 hover:border-amber-400 dark:hover:border-amber-500/60"
-                      : "bg-subtle border-border hover:border-indigo-500"
+                      ? "bg-muted/70 border-border/70 opacity-75 hover:border-warning-border"
+                      : "bg-subtle border-border hover:border-accent"
                   }`}
                 >
                   <div className="min-w-0">
@@ -136,7 +136,7 @@ export function QuickAssignModal({
                       {!blocked &&
                         emp.status === "CONTRACT" &&
                         contractDeficit > 0 && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-success-soft text-success-fg">
                             -{formatHours(contractDeficit)} à rattraper
                           </span>
                         )}
@@ -158,7 +158,7 @@ export function QuickAssignModal({
                       {formatHours(weeklyHours)} sem.
                     </div>
                     {blocked && reasons.length > 0 && (
-                      <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                      <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-warning-fg">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                         <span>{reasons.join(" · ")}</span>
                       </div>
@@ -166,7 +166,7 @@ export function QuickAssignModal({
                   </div>
                   <Plus
                     className={`w-4 h-4 shrink-0 ${
-                      blocked ? "text-slate-400" : "text-indigo-400"
+                      blocked ? "text-fg-muted" : "text-accent"
                     }`}
                   />
                 </button>
