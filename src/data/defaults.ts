@@ -8,10 +8,26 @@ import type {
   ShiftStatus,
   StatusMetaItem,
 } from "../types";
+import {
+  DEFAULT_TEMPLATE_COLOR,
+  FALLBACK_ROLE_COLOR,
+  ROLE_COLOR_PALETTE,
+} from "../utils/colors";
 import { addDays, formatDateISO, getMondayOfWeek } from "../utils/time";
 
 export const STORAGE_KEY = "restoplan_db_v2";
-export const DEFAULT_TEMPLATE_COLOR = "#6366f1";
+export { DEFAULT_TEMPLATE_COLOR };
+
+export const DEFAULT_MIDI_START = "10:30";
+export const DEFAULT_MIDI_END = "15:00";
+export const DEFAULT_SOIR_START = "18:00";
+export const DEFAULT_SOIR_END = "00:00";
+
+export const DEFAULT_EMPLOYEE_LIMITS = {
+  weeklyContractHours: 35,
+  maxHoursPerDay: 10,
+  maxHoursPerWeek: 48,
+} as const;
 
 export const DEFAULT_ROLES: Role[] = [
   // Front of house (SALLE)
@@ -19,7 +35,7 @@ export const DEFAULT_ROLES: Role[] = [
     id: "manager",
     name: "Manager",
     department: "SALLE",
-    color: "#6366F1",
+    color: ROLE_COLOR_PALETTE[0],
     sortOrder: 1,
     isManager: true,
   },
@@ -27,21 +43,21 @@ export const DEFAULT_ROLES: Role[] = [
     id: "barman",
     name: "Barman",
     department: "SALLE",
-    color: "#F59E0B",
+    color: ROLE_COLOR_PALETTE[3],
     sortOrder: 2,
   },
   {
     id: "chef_de_rang",
     name: "Chef de rang",
     department: "SALLE",
-    color: "#0EA5E9",
+    color: ROLE_COLOR_PALETTE[1],
     sortOrder: 3,
   },
   {
     id: "runner",
     name: "Runner",
     department: "SALLE",
-    color: "#14B8A6",
+    color: ROLE_COLOR_PALETTE[7],
     sortOrder: 4,
   },
   // Kitchen (CUISINE)
@@ -57,21 +73,21 @@ export const DEFAULT_ROLES: Role[] = [
     id: "chef_de_partie",
     name: "Chef de partie",
     department: "CUISINE",
-    color: "#F97316",
+    color: ROLE_COLOR_PALETTE[4],
     sortOrder: 6,
   },
   {
     id: "commis",
     name: "Commis",
     department: "CUISINE",
-    color: "#10B981",
+    color: ROLE_COLOR_PALETTE[2],
     sortOrder: 7,
   },
   {
     id: "plongeur",
     name: "Plongeur",
     department: "CUISINE",
-    color: "#64748B",
+    color: FALLBACK_ROLE_COLOR,
     sortOrder: 8,
   },
 ];
@@ -114,8 +130,8 @@ export function buildDefaultScheduleConfig(): HalfDayConfig[] {
       dayOfWeek: d,
       service: "MIDI",
       isOpen: !isMonMidi,
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       requiredHeadcount: {
         manager: 1,
         barman: 1,
@@ -132,8 +148,8 @@ export function buildDefaultScheduleConfig(): HalfDayConfig[] {
       dayOfWeek: d,
       service: "SOIR",
       isOpen: !isSunSoir,
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       requiredHeadcount: {
         manager: 1,
         barman: 1,
@@ -161,10 +177,10 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultBreakMinutes: 30,
   minWeeklyRestDays: 2,
   requireConsecutiveRestDays: false,
-  defaultMidiStart: "10:30",
-  defaultMidiEnd: "15:00",
-  defaultSoirStart: "18:00",
-  defaultSoirEnd: "00:00",
+  defaultMidiStart: DEFAULT_MIDI_START,
+  defaultMidiEnd: DEFAULT_MIDI_END,
+  defaultSoirStart: DEFAULT_SOIR_START,
+  defaultSoirEnd: DEFAULT_SOIR_END,
   scheduleConfig: buildDefaultScheduleConfig(),
 };
 
@@ -360,8 +376,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -372,8 +388,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_2",
       roleId: "barman",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -384,8 +400,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_3",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -396,8 +412,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -408,8 +424,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_7",
       roleId: "chef_de_partie",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -420,8 +436,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_9",
       roleId: "plongeur",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     // Tuesday lunch
@@ -433,8 +449,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     {
@@ -445,8 +461,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_3",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     {
@@ -457,8 +473,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     {
@@ -469,8 +485,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_8",
       roleId: "commis",
       department: "CUISINE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     // Tuesday dinner
@@ -482,8 +498,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -494,8 +510,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_2",
       roleId: "barman",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -506,8 +522,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_4",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -518,8 +534,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_5",
       roleId: "runner",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -530,8 +546,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -542,8 +558,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_7",
       roleId: "chef_de_partie",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -554,8 +570,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_9",
       roleId: "plongeur",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     // Wednesday
@@ -567,8 +583,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "REST",
     },
     {
@@ -579,8 +595,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "REST",
     },
     {
@@ -591,8 +607,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_4",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     {
@@ -603,8 +619,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_4",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -615,8 +631,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "10:30",
-      endTime: "15:00",
+      startTime: DEFAULT_MIDI_START,
+      endTime: DEFAULT_MIDI_END,
       status: "WORKED",
     },
     {
@@ -627,8 +643,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_7",
       roleId: "chef_de_partie",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     // Thursday dinner (sample extra)
@@ -640,8 +656,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -652,8 +668,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "ext_1",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
       isAutoFilledExtra: true,
     },
@@ -665,8 +681,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     // Friday dinner
@@ -678,8 +694,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_1",
       roleId: "manager",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -690,8 +706,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_2",
       roleId: "barman",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -702,8 +718,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_3",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -714,8 +730,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_4",
       roleId: "chef_de_rang",
       department: "SALLE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -726,8 +742,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_6",
       roleId: "chef",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -738,8 +754,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_7",
       roleId: "chef_de_partie",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -750,8 +766,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_8",
       roleId: "commis",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
     {
@@ -762,8 +778,8 @@ export function buildDefaultShifts(): Shift[] {
       employeeId: "emp_9",
       roleId: "plongeur",
       department: "CUISINE",
-      startTime: "18:00",
-      endTime: "00:00",
+      startTime: DEFAULT_SOIR_START,
+      endTime: DEFAULT_SOIR_END,
       status: "WORKED",
     },
   ];

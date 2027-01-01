@@ -16,6 +16,7 @@ import type {
 } from "../types";
 import {
   calculateEffectiveDurationHours,
+  DEFAULT_LOCALE,
   formatHours,
   formatServiceLabel,
   parseISODate,
@@ -98,11 +99,14 @@ export function ShiftModal({
   );
 
   const selectedRole = rolesMap[roleId];
-  const dLabel = parseISODate(modal.dateIso).toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-  });
+  const dLabel = parseISODate(modal.dateIso).toLocaleDateString(
+    DEFAULT_LOCALE,
+    {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+    },
+  );
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();

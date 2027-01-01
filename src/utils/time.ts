@@ -7,6 +7,23 @@ import type {
   Settings,
 } from "../types";
 
+export const DEFAULT_LOCALE = "fr-FR";
+
+export const MONTH_LABELS_FR: readonly string[] = [
+  "Janvier",
+  "Février",
+  "Mars",
+  "Avril",
+  "Mai",
+  "Juin",
+  "Juillet",
+  "Août",
+  "Septembre",
+  "Octobre",
+  "Novembre",
+  "Décembre",
+];
+
 export const DAYS: DayInfo[] = [
   { index: 0, label: "Lundi", short: "Lun" },
   { index: 1, label: "Mardi", short: "Mar" },
@@ -69,7 +86,7 @@ export function toDateInfo(date: Date): DateInfo {
     label: DAYS[dayOfWeek].label,
     short: DAYS[dayOfWeek].short,
     dayNum: date.getDate(),
-    monthShort: date.toLocaleDateString("fr-FR", { month: "short" }),
+    monthShort: date.toLocaleDateString(DEFAULT_LOCALE, { month: "short" }),
   };
 }
 
@@ -218,6 +235,13 @@ export function calculateDailyAmplitudeHours(
     return 0;
   }
   return Math.round(((latestEnd - earliestStart) / 60) * 100) / 100;
+}
+
+/** Returns active service slots for the given operation mode. */
+export function getActiveServicesForMode(
+  operationMode: OperationMode | undefined,
+): ServiceType[] {
+  return operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"];
 }
 
 /** Formats a service label accounting for continuous operation mode. */

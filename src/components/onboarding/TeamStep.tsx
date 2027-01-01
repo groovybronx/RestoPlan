@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { DEFAULT_EMPLOYEE_LIMITS } from "../../data/defaults";
 import type { Employee, EmployeeStatus, Role } from "../../types";
 
 export interface OnboardingEmployeeInput {
@@ -47,7 +48,9 @@ export function TeamStep({
       lastName: last,
       status: empStatus,
       weeklyContractHours:
-        empStatus === "CONTRACT" ? Number(empHours) || 35 : null,
+        empStatus === "CONTRACT"
+          ? Number(empHours) || DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours
+          : null,
       roleId: chosenRoleId,
     });
     setEmpFirstName("");

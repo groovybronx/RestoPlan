@@ -7,7 +7,8 @@ import {
   Utensils,
 } from "lucide-react";
 import { type ChangeEvent, useState } from "react";
-import { DEFAULT_ROLES } from "../data/defaults";
+import { DEFAULT_EMPLOYEE_LIMITS, DEFAULT_ROLES } from "../data/defaults";
+import { getEmployeeIdPrefix } from "../utils/labels";
 import { ROLE_COLOR_PALETTE } from "../styles/palette";
 import type {
   Database,
@@ -115,12 +116,12 @@ export function OnboardingWizard({
 
   const handleAddEmployee = (input: OnboardingEmployeeInput): void => {
     const created: Employee = {
-      id: generateId(input.status === "EXTRA" ? "ext" : "emp"),
+      id: generateId(getEmployeeIdPrefix(input.status)),
       firstName: input.firstName,
       lastName: input.lastName,
       status: input.status,
       weeklyContractHours: input.weeklyContractHours,
-      maxHoursPerDay: 10,
+      maxHoursPerDay: DEFAULT_EMPLOYEE_LIMITS.maxHoursPerDay,
       maxHoursPerWeek: 44,
       skills: [{ roleId: input.roleId, priority: 1 }],
       active: true,

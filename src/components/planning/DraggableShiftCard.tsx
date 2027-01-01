@@ -16,7 +16,11 @@ import {
   getRoleCardTintStyle,
 } from "../../styles/palette";
 import type { Role, Shift } from "../../types";
-import { calculateDurationHours, formatHours } from "../../utils/time";
+import {
+  calculateDurationHours,
+  formatHours,
+  formatServiceLabel,
+} from "../../utils/time";
 import type { DragPayload } from "./employeeGridHelpers";
 
 export interface DraggableShiftCardProps {
@@ -97,7 +101,7 @@ export function DraggableShiftCard({
               ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} — Épinglé (protégé de l'auto-planning, modifiable manuellement)`
               : `${meta.label} — Épinglé (protégé de l'auto-planning)`
             : isWorked
-              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${shift.service === "MIDI" ? "Midi" : "Soir"}) — Cliquer pour éditer ou glisser`
+              ? `${shift.startTime} - ${shift.endTime} · ${role?.name ?? "Poste"} (${formatServiceLabel(shift.service)}) — Cliquer pour éditer ou glisser`
               : `${meta.label} — Cliquer pour éditer`
       }
     >

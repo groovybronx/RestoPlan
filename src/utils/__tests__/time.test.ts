@@ -7,6 +7,7 @@ import {
   formatDateISO,
   formatHours,
   formatServiceLabel,
+  getActiveServicesForMode,
   getMondayOfWeek,
   getWeekDateIsoSet,
   getWeekDates,
@@ -100,5 +101,12 @@ describe("time utils", () => {
     expect(formatServiceLabel("MIDI", "CONTINU", "short")).toBe("C");
     expect(formatServiceLabel("MIDI", "COUPURE", "short")).toBe("M");
     expect(formatServiceLabel("SOIR", "COUPURE", "short")).toBe("S");
+  });
+
+  it("returns active services for each operation mode", () => {
+    expect(getActiveServicesForMode("CONTINU")).toEqual(["MIDI"]);
+    expect(getActiveServicesForMode("COUPURE")).toEqual(["MIDI", "SOIR"]);
+    expect(getActiveServicesForMode("MIXTE")).toEqual(["MIDI", "SOIR"]);
+    expect(getActiveServicesForMode(undefined)).toEqual(["MIDI", "SOIR"]);
   });
 });

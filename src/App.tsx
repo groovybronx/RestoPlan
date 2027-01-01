@@ -6,6 +6,7 @@ import { OnboardingWizard } from "./components/OnboardingWizard";
 import { PeriodToolbar } from "./components/PeriodToolbar";
 import { StorageErrorBanner } from "./components/StorageErrorBanner";
 import { ToastView } from "./components/ToastView";
+import { DEFAULT_EMPLOYEE_LIMITS } from "./data/defaults";
 import { usePlanningActions } from "./hooks/usePlanningActions";
 import {
   createSlotShiftInput,
@@ -224,9 +225,9 @@ export default function App() {
         firstName: "",
         lastName: "",
         status: "CONTRACT",
-        weeklyContractHours: 35,
-        maxHoursPerDay: 10,
-        maxHoursPerWeek: 48,
+        weeklyContractHours: DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours,
+        maxHoursPerDay: DEFAULT_EMPLOYEE_LIMITS.maxHoursPerDay,
+        maxHoursPerWeek: DEFAULT_EMPLOYEE_LIMITS.maxHoursPerWeek,
         skills: db.roles[0] ? [{ roleId: db.roles[0].id, priority: 1 }] : [],
       },
     });

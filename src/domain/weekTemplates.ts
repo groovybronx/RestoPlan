@@ -1,4 +1,12 @@
-import { DEFAULT_TEMPLATE_COLOR } from "../data/defaults";
+import {
+  DEFAULT_TEMPLATE_COLOR,
+  TEMPLATE_COLOR_PALETTE,
+} from "../utils/colors";
+import {
+  dayServiceKey as templateSlotKey,
+  employeeSlotKey,
+  roleSlotKey,
+} from "../utils/keys";
 import type {
   Database,
   DateInfo,
@@ -21,6 +29,7 @@ import {
   getISOWeekKey,
   getISOWeekNumber,
   getMondayOfWeek,
+  MONTH_LABELS_FR,
   parseISODate,
 } from "../utils/time";
 import { ABSENCE_TYPE_META, getEmployeeAbsenceForDate } from "./absences";
@@ -30,25 +39,7 @@ import {
   type HalfDayConfigGetter,
 } from "./analytics";
 
-export const TEMPLATE_COLOR_PALETTE: readonly string[] = [
-  DEFAULT_TEMPLATE_COLOR, // Indigo
-  "#10b981", // Emerald
-  "#f59e0b", // Amber
-  "#ec4899", // Pink
-  "#06b6d4", // Cyan
-  "#8b5cf6", // Violet
-  "#f97316", // Orange
-  "#14b8a6", // Teal
-];
-
-export { DEFAULT_TEMPLATE_COLOR };
-
-export function templateSlotKey(
-  dayOfWeek: number,
-  service: ServiceType,
-): string {
-  return `${dayOfWeek}|${service}`;
-}
+export { DEFAULT_TEMPLATE_COLOR, TEMPLATE_COLOR_PALETTE, templateSlotKey };
 
 export function isTemplateSlotOpen(
   template: WeekTemplate,
@@ -209,7 +200,7 @@ export function buildExpectedSlotsGetterForTemplate(
   const bySlotRole = new Map<string, ExpectedShiftSlot[]>();
   for (const shift of template.shifts) {
     if (shift.status !== "WORKED") continue;
-    const key = `${shift.dayOfWeek}|${shift.service}|${shift.roleId}`;
+    const key = roleSlotKey(shift.dayOfWeek, shift.service, shift.roleId);
     const list = bySlotRole.get(key) ?? [];
     const slot: ExpectedShiftSlot = {
       startTime: shift.startTime,
@@ -228,7 +219,7 @@ export function buildExpectedSlotsGetterForTemplate(
     service: ServiceType,
     roleId: string,
   ): ExpectedShiftSlot[] =>
-    bySlotRole.get(`${dayOfWeek}|${service}|${roleId}`) ?? [];
+    bySlotRole.get(roleSlotKey(dayOfWeek, service, roleId)) ?? [];
 }
 
 /**
@@ -494,7 +485,11 @@ export function previewWeekTemplateApplication(params: {
       continue;
     }
 
-    const dedupeKey = `${employee.id}|${targetDate.iso}|${tplShift.service}`;
+    const dedupeKey = employeeSlotKey(
+      employee.id,
+      targetDate.iso,
+      tplShift.service,
+    );
     if (seenSlots.has(dedupeKey)) continue;
     seenSlots.add(dedupeKey);
 
@@ -571,10 +566,11 @@ export function applyWeekTemplateToWeek(params: {
     (s) => weekDateSet.has(s.date) && s.isLocked === true,
   );
   const lockedSlotKeys = new Set(
-    lockedOnWeek.map((s) => `${s.employeeId}|${s.date}|${s.service}`),
+    lockedOnWeek.map((s) => employeeSlotKey(s.employeeId, s.date, s.service)),
   );
   const nonCollidingPlanned = preview.plannedShifts.filter(
-    (s) => !lockedSlotKeys.has(`${s.employeeId}|${s.date}|${s.service}`),
+    (s) =>
+      !lockedSlotKeys.has(employeeSlotKey(s.employeeId, s.date, s.service)),
   );
 
   const shifts: Shift[] = [
@@ -621,21 +617,6 @@ export interface AnnualForecast {
   totalContractCapacityHours: number;
   totalExtraHoursNeeded: number;
 }
-
-const MONTH_LABELS_FR = [
-  "Janvier",
-  "Février",
-  "Mars",
-  "Avril",
-  "Mai",
-  "Juin",
-  "Juillet",
-  "Août",
-  "Septembre",
-  "Octobre",
-  "Novembre",
-  "Décembre",
-];
 
 /**
  * Computes weekly and monthly staffing forecasts for an entire calendar year

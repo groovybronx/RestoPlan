@@ -114,8 +114,8 @@ body {
 
 @media print {
   body {
-    background: #fff !important;
-    color: #000 !important;
+    background: var(--rp-print-bg) !important;
+    color: var(--rp-print-fg) !important;
   }
 
   .no-print {
@@ -123,8 +123,8 @@ body {
   }
 
   .print-clean {
-    background: #fff !important;
-    border-color: #cbd5e1 !important;
-    color: #000 !important;
+    background: var(--rp-print-bg) !important;
+    border-color: var(--rp-print-border) !important;
+    color: var(--rp-print-fg) !important;
   }
 }

@@ -1,6 +1,7 @@
 import { Lock, LockOpen, Moon, Plus, Sun } from "lucide-react";
 import { Fragment, memo, useMemo } from "react";
 import { FALLBACK_ROLE_COLOR, getRoleCardTintStyle } from "../styles/palette";
+import { formatDepartmentLabel } from "../utils/labels";
 import type {
   DateInfo,
   Department,
@@ -357,8 +358,16 @@ export const DayTimelineView = memo(function DayTimelineView({
             </div>
           </div>
 
-          {renderSection("Salle", "SALLE", salleEmployees)}
-          {renderSection("Cuisine", "CUISINE", cuisineEmployees)}
+          {renderSection(
+            formatDepartmentLabel("SALLE"),
+            "SALLE",
+            salleEmployees,
+          )}
+          {renderSection(
+            formatDepartmentLabel("CUISINE"),
+            "CUISINE",
+            cuisineEmployees,
+          )}
 
           {/* Footer: hourly headcount */}
           <div className="sticky bottom-0 z-20 grid grid-cols-[200px_1fr_92px] bg-surface border-t border-border">

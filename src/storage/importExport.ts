@@ -3,6 +3,8 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TEMPLATE_COLOR,
 } from "../data/defaults";
+import { dayServiceKey } from "../utils/keys";
+import { getActiveServicesForMode } from "../utils/time";
 import type {
   Absence,
   AbsenceType,
@@ -277,11 +279,10 @@ export function migrateLegacyEmployeeRecord(
   if (!Array.isArray(fixedRestDays) || fixedRestDays.length === 0) {
     return employee;
   }
-  const services: ServiceType[] =
-    operationMode === "CONTINU" ? ["MIDI"] : ["MIDI", "SOIR"];
+  const services: ServiceType[] = getActiveServicesForMode(operationMode);
   const existingShifts = employee.fixedSchedule?.shifts ?? [];
   const existingKeys = new Set(
-    existingShifts.map((s) => `${s.dayOfWeek}|${s.service}`),
+    existingShifts.map((s) => dayServiceKey(s.dayOfWeek, s.service)),
   );
   const nextShifts: EmployeeFixedShift[] = [...existingShifts];
   for (const day of fixedRestDays) {
@@ -289,7 +290,7 @@ export function migrateLegacyEmployeeRecord(
       continue;
     }
     for (const srv of services) {
-      const key = `${day}|${srv}`;
+      const key = dayServiceKey(day, srv);
       if (existingKeys.has(key)) continue;
       existingKeys.add(key);
       nextShifts.push({
@@ -297,8 +298,14 @@ export function migrateLegacyEmployeeRecord(
         service: srv,
         roleId: employee.skills?.[0]?.roleId ?? "",
         department: "SALLE",
-        startTime: srv === "MIDI" ? "11:00" : "18:00",
-        endTime: srv === "MIDI" ? "15:00" : "22:00",
+        startTime:
+          srv === "MIDI"
+            ? DEFAULT_SETTINGS.defaultMidiStart
+            : DEFAULT_SETTINGS.defaultSoirStart,
+        endTime:
+          srv === "MIDI"
+            ? DEFAULT_SETTINGS.defaultMidiEnd
+            : DEFAULT_SETTINGS.defaultSoirEnd,
         status: "REST",
       });
     }

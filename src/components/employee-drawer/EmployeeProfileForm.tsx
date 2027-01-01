@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { DEFAULT_EMPLOYEE_LIMITS } from "../../data/defaults";
 import type { Employee, EmployeeDraft, Role, RolesMap } from "../../types";
 import {
   buildDraftFromEmployee,
@@ -98,7 +99,9 @@ export function EmployeeProfileForm({
               setForm({
                 ...form,
                 status: "CONTRACT",
-                weeklyContractHours: form.weeklyContractHours ?? 35,
+                weeklyContractHours:
+                  form.weeklyContractHours ??
+                  DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours,
               })
             }
             className={`py-2 rounded-xl border text-xs font-semibold ${
@@ -139,7 +142,10 @@ export function EmployeeProfileForm({
               type="number"
               min="1"
               max="60"
-              value={form.weeklyContractHours ?? 35}
+              value={
+                form.weeklyContractHours ??
+                DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours
+              }
               onChange={(e) =>
                 setForm({
                   ...form,

@@ -18,6 +18,7 @@ import type {
   ParseImportOutcome,
   ParseImportResult,
 } from "../types";
+import { DEFAULT_LOCALE } from "../utils/time";
 
 interface ImportExportModalProps {
   snapshots: DatabaseSnapshot[];
@@ -327,8 +328,10 @@ export function ImportExportModal({
                         {snap.reason}
                       </div>
                       <div className="text-[10px] text-fg-muted">
-                        {new Date(snap.createdAt).toLocaleString("fr-FR")} ·{" "}
-                        {snap.data.employees.length} employés ·{" "}
+                        {new Date(snap.createdAt).toLocaleString(
+                          DEFAULT_LOCALE,
+                        )}{" "}
+                        · {snap.data.employees.length} employés ·{" "}
                         {snap.data.shifts.length} shifts
                       </div>
                     </div>

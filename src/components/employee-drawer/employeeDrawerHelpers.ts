@@ -1,4 +1,4 @@
-import { STATUS_META } from "../../data/defaults";
+import { DEFAULT_EMPLOYEE_LIMITS, STATUS_META } from "../../data/defaults";
 import type {
   Employee,
   EmployeeDraft,
@@ -9,6 +9,7 @@ import type {
   Shift,
 } from "../../types";
 import {
+  DEFAULT_LOCALE,
   formatHours,
   formatServiceLabel,
   parseISODate,
@@ -45,9 +46,9 @@ export function buildDraftFromEmployee(
     firstName: "",
     lastName: "",
     status: "CONTRACT",
-    weeklyContractHours: 35,
-    maxHoursPerDay: 10,
-    maxHoursPerWeek: 48,
+    weeklyContractHours: DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours,
+    maxHoursPerDay: DEFAULT_EMPLOYEE_LIMITS.maxHoursPerDay,
+    maxHoursPerWeek: DEFAULT_EMPLOYEE_LIMITS.maxHoursPerWeek,
     skills: roles[0] ? [{ roleId: roles[0].id, priority: 1 }] : [],
   };
 }
@@ -109,9 +110,14 @@ export function normalizeProfileDraftForSave(
   return {
     ...form,
     weeklyContractHours:
-      form.status === "EXTRA" ? null : Number(form.weeklyContractHours) || 35,
-    maxHoursPerDay: Number(form.maxHoursPerDay) || 10,
-    maxHoursPerWeek: Number(form.maxHoursPerWeek) || 48,
+      form.status === "EXTRA"
+        ? null
+        : Number(form.weeklyContractHours) ||
+          DEFAULT_EMPLOYEE_LIMITS.weeklyContractHours,
+    maxHoursPerDay:
+      Number(form.maxHoursPerDay) || DEFAULT_EMPLOYEE_LIMITS.maxHoursPerDay,
+    maxHoursPerWeek:
+      Number(form.maxHoursPerWeek) || DEFAULT_EMPLOYEE_LIMITS.maxHoursPerWeek,
     skills: sortedSkills,
   };
 }
@@ -145,7 +151,7 @@ export function formatEmployeeScheduleText({
     lines.push("Aucun créneau planifié.");
   } else {
     for (const s of shifts) {
-      const d = parseISODate(s.date).toLocaleDateString("fr-FR", {
+      const d = parseISODate(s.date).toLocaleDateString(DEFAULT_LOCALE, {
         weekday: "short",
         day: "2-digit",
         month: "2-digit",

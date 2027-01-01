@@ -27,7 +27,8 @@ import type {
   WeekTemplate,
   WeekTemplateShift,
 } from "../types";
-import { formatHours, formatServiceLabel } from "../utils/time";
+import { employeeSlotKey } from "../utils/keys";
+import { DEFAULT_LOCALE, formatHours, formatServiceLabel } from "../utils/time";
 import { Modal, ModalHeader } from "./Modal";
 
 interface WeekTemplatesModalProps {
@@ -62,7 +63,7 @@ interface PreviewEmployeeRow {
 function formatCreatedDate(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("fr-FR", {
+  return parsed.toLocaleDateString(DEFAULT_LOCALE, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -160,7 +161,12 @@ export function WeekTemplatesModal({
     const map = new Map<string, SkippedAbsenceEntry>();
     if (!preview) return map;
     for (const entry of preview.skippedAbsences) {
-      const key = `${entry.shift.employeeId}|${entry.shift.dayOfWeek}|${entry.shift.service}`;
+      if (!entry.shift.employeeId) continue;
+      const key = employeeSlotKey(
+        entry.shift.employeeId,
+        entry.shift.dayOfWeek,
+        entry.shift.service,
+      );
       map.set(key, entry);
     }
     return map;
@@ -679,9 +685,15 @@ export function WeekTemplatesModal({
                                 <div className="space-y-1">
                                   {dayShifts.map((shift, idx) => {
                                     const role = rolesMap[shift.roleId];
-                                    const absEntry = skippedAbsenceLookup.get(
-                                      `${shift.employeeId}|${shift.dayOfWeek}|${shift.service}`,
-                                    );
+                                    const absEntry = shift.employeeId
+                                      ? skippedAbsenceLookup.get(
+                                          employeeSlotKey(
+                                            shift.employeeId,
+                                            shift.dayOfWeek,
+                                            shift.service,
+                                          ),
+                                        )
+                                      : undefined;
                                     const isSkipped =
                                       row.status !== "active" ||
                                       Boolean(absEntry) ||

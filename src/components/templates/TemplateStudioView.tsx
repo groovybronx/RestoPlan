@@ -34,7 +34,10 @@ import {
   TEMPLATE_COLOR_PALETTE,
   templateSlotKey,
 } from "../../domain/weekTemplates";
-import { FALLBACK_ROLE_COLOR } from "../../styles/palette";
+import {
+  FALLBACK_ROLE_COLOR,
+  getRoleCardTintStyle,
+} from "../../styles/palette";
 import type {
   Database,
   Role,
@@ -91,11 +94,10 @@ function PaletteRoleChip({ role }: PaletteRoleChipProps) {
       {...listeners}
       {...attributes}
       style={{
-        borderLeftWidth: 3,
-        borderLeftColor: role.color,
+        ...getRoleCardTintStyle(role.color, { borderAlpha: "55" }),
         opacity: isDragging ? 0.45 : 1,
       }}
-      className="px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-hover cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 text-xs font-medium text-fg select-none transition-colors"
+      className="px-2.5 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 text-xs font-medium text-fg select-none transition-all hover:brightness-97 dark:hover:brightness-110"
     >
       <span className="truncate">{role.name}</span>
       <GripVertical className="w-3.5 h-3.5 text-fg-muted shrink-0" />
@@ -128,11 +130,10 @@ function PaletteShiftTemplateChip({
       {...listeners}
       {...attributes}
       style={{
-        borderLeftWidth: 3,
-        borderLeftColor: color,
+        ...getRoleCardTintStyle(color, { borderAlpha: "55" }),
         opacity: isDragging ? 0.45 : 1,
       }}
-      className="px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-hover cursor-grab active:cursor-grabbing select-none transition-colors"
+      className="px-2.5 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing select-none transition-all hover:brightness-97 dark:hover:brightness-110"
     >
       <div className="flex items-center justify-between gap-1.5">
         <span className="text-xs font-semibold text-fg truncate">
@@ -141,7 +142,7 @@ function PaletteShiftTemplateChip({
         <GripVertical className="w-3.5 h-3.5 text-fg-muted shrink-0" />
       </div>
       <div className="text-[10px] text-fg-muted mt-0.5 flex items-center gap-1.5">
-        <span>{shiftTemplate.service === "MIDI" ? "Midi" : "Soir"}</span>
+        <span>{formatServiceLabel(shiftTemplate.service)}</span>
         <span>·</span>
         <span>
           {shiftTemplate.startTime}–{shiftTemplate.endTime}
@@ -186,12 +187,11 @@ function GridTemplateShiftCard({
         }
       }}
       style={{
-        borderLeftWidth: 3,
-        borderLeftColor: color,
+        ...getRoleCardTintStyle(color, { borderAlpha: "55" }),
         opacity: isDragging ? 0.35 : 1,
       }}
       title="Cliquer pour éditer les horaires ou pré-assigner un équipier · Glisser pour déplacer"
-      className="px-2 py-1 rounded-md border border-border bg-surface hover:border-accent/60 cursor-grab active:cursor-grabbing text-[10px] leading-tight select-none transition-colors"
+      className="px-2 py-1.5 rounded-md border cursor-grab active:cursor-grabbing text-[10px] leading-tight select-none transition-all hover:brightness-97 dark:hover:brightness-110"
     >
       <div className="font-semibold text-fg truncate">
         {role?.name ?? "Poste"}
@@ -747,7 +747,7 @@ export function TemplateStudioView({
           {/* Live capacity bar */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rp-card p-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
               <div>
@@ -887,7 +887,7 @@ export function TemplateStudioView({
                             {srv === "MIDI" ? (
                               <Sun className="w-3.5 h-3.5 text-amber-500" />
                             ) : (
-                              <Moon className="w-3.5 h-3.5 text-indigo-500" />
+                              <Moon className="w-3.5 h-3.5 text-accent" />
                             )}
                             <span>
                               {formatServiceLabel(
