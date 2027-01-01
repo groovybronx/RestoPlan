@@ -4,15 +4,15 @@ RestoPlan is a local-first restaurant staff scheduling SPA built with React 18, 
 
 ## 1. Layer Map
 
-| Layer                 | Directory / Files                                                                                                                                                                              | Responsibility                                                                                                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                                                                  | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                                                                                               |
-| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningDerivedState.ts`, `usePlanningActions.ts`, `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts`           | State hydration, Dexie persistence, derived planning metrics, undo/redo history, lock/publish guards, theme preference, toast feedback                                                  |
-| UI Components         | `src/components/` (`AppMainContent.tsx`, `AppOverlays.tsx`, views, modals/drawers, and feature sub-folders `planning/`, `templates/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`) | Pure/memoized views, navigation shell, feature sub-modules, and accessible `<dialog>` modals/drawers                                                                                    |
-| Domain                | `src/domain/scheduler.ts`, `analytics.ts`, `absences.ts`, `assignment.ts`, `fixedSchedule.ts`, `shiftBook.ts`, `weekTemplates.ts`                                                              | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, fixed schedules, conflict detection, smart candidate ranking, and hybrid week templates |
-| Persistence           | `src/storage/database.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                                                               | Dexie IndexedDB (`v4`) wrapper, legacy `localStorage` migration, rotating snapshots, versioned strict JSON import/export                                                                |
-| Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                                                              | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, pure JS role palette, `.rp-*` recipes                                                                   |
-| Pure Foundations      | `src/types.ts`, `src/utils/{time,keys,labels,colors}.ts`                                                                                                                                       | Shared types, calendar/date/service helpers, composite slot keys, French domain labels & ID prefixes, unified hex palette                                                               |
+| Layer                 | Directory / Files                                                                                                                                                                                                 | Responsibility                                                                                                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry & Orchestration | `src/main.tsx`, `src/App.tsx`                                                                                                                                                                                     | Mounts React, coordinates active tab/period/planning mode, modal state, and action wiring                                                                                               |
+| Hooks                 | `src/hooks/useRestoPlanDb.ts`, `usePlanningDerivedState.ts`, `usePlanningActions.ts` (`→ planning/`), `useTeamActions.ts`, `useSettingsActions.ts`, `useUndoableDb.ts`, `useTheme.ts`, `useToast.ts`              | State hydration (`StorageAdapter`), derived planning metrics, undo/redo history, lock/publish guards, theme preference, toast feedback                                                  |
+| UI Components         | `src/components/` (`AppMainContent.tsx`, `AppOverlays.tsx`, views, modals/drawers, and feature sub-folders `planning/`, `templates/`, `week-templates/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`) | Pure/memoized views, navigation shell, feature sub-modules, and accessible `<dialog>` modals/drawers                                                                                    |
+| Domain                | `src/domain/scheduler.ts` (`→ scheduler/`), `analytics.ts`, `absences.ts`, `assignment.ts`, `fixedSchedule.ts`, `shiftBook.ts`, `weekTemplates.ts`                                                                | Pure business logic for scheduling, indexed shift ledger (`ShiftBook`), configurable HCR rules, fixed schedules, conflict detection, smart candidate ranking, and hybrid week templates |
+| Persistence           | `src/storage/database.ts`, `src/storage/storageAdapter.ts`, `src/storage/schemas.ts`, `src/storage/importExport.ts`, `src/data/defaults.ts`                                                                       | `StorageAdapter` boundary, Dexie IndexedDB (`v4`) adapter, legacy `localStorage` migration, rotating snapshots, Zod-validated versioned JSON import/export                              |
+| Styling & Tokens      | `src/styles/tokens.css`, `src/styles/palette.ts`, `src/index.css`                                                                                                                                                 | Centralized light/dark/print CSS variables, Tailwind v4 `@theme inline` bridge, pure JS role palette, `.rp-*` recipes                                                                   |
+| Pure Foundations      | `src/types.ts`, `src/utils/{time,keys,labels,colors}.ts`                                                                                                                                                          | Shared types, calendar/date/service helpers, composite slot keys, French domain labels & ID prefixes, unified hex palette                                                               |
 
 ## 2. Project Structure
 
@@ -41,19 +41,29 @@ src/
 │   ├── analytics.ts                # Period hours, rest days, HCR alerts, conflicts, coverage
 │   ├── assignment.ts               # Smart candidate ranking for unassigned slots
 │   ├── fixedSchedule.ts            # Recurring weekly shift & rest-slot rules
-│   ├── scheduler.ts                # autoPlanWeek, fillGapsWithExtras, copyPreviousWeekShifts
+│   ├── scheduler.ts                # autoPlanWeek / autoPlanWeekWithSummary orchestrator & re-exports
+│   ├── scheduler/
+│   │   ├── rules.ts                # Slot timing & HCR daily rest/amplitude guards
+│   │   ├── restBlocks.ts           # Consecutive weekly rest block planner
+│   │   └── operations.ts           # copyPreviousWeekShifts, fillGapsWithExtras
 │   ├── shiftBook.ts                # Indexed in-memory shift ledger used by the scheduler
 │   ├── weekTemplates.ts            # Hybrid week templates, week resolution, preview & annual forecast
 │   └── __tests__/                  # Unit & property-based invariant tests
 ├── storage/
-│   ├── database.ts                 # Dexie.js IndexedDB schema (v4), migration, snapshots
-│   ├── importExport.ts             # Strict versioned JSON validation + replace / merge-by-ID
+│   ├── storageAdapter.ts           # StorageAdapter persistence boundary interface
+│   ├── database.ts                 # Dexie.js IndexedDB schema (v4), dexieStorageAdapter, snapshots
+│   ├── schemas.ts                  # Declarative Zod v4 schemas for JSON import/export
+│   ├── importExport.ts             # Versioned JSON validation (Zod) + replace / merge-by-ID
 │   └── __tests__/
 │       └── importExport.test.ts    # Unit tests for JSON validation and import modes
 ├── hooks/
-│   ├── useRestoPlanDb.ts           # Async IndexedDB hydration, persistence, snapshot & import
+│   ├── useRestoPlanDb.ts           # Async hydration via StorageAdapter, persistence, snapshot & import
 │   ├── usePlanningDerivedState.ts  # Derived week/day/month slices, analytics, lock/publish flags
-│   ├── usePlanningActions.ts       # Shift CRUD, DnD, auto-plan, lock/publish guards
+│   ├── usePlanningActions.ts       # Thin composer wiring planning/ sub-hooks
+│   ├── planning/
+│   │   ├── useWeekLockAndPublish.ts # Day locks, week publish snapshots, safety snapshots
+│   │   ├── useShiftMutations.ts     # Shift CRUD, DnD validation, individual/week pins
+│   │   └── useAutoPlanAndTemplatesActions.ts # Auto-plan, copy week, extras, templates & fixed schedules
 │   ├── useTeamActions.ts           # Employee & absence CRUD
 │   ├── useSettingsActions.ts       # Live restaurant, role & schedule settings mutations
 │   ├── useUndoableDb.ts            # In-memory undo/redo stack (MAX_UNDO_LEVELS = 20)
@@ -73,7 +83,7 @@ src/
     ├── TeamView.tsx                # Staff roster workspace: table & cards, period-scaled deltas (→ team/)
     ├── StatsView.tsx               # Hours, contract vs extra, and role coverage statistics
     ├── SettingsView.tsx            # Establishment, HCR rules, hours & link to Templates (→ settings/)
-    ├── WeekTemplatesModal.tsx      # Preview & apply week templates onto the active week
+    ├── WeekTemplatesModal.tsx      # Preview & apply week templates onto the active week (→ week-templates/)
     ├── EmployeeDetailDrawer.tsx    # 3-tab employee hub: overview, profile, absences (→ employee-drawer/)
     ├── OnboardingWizard.tsx        # First-run setup, JSON import & demo opt-in (→ onboarding/)
     ├── ShiftModal.tsx              # Create/edit/delete shift & reusable shift templates
@@ -82,7 +92,8 @@ src/
     ├── ImportExportModal.tsx       # JSON import/export (merge vs replace) & snapshot manager
     ├── Modal.tsx / ConfirmDialog.tsx / StorageErrorBanner.tsx / ToastView.tsx
     ├── planning/                   # PlanningByEmployeeView sub-components & pure grid helpers
-    ├── templates/                  # TemplateStudioView (DnD), TemplateShiftEditorModal & AnnualSeasonsCalendar
+    ├── templates/                  # TemplateStudioView (→ StudioPalette, StudioGrid, StudioToolbar), TemplateShiftEditorModal & AnnualSeasonsCalendar
+    ├── week-templates/             # WeekTemplatesSidebar & WeekTemplatePreviewPanel
     ├── employee-drawer/            # EmployeeDetailDrawer tabs & pure formatting/skill helpers
     ├── onboarding/                 # OnboardingWizard steps & pure setup helpers
     ├── settings/                   # SettingsView cards & sections
