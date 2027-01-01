@@ -21,6 +21,7 @@ import {
   migrateLegacyEmployeeRecord,
   validateDatabasePayload,
 } from "./importExport";
+import type { StorageAdapter } from "./storageAdapter";
 
 const MAX_SNAPSHOTS = 15;
 const DEXIE_DB_NAME = "restoplan_indexeddb";
@@ -470,3 +471,13 @@ export async function clearDatabaseAsync(): Promise<void> {
     ]);
   });
 }
+
+export const dexieStorageAdapter: StorageAdapter = {
+  loadDatabase: loadDatabaseAsync,
+  saveDatabase: saveDatabaseAsync,
+  clearDatabase: clearDatabaseAsync,
+  setOnboardingCompleted,
+  listSnapshots,
+  createSnapshot,
+  deleteSnapshot,
+};

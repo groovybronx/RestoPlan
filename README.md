@@ -17,7 +17,7 @@ Local-first restaurant staff scheduling app. Plan weekly shifts per employee or 
 
 ## Tech Stack
 
-React 18 · TypeScript (strict) · Vite 6 · Tailwind CSS 4 · Dexie 4 · @dnd-kit · lucide-react · Vitest
+React 18 · TypeScript (strict) · Vite 6 · Tailwind CSS 4 · Dexie 4 · Zod 4 · @dnd-kit · lucide-react · Vitest · Playwright
 
 ## Getting Started
 
@@ -34,6 +34,7 @@ npm run dev
 | `npm run typecheck` | Type-check with `tsc --noEmit`          |
 | `npm run lint`      | Lint TypeScript & React Hooks (ESLint)  |
 | `npm test`          | Run the Vitest suite                    |
+| `npm run test:e2e`  | Run Playwright E2E critical flows       |
 | `npm run build`     | Type-check project references and build |
 | `npm run preview`   | Serve the production build locally      |
 
@@ -66,7 +67,9 @@ Everything is stored locally in IndexedDB. Use **Import / Export** to back up, m
 
 ## Testing
 
-`npm test` runs 220 Vitest unit and invariant tests across 19 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-schedule rules, utility helpers (`time`, `keys`, `labels`), default seed integrity, storage type guards, versioned JSON import/export validation, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`). DOM/JSX rendering and full IndexedDB transactions are not yet covered by automated tests.
+`npm test` runs 220 Vitest unit and invariant tests across 19 files covering the auto-scheduler (including 61 seeded property scenarios), week templates & annual capacity forecasting, analytics & HCR alerts, absence & fixed-schedule rules, utility helpers (`time`, `keys`, `labels`), default seed integrity, storage type guards, Zod-validated versioned JSON import/export, derived planning state, and pure UI view helpers (`planning`, `employee-drawer`, `onboarding`, `team`).
+
+`npm run test:e2e` runs 5 Playwright end-to-end tests (`e2e/critical-flows.spec.ts`) in Chromium covering demo onboarding & IndexedDB persistence across reload, shift deletion & undo, week publish/lock guards, navigation across main views, and JSON backup export.
 
 ## License
 

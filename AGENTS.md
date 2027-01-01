@@ -20,14 +20,15 @@ Consult the local documentation before making architectural, persistence, schedu
 - `npm run typecheck` — TypeScript check (`tsc --noEmit`)
 - `npm run lint` — ESLint (`typescript-eslint` + `react-hooks`)
 - `npm test` — Run Vitest unit & invariant suite (`vitest run`)
+- `npm run test:e2e` — Run Playwright E2E critical flows (`playwright test`)
 - `npm run build` — Full project-references check (`tsc -b`) + production bundle (`vite build`)
 
 ## Architecture & Boundaries
 
 - `src/types.ts` and `src/utils/` (`time.ts`, `keys.ts`, `labels.ts`, `colors.ts`) are pure leaf modules (zero domain or UI imports; `utils-only-types`).
-- `src/domain/` (`scheduler.ts`, `shiftBook.ts`, `analytics.ts`, `absences.ts`, `fixedSchedule.ts`, `weekTemplates.ts`) contains pure business logic. Never import React or storage code from `domain/`.
-- `src/storage/` (`database.ts`, `importExport.ts`) owns Dexie persistence, snapshots, and versioned JSON import/export (`EXPORT_SCHEMA_VERSION`).
-- `src/hooks/` (`useRestoPlanDb`, `usePlanningDerivedState`, `useUndoableDb`, `useToast`, `useTheme`, `usePlanningActions`, `useTeamActions`, `useSettingsActions`) orchestrates state, derived metrics, persistence, undo history, and domain actions.
+- `src/domain/` (`scheduler.ts` + `scheduler/`, `shiftBook.ts`, `analytics.ts`, `absences.ts`, `fixedSchedule.ts`, `weekTemplates.ts`) contains pure business logic. Never import React or storage code from `domain/`.
+- `src/storage/` (`storageAdapter.ts`, `database.ts`, `schemas.ts`, `importExport.ts`) owns the `StorageAdapter` boundary, Dexie persistence, snapshots, and Zod-validated versioned JSON import/export (`EXPORT_SCHEMA_VERSION`).
+- `src/hooks/` (`useRestoPlanDb`, `usePlanningDerivedState`, `useUndoableDb`, `useToast`, `useTheme`, `usePlanningActions` + `planning/`, `useTeamActions`, `useSettingsActions`) orchestrates state, derived metrics, persistence, undo history, and domain actions.
 - `src/components/` contains pure/memoized views (with feature sub-folders `planning/`, `templates/`, `employee-drawer/`, `onboarding/`, `settings/`, `team/`), layout/overlay shells (`AppMainContent.tsx`, `AppOverlays.tsx`), and accessible `<dialog>`-based modals (`Modal.tsx`, `ConfirmDialog.tsx`).
 
 ## Workflow & Tooling

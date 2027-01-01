@@ -18,6 +18,7 @@ Welcome to the local documentation for **RestoPlan**, a local-first restaurant s
 | `npm run typecheck` | Type-check with `tsc --noEmit`                                       |
 | `npm run lint`      | Run ESLint (`typescript-eslint` + `react-hooks`)                     |
 | `npm test`          | Run Vitest unit & invariant suite (`220` tests across `19` files)    |
+| `npm run test:e2e`  | Run Playwright E2E critical flows (`5` tests in Chromium)            |
 | `npm run build`     | Type-check project references (`tsc -b`) and build production bundle |
 
 ## Repository Conventions

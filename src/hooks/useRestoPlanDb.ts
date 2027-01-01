@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createDefaultDatabase, createEmptyDatabase } from "../data/defaults";
 import { buildDefaultWeekTemplateFromSettings } from "../domain/weekTemplates";
-import {
-  clearDatabaseAsync,
-  createSnapshot,
-  deleteSnapshot,
-  listSnapshots,
-  loadDatabaseAsync,
-  saveDatabaseAsync,
-  setOnboardingCompleted,
-} from "../storage/database";
+import { dexieStorageAdapter } from "../storage/database";
 import { applyDatabaseImport } from "../storage/importExport";
+import type { StorageAdapter } from "../storage/storageAdapter";
 import type {
   Database,
   DatabaseSnapshot,
@@ -61,7 +54,9 @@ function ensureDefaultWeekTemplate(database: Database): {
   };
 }
 
-export function useRestoPlanDb(): UseRestoPlanDbResult {
+export function useRestoPlanDb(
+  adapter: StorageAdapter = dexieStorageAdapter,
+): UseRestoPlanDbResult {
   const [db, setDb] = useState<Database>(() => createEmptyDatabase());
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
   const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
@@ -75,33 +70,36 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     dbRef.current = db;
   }, [db]);
 
-  const enqueuePersist = useCallback((nextDb: Database): Promise<void> => {
-    const nextTask = persistQueueRef.current
-      .catch(() => {
-        // Keep queue alive after a prior failed write (error already surfaced).
-      })
-      .then(() => saveDatabaseAsync(nextDb));
-    persistQueueRef.current = nextTask;
-    return nextTask;
-  }, []);
+  const enqueuePersist = useCallback(
+    (nextDb: Database): Promise<void> => {
+      const nextTask = persistQueueRef.current
+        .catch(() => {
+          // Keep queue alive after a prior failed write (error already surfaced).
+        })
+        .then(() => adapter.saveDatabase(nextDb));
+      persistQueueRef.current = nextTask;
+      return nextTask;
+    },
+    [adapter],
+  );
 
   const refreshSnapshots = useCallback(async (): Promise<void> => {
     try {
-      const list = await listSnapshots();
+      const list = await adapter.listSnapshots();
       setSnapshots(list);
     } catch (error) {
       console.error("Failed to list snapshots:", error);
       setStorageError("Impossible de lire les sauvegardes locales.");
     }
-  }, []);
+  }, [adapter]);
 
   useEffect(() => {
     let active = true;
     const hydrate = async (): Promise<void> => {
       try {
         const [result, loadedSnaps] = await Promise.all([
-          loadDatabaseAsync(),
-          listSnapshots(),
+          adapter.loadDatabase(),
+          adapter.listSnapshots(),
         ]);
         if (!active) return;
         const hydrated = result.needsOnboarding
@@ -131,7 +129,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     return () => {
       active = false;
     };
-  }, []);
+  }, [adapter]);
 
   useEffect(() => {
     if (!isHydrated || needsOnboarding) return;
@@ -147,10 +145,10 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
 
   const saveSnapshotNow = useCallback(
     async (reason: string): Promise<void> => {
-      await createSnapshot(dbRef.current, reason);
+      await adapter.createSnapshot(dbRef.current, reason);
       await refreshSnapshots();
     },
-    [refreshSnapshots],
+    [adapter, refreshSnapshots],
   );
 
   const commitDatabaseState = useCallback(
@@ -162,30 +160,33 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         ? ensureDefaultWeekTemplate(nextDb).db
         : nextDb;
       await enqueuePersist(prepared);
-      await setOnboardingCompleted(true);
+      await adapter.setOnboardingCompleted(true);
       skipPersistDbRef.current = prepared;
       dbRef.current = prepared;
       setDb(prepared);
       setNeedsOnboarding(false);
       await refreshSnapshots();
     },
-    [enqueuePersist, refreshSnapshots],
+    [adapter, enqueuePersist, refreshSnapshots],
   );
 
   const restoreSnapshot = useCallback(
     async (snapshot: DatabaseSnapshot): Promise<void> => {
-      await createSnapshot(dbRef.current, "Sauvegarde auto avant restauration");
+      await adapter.createSnapshot(
+        dbRef.current,
+        "Sauvegarde auto avant restauration",
+      );
       await commitDatabaseState(snapshot.data);
     },
-    [commitDatabaseState],
+    [adapter, commitDatabaseState],
   );
 
   const removeSnapshot = useCallback(
     async (snapshotId: string): Promise<void> => {
-      await deleteSnapshot(snapshotId);
+      await adapter.deleteSnapshot(snapshotId);
       await refreshSnapshots();
     },
-    [refreshSnapshots],
+    [adapter, refreshSnapshots],
   );
 
   const importDatabase = useCallback(
@@ -196,7 +197,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     ): Promise<void> => {
       const currentDb = dbRef.current;
       if (!needsOnboarding) {
-        await createSnapshot(
+        await adapter.createSnapshot(
           currentDb,
           mode === "replace"
             ? "Sauvegarde auto avant import (remplacement)"
@@ -208,7 +209,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
         : applyDatabaseImport(currentDb, incoming, mode, mergeHints);
       await commitDatabaseState(rawNext, { ensureDefaultTemplate: true });
     },
-    [commitDatabaseState, needsOnboarding],
+    [adapter, commitDatabaseState, needsOnboarding],
   );
 
   const completeOnboarding = useCallback(
@@ -220,7 +221,7 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
 
   const loadDemoDatabase = useCallback(async (): Promise<void> => {
     if (!needsOnboarding) {
-      await createSnapshot(
+      await adapter.createSnapshot(
         dbRef.current,
         "Sauvegarde auto avant chargement démo",
       );
@@ -228,12 +229,12 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     await commitDatabaseState(createDefaultDatabase(), {
       ensureDefaultTemplate: true,
     });
-  }, [commitDatabaseState, needsOnboarding]);
+  }, [adapter, commitDatabaseState, needsOnboarding]);
 
   const resetToOnboarding = useCallback(async (): Promise<void> => {
     const currentDb = dbRef.current;
     if (currentDb.employees.length > 0 || currentDb.shifts.length > 0) {
-      await createSnapshot(
+      await adapter.createSnapshot(
         currentDb,
         "Sauvegarde auto avant nouvel onboarding",
       );
@@ -241,14 +242,14 @@ export function useRestoPlanDb(): UseRestoPlanDbResult {
     await persistQueueRef.current.catch(() => {
       // Wait for any in-flight write to settle before clearing tables.
     });
-    await clearDatabaseAsync();
+    await adapter.clearDatabase();
     const empty = createEmptyDatabase();
     skipPersistDbRef.current = empty;
     dbRef.current = empty;
     setDb(empty);
     setNeedsOnboarding(true);
     await refreshSnapshots();
-  }, [refreshSnapshots]);
+  }, [adapter, refreshSnapshots]);
 
   const dismissStorageError = useCallback((): void => {
     setStorageError(null);
