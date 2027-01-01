@@ -28,6 +28,11 @@ RestoPlan uses a light-first scheduling workspace inspired by modern restaurant 
 - **`src/components/ShiftModal.tsx`**: create/edit shifts with status selection, per-shift meal break override (`breakMinutes`), and reusable **Shift Templates** (apply matching service template, save current shift as template, delete template).
 - **`src/components/QuickAssignModal.tsx`**: smart candidate picker powered by `rankCandidatesForSlot()`, displaying contract deficits, weekly hours, skill match, and explicit block reasons.
 
+## Templates & Seasons Views
+
+- **`src/components/templates/TemplatesAndSeasonsView.tsx`**: two-tab workspace (`Atelier de modèles` / `Calendrier annuel`) hosting `TemplateStudioView` and `AnnualSeasonsCalendar`.
+- **`src/components/templates/TemplateStudioView.tsx`** (modularized into `StudioToolbar`, `StudioPalette`, `StudioGrid`, and `TemplateShiftEditorModal`): drag-and-drop builder for reusable weekly templates supporting **multi-column day targeting**. Users can toggle individual day columns directly in `StudioGrid` headers (`aria-pressed`) or use quick presets (`Lun–Ven`, `Sam–Dim`, `Tous`, `Effacer`). Dragging a role or shift template from `StudioPalette` previews all matching target cells on the hovered service row and displays a `×N` badge on the drag overlay; the directly dropped slot is always included (and opened if closed), while other selected columns skip closed slots so days off are never reopened accidentally. Moving an existing grid shift stays single-cell.
+
 ## Team, Settings & Onboarding Views
 
 - **`src/components/TeamView.tsx`** (modularized under `src/components/team/`): redesigned roster workspace defaulting to `table` view (with `table` / `cards` toggle), status filter (`ALL`, `CONTRACT`, `EXTRA`), category filter (`ALL`, `SALLE`, `CUISINE`, `MANAGERS` via `Role.isManager`), role filter, live search, and multi-field sorting (`name`, `role`, `sector`, `hours`, `delta`). Contract targets and deltas in `TeamTable`, `TeamCardsGrid`, and delta sorting scale to the active period via `analytics.weekFactor` (`getPeriodContractHours()` / `getContractDelta()`), with `tabular-nums` 3-column alignment in the `Planifié / Contrat` table column.

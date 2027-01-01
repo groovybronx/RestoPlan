@@ -145,6 +145,11 @@ L'onglet **Modèles** permet d'adapter vos besoins et horaires selon la saisonna
 
 - Créez, dupliquez ou enregistrez un modèle à partir de la semaine en cours.
 - Définissez les jours/services ouverts, les effectifs requis par poste et les créneaux types.
+- **Dépôt multi-colonnes dans l'Atelier de modèles** : pour éviter de glisser un même poste jour par jour, cliquez sur les **en-têtes de jours** (`Lun` à `Dim`) ou utilisez les raccourcis **`Lun–Ven`**, **`Sam–Dim`** ou **`Tous`** au-dessus de la grille (bouton **`Effacer`** pour réinitialiser). Lors du glisser-déposer d'un poste ou d'un modèle de créneau depuis la palette :
+  - toutes les cellules ciblées sur le service survolé s'illuminent en bleu et le curseur affiche un badge **`×N`** ;
+  - la case directement survolée est toujours ajoutée (et ouverte si elle était fermée) ;
+  - les autres colonnes sélectionnées ne reçoivent le créneau que si le service y est **déjà ouvert**, afin d'éviter de rouvrir par erreur un jour de fermeture.
+  - Le déplacement d'un créneau déjà posé sur la grille reste un déplacement simple (une seule case).
 - Affectez vos modèles aux semaines de l'année via le **calendrier annuel** : les semaines concernées hériteront automatiquement des bons besoins.
 - Depuis la barre supérieure du planning, cliquez sur la **pastille du modèle actif** pour prévisualiser ou appliquer un modèle sur la semaine en cours.
 
