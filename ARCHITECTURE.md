@@ -61,7 +61,7 @@ src/
     ├── AppOverlays.tsx             # Modal, drawer, confirmation & toast host
     ├── PlanningByEmployeeView.tsx  # Weekly employee grid with DnD & per-employee visibility toggles (→ planning/)
     ├── PlanningByRoleView.tsx      # Weekly role-centric grid with quick assign
-    ├── DayTimelineView.tsx         # Daily hourly timeline (08h → 02h)
+    ├── DayTimelineView.tsx         # Daily hourly timeline (08h → 04h)
     ├── MonthOverviewView.tsx       # Monthly calendar coverage overview
     ├── TeamView.tsx                # Staff roster workspace: table (default) & cards, period-scaled deltas (→ team/)
     ├── StatsView.tsx               # Hours, contract vs extra, and role coverage statistics

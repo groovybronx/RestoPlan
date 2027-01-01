@@ -110,7 +110,7 @@ Affiche le planning regroupé par poste (_Manager_, _Chef de rang_, _Barman_, _C
 
 ### C. Vue Jour
 
-Frise horaire détaillée de **`08h` à `02h`** permettant de visualiser le chevauchement des équipes dans la journée, l'effectif présent heure par heure, et de cliquer pour ajouter/modifier un shift.
+Frise horaire détaillée de **`08h` à `04h`** permettant de visualiser le chevauchement des équipes dans la journée, l'effectif présent heure par heure, et de cliquer pour ajouter/modifier un shift.
 
 ![Vue Jour — frise horaire](./screenshots/planning-day.png)
 

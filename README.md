@@ -4,7 +4,7 @@ Local-first restaurant staff scheduling app. Plan weekly shifts per employee or 
 
 ## Features
 
-- **Multi-period planning**: daily hourly timeline (`08h → 02h`), weekly planning by employee (drag & drop via `@dnd-kit/core`, per-employee visibility toggles with `Tout` / `Aucun` quick filters and dynamic footer totals) and by role, plus a monthly coverage overview.
+- **Multi-period planning**: daily hourly timeline (`08h → 04h`), weekly planning by employee (drag & drop via `@dnd-kit/core`, per-employee visibility toggles with `Tout` / `Aucun` quick filters and dynamic footer totals) and by role, plus a monthly coverage overview.
 - **Team & extras workspace**: table view by default (with cards toggle), multi-criteria filters & sorting, period-scaled planned vs. contract hours and deltas (`Jour` / `Semaine` / `Mois`), ranked skills, fixed rest days, and individual schedule export/print.
 - **Week templates & annual seasons**: drag-and-drop **Template Studio** to design reusable hybrid week templates (by role, custom shift times, per-slot open/closed overrides, optional pre-assigned staff), live preview before replacing a week, and a **52-week Annual Seasons Calendar** with contract-capacity vs. staffing-need forecasting.
 - **Auto-scheduler**: `autoPlanWeek`, `fillGapsWithExtras`, `copyPreviousWeekShifts` (propagating exact template shift times).

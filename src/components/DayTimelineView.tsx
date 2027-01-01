@@ -43,7 +43,7 @@ interface DayTimelineViewProps {
 }
 
 const START_HOUR = 8; // 08:00
-const END_HOUR = 26; // 02:00 next day
+const END_HOUR = 28; // 04:00 next day
 const TOTAL_HOURS = END_HOUR - START_HOUR;
 const TOTAL_MINUTES = TOTAL_HOURS * 60;
 const HOURS_AXIS = Array.from(
@@ -209,7 +209,7 @@ export const DayTimelineView = memo(function DayTimelineView({
                   />
                 )}
                 {/* Vertical hour grid lines */}
-                <div className="absolute inset-0 grid grid-cols-18 pointer-events-none">
+                <div className="absolute inset-0 grid grid-cols-20 pointer-events-none">
                   {HOURS_AXIS.map((h) => (
                     <div
                       key={h}
@@ -341,7 +341,7 @@ export const DayTimelineView = memo(function DayTimelineView({
               </button>
             </div>
 
-            <div className="grid grid-cols-18 items-center">
+            <div className="grid grid-cols-20 items-center">
               {HOURS_AXIS.map((h) => (
                 <div
                   key={h}
@@ -365,7 +365,7 @@ export const DayTimelineView = memo(function DayTimelineView({
             <div className="sticky left-0 z-30 bg-surface border-r border-border px-3 py-2 text-[11px] font-semibold text-fg">
               Effectif / heure
             </div>
-            <div className="grid grid-cols-18 items-center">
+            <div className="grid grid-cols-20 items-center">
               {hourlyHeadcount.map((count, idx) => (
                 <div
                   key={HOURS_AXIS[idx]}
